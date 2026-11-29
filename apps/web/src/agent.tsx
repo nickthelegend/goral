@@ -81,7 +81,7 @@ export function AgentPage({ ctx, onRip, onSell, onGift }: { ctx: Ctx; onRip: (se
         {blocks.length === 0 && <div className="chips">{PROMPTS.map((p) => <button key={p} className="chip-btn" onClick={() => void send(p)}>{p}</button>)}</div>}
         {blocks.map((b, i) => {
           if (b.kind === 'user') return <div key={i} className="msg me">{b.text}</div>;
-          if (b.kind === 'text') return <div key={i} className="msg bot">{b.text}</div>;
+          if (b.kind === 'text') return <div key={i} className="msg bot">{md(b.text)}</div>;
           if (b.kind === 'error') return <p key={i} className={`note ${/setup/i.test(b.text) ? 'setup' : 'bad'}`}>{b.text}</p>;
           if (b.kind === 'rip') return <div key={i} className="offer"><span>{b.name} · {usd(b.priceUsd)}</span><button className="btn accent sm" onClick={() => onRip(b.series)}>Rip it</button></div>;
           if (b.kind === 'sell') return <div key={i} className="offer"><span>Sell card #{b.cardId} ({b.stock}) · quoted {usd(b.quotedUsdc, 4)}, at least {usd(b.minUsd, 4)}</span><button className="btn accent sm" onClick={() => onSell(b.cardId)}>Review sale</button></div>;
@@ -102,4 +102,10 @@ export function AgentPage({ ctx, onRip, onSell, onGift }: { ctx: Ctx; onRip: (se
       </form>
     </div>
   );
+}
+
+/** The guide's replies use a little Markdown: **bold** and "- " bullets. Rendered as elements, never as HTML. */
+function md(t: string) {
+  const inline = (l: string, k: number) => l.split(/(\*\*[^*]+\*\*)/g).map((p, j) => (/^\*\*[^*]+\*\*$/.test(p) ? <b key={`${k}-${j}`}>{p.slice(2, -2)}</b> : p));
+  return t.split('\n').map((l, k) => (/^\s*[-*] /.test(l) ? <span key={k} className="md-li">{inline(l.replace(/^\s*[-*] /, ''), k)}</span> : <span key={k}>{inline(l, k)}{'\n'}</span>));
 }

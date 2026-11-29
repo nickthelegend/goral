@@ -31,7 +31,7 @@ function ClubList({ ctx }: { ctx: Ctx }) {
       <header className="page-head"><h1>Clubs</h1><p>Collect together. A club shares one binder and one ranking; a holders' club admits only wallets that hold its stock, and holding unlocks holders-only packs.</p></header>
       <div className="layout-rail" style={{ paddingBottom: 40 }}>
         <div>
-          {clubs.err ? <ErrorNote err={clubs.err} /> : !clubs.v ? <Skel h={240} /> : clubs.v.length === 0 ? <Empty title="No clubs yet">Start the first one.</Empty> : (
+          {clubs.err ? <ErrorNote err={clubs.err} /> : !clubs.v ? <Skel h={240} /> : clubs.v.length === 0 ? <Empty art="megaphone" title="No clubs yet">Start the first one.</Empty> : (
             <div className="grid2">
               {clubs.v.map((c) => (
                 <a key={c.id} href={`#club/${c.id}`} className="panel" style={{ display: 'block' }}>
@@ -88,7 +88,7 @@ function ClubDetail({ ctx, id }: { ctx: Ctx; id: number }) {
       <div className="layout-rail" style={{ paddingBottom: 40 }}>
         <section>
           <h3 style={{ marginBottom: 12 }}>Shared binder</h3>
-          {club.binder.length === 0 ? <Empty title="No cards yet">Members' cards show up here together.</Empty> : (
+          {club.binder.length === 0 ? <Empty art="card" title="No cards yet">Members' cards show up here together.</Empty> : (
             <div className="binder-grid">{club.binder.slice(0, 48).map((x) => <div key={x.id}><CardView c={{ id: x.id, stock: x.stock.key, rarity: x.rarity, rarityName: x.rarityName, mult: x.mult, valueUsd: x.valueUsd }} /><div className="card-meta"><span>{short(x.owner)}</span><span>#{x.id}</span></div></div>)}</div>
           )}
         </section>

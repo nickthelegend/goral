@@ -14,8 +14,10 @@ export async function miniAppReady() {
   if (await isMiniApp()) await sdk.actions.ready().catch(() => {});
 }
 
-export async function share(packId: number, text: string) {
-  const url = `${location.origin}/share/${packId}`;
+export const shareQuery = (style = 'flex', caption = '') => `style=${style}${caption.trim() ? `&caption=${encodeURIComponent(caption.trim().slice(0, 48))}` : ''}`;
+
+export async function share(packId: number, text: string, style = 'flex', caption = '') {
+  const url = `${location.origin}/share/${packId}?${shareQuery(style, caption)}`;
   const msg = `${text} on Goral. Rip your own:`;
   if (await isMiniApp()) {
     await sdk.actions.composeCast({ text: msg, embeds: [url] }).catch(() => {});

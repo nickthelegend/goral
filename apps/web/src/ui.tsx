@@ -3,16 +3,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, usd, type PriceHistory } from './api.ts';
 
-/** Goral's mark: a card slab with a horn-curve cut, in cobalt. */
+/** Goral's mark until Nick picks a mascot: gimel (ג, the first letter of גורל) on a gold tile, like Kotoba's 言. */
 export function Logo({ size = 30 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
-      <rect x="4" y="2.5" width="22" height="27" rx="5" fill="#2f6bff" />
-      <rect x="7.5" y="6" width="15" height="20" rx="3" fill="#0e0d0c" />
-      <path d="M11 20.5c0-4.6 3.2-8 7.6-8 1.6 0 2.9.4 3.9 1.1" stroke="#f3f0e9" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-      <circle cx="18.6" cy="20.2" r="2.1" fill="#ffe27a" />
-    </svg>
-  );
+  return <span className="mark" style={{ width: size, height: size, fontSize: size * 0.62 }} aria-hidden="true">ג</span>;
+}
+
+export function Wordmark() {
+  return <span className="wordmark"><Logo size={32} /><span className="wm">goral<i>.</i></span></span>;
+}
+
+/** One of Goral's glossy 3D objects (assets/3d), at a fixed box so nothing shifts; bobs gently unless reduced motion. */
+export function Obj({ name, size, className, bob = true }: { name: string; size?: number; className?: string; bob?: boolean }) {
+  return <img className={`obj ${bob ? 'obj-bob' : ''} ${className ?? ''}`} src={`/art/3d/goral-3d-${name}.webp`} alt="" width={size} height={size} loading="lazy" draggable={false} style={size ? { width: size, height: size } : undefined} />;
 }
 
 const I = (d: ReactNode) => (p: { className?: string }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={p.className} aria-hidden="true">{d}</svg>;
@@ -66,6 +68,17 @@ export function CardView({ c, size = 'md', onClick }: { c: CardLike; size?: 'sm'
     ref.current.style.setProperty('--hy', `${y * 100}%`);
   };
   const leave = () => { if (ref.current) ref.current.style.transform = ''; };
+  // the live Chainlink tick: when the value moves, flash up (gain) or down (loss) for a beat
+  const prev = useRef(c.valueUsd);
+  const [tick, setTick] = useState<{ dir: 'up' | 'down'; pct: number; k: number } | null>(null);
+  useEffect(() => {
+    const a = prev.current, b = c.valueUsd;
+    prev.current = b;
+    if (a == null || b == null || a === b) return;
+    setTick({ dir: b > a ? 'up' : 'down', pct: ((b - a) / a) * 100, k: Date.now() });
+    const t = setTimeout(() => setTick(null), 2400);
+    return () => clearTimeout(t);
+  }, [c.valueUsd]);
   return (
     <button ref={ref} type="button" className={`card r${c.rarity} ${size}`} onClick={onClick} onPointerMove={move} onPointerLeave={leave} aria-label={`${c.stock} ${c.rarityName} ${c.mult}×${c.id ? `, card ${c.id}` : ''}`}>
       <div className="face">
@@ -74,15 +87,15 @@ export function CardView({ c, size = 'md', onClick }: { c: CardLike; size?: 'sm'
         <div className="logo"><img src={logoSrc(c.stock)} alt="" /></div>
         <div className="mult">{c.mult}×</div>
         {c.units != null && <div className="units">{c.units.toFixed(6)} {c.stock}c</div>}
-        {c.valueUsd !== undefined && <div className="val">{c.valueUsd == null ? 'no price' : usd(c.valueUsd, 2)}</div>}
+        {c.valueUsd !== undefined && <div className={`val ${tick ? `tick-${tick.dir}` : ''}`} key={tick?.k}>{c.valueUsd == null ? 'no price' : <><i className="live-dot" aria-hidden="true" />{usd(c.valueUsd, 2)}{tick && <em>{tick.dir === 'up' ? '▲' : '▼'}{Math.abs(tick.pct).toFixed(2)}%</em>}</>}</div>}
       </div>
       <div className="holo" />
     </button>
   );
 }
 
-export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
-  return <div className="empty"><h3>{title}</h3>{children && <p>{children}</p>}{action && <div className="row" style={{ justifyContent: 'center', marginTop: 14 }}>{action}</div>}</div>;
+export function Empty({ title, children, action, art = 'pack' }: { title: string; children?: ReactNode; action?: ReactNode; art?: string | null }) {
+  return <div className="empty">{art && <Obj name={art} size={88} className="empty-obj" />}<h3>{title}</h3>{children && <p>{children}</p>}{action && <div className="row" style={{ justifyContent: 'center', marginTop: 14 }}>{action}</div>}</div>;
 }
 
 export function ErrorNote({ err }: { err: unknown }) {
@@ -120,7 +133,7 @@ export function Tx({ hash, network, label }: { hash?: string | null; network: st
 }
 
 /** The stock's real Chainlink rounds as a sparkline. */
-export function Spark({ stock, color = '#5a8bff' }: { stock: string; color?: string }) {
+export function Spark({ stock, color = '#ffb03b' }: { stock: string; color?: string }) {
   const [h, setH] = useState<PriceHistory | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
@@ -164,4 +177,34 @@ export function useLive<T>(load: () => Promise<T>, deps: unknown[], ms = 8000) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, tick]);
   return { v, err, reload: () => setTick((x) => x + 1) };
+}
+
+/** Slide-to-confirm for money-moving actions (sell): drag the knob to the end, or focus it and press Enter. */
+export function SlideConfirm({ label, busy, disabled, onConfirm }: { label: ReactNode; busy?: boolean; disabled?: boolean; onConfirm: () => void }) {
+  const track = useRef<HTMLDivElement>(null);
+  const [t, setT] = useState(0);
+  const [drag, setDrag] = useState(false);
+  useEffect(() => { if (!busy) setT(0); }, [busy]);
+  const pos = (x: number) => { const b = track.current!.getBoundingClientRect(); return Math.max(0, Math.min(1, (x - b.left - 26) / (b.width - 52))); };
+  const down = (e: React.PointerEvent) => {
+    if (disabled || busy) return;
+    setDrag(true);
+    const mv = (ev: PointerEvent) => setT(pos(ev.clientX));
+    const up = (ev: PointerEvent) => {
+      removeEventListener('pointermove', mv); removeEventListener('pointerup', up); setDrag(false);
+      if (pos(ev.clientX) > 0.9) { setT(1); onConfirm(); } else setT(0);
+    };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up);
+    e.preventDefault();
+  };
+  const w = track.current ? track.current.clientWidth - 52 : 0;
+  return (
+    <div ref={track} className={`slide-confirm ${disabled ? 'off' : ''} ${busy ? 'busy' : ''}`}>
+      <span className="slide-fill" style={{ width: `calc(${t * 100}% - ${t * 52}px + 52px)`, transition: drag ? 'none' : undefined }} />
+      <span className="slide-label">{busy ? <><span className="spin" />Selling on Base…</> : <span className="slide-text">{label}</span>}</span>
+      <button type="button" className="slide-knob" disabled={disabled || busy} aria-label="Slide to sell" onPointerDown={down}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setT(1); onConfirm(); } }}
+        style={{ transform: `translateX(${t * w}px)`, transition: drag ? 'none' : undefined }}>→</button>
+    </div>
+  );
 }

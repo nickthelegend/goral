@@ -66,11 +66,14 @@ export function App() {
     if (!wallet) return;
     setBinderErr(null);
     api.binder(wallet.address).then(setBinder).catch(setBinderErr);
+    // card values follow the live Chainlink rounds
+    const live = setInterval(() => { api.binder(wallet.address).then(setBinder).catch(() => {}); }, 15000);
     if (health?.network === 'fork') import('./wallet.ts').then(async ({ forkClient }) => {
       const { erc20Abi } = await import('viem');
       const b = await forkClient().readContract({ address: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', abi: erc20Abi, functionName: 'balanceOf', args: [wallet.address] }).catch(() => null);
       setUsdc(b == null ? null : Number(b) / 1e6);
     });
+    return () => clearInterval(live);
   }, [wallet, tick, health?.network]);
 
   const connect = () => setPicker(true);
@@ -85,12 +88,14 @@ export function App() {
   const ripSeries = (series: number) => { const p = packs?.find((x) => x.id === series); if (p) setRipping({ pack: p }); };
   const ripGift = (g: GiftPack) => { const p = packs?.find((x) => x.id === g.seriesId); if (p) setRipping({ pack: p, giftId: g.packId }); };
 
+  if (page === 'home') return <><Landing ctx={ctx} />{healthErr != null && <p className="note bad floating-err">The Goral server is unreachable: {(healthErr as Error).message}</p>}</>;
+
   const links: [string, string][] = [['packs', 'Packs'], ['binder', 'Binder'], ['gifts', 'Gifts'], ['clubs', 'Clubs'], ['feed', 'Community'], ['flip', 'Flip'], ['agent', 'Agent']];
   return (
     <>
       <nav className="nav" aria-label="Main">
         <div className="wrap">
-          <a className="brand" href="#"><Logo />goral</a>
+          <a className="brand" href="#"><Logo />goral<i>.</i></a>
           <div className="nav-links">{links.map(([k, l]) => <a key={k} href={`#${k}`} className={page === k || (k === 'clubs' && page === 'club') ? 'on' : ''}>{l}</a>)}</div>
           <div className="nav-right">
             {health && <span className="netpill"><span className="pulse"><i /></span>{health.network === 'fork' ? 'Base mainnet fork' : 'Base'}</span>}
@@ -103,7 +108,6 @@ export function App() {
 
       <main className={`app ${page === 'home' ? 'home' : ''}`}>
         {healthErr != null && <div className="wrap" style={{ paddingTop: 16 }}><p className="note bad">The Goral server is unreachable: {(healthErr as Error).message}</p></div>}
-        {page === 'home' && <Landing ctx={ctx} />}
         {page === 'packs' && <Packs ctx={ctx} onRip={(p) => setRipping({ pack: p })} />}
         {page === 'binder' && <BinderPage ctx={ctx} />}
         {page === 'gifts' && <GiftsPage ctx={ctx} onRipGift={ripGift} />}

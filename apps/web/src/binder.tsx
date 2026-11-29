@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { RARITY_COLORS, api, short, usd, type Card, type SellQuote } from './api.ts';
 import { claimSetCall, giftCardCall, redeemCall, sellCall } from './tx.ts';
-import { CardView, Empty, ErrorNote, Sheet, Skel, Tx, useLive } from './ui.tsx';
+import { CardView, Empty, ErrorNote, Sheet, Skel, SlideConfirm, Tx, useLive } from './ui.tsx';
 import type { Ctx } from './App.tsx';
 
 export function BinderPage({ ctx }: { ctx: Ctx }) {
@@ -13,7 +13,7 @@ export function BinderPage({ ctx }: { ctx: Ctx }) {
   const sets = useLive(() => api.sets(), [], 0);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; tx?: string } | null>(null);
   const b = ctx.binder;
-  if (!ctx.wallet) return <div className="wrap" style={{ paddingTop: 40 }}><Empty title="Your binder lives in your wallet" action={<button className="btn accent" onClick={ctx.connect}>Connect a wallet</button>}>Cards are ERC-721s on Base; connect to see yours.</Empty></div>;
+  if (!ctx.wallet) return <div className="wrap" style={{ paddingTop: 40 }}><Empty art="card" title="Your binder lives in your wallet" action={<button className="btn accent" onClick={ctx.connect}>Connect a wallet</button>}>Cards are ERC-721s on Base; connect to see yours.</Empty></div>;
   if (ctx.binderErr) return <div className="wrap" style={{ paddingTop: 40 }}><ErrorNote err={ctx.binderErr} /></div>;
   if (!b) return <div className="wrap" style={{ paddingTop: 40 }}><Skel h={400} /></div>;
   const stocks = ['All', ...new Set(b.cards.map((c) => c.stock.key))];
@@ -57,7 +57,7 @@ export function BinderPage({ ctx }: { ctx: Ctx }) {
         </div>
       )}
 
-      {shown.length === 0 ? <Empty title="No cards yet" action={<a className="btn accent" href="#packs">Rip a pack</a>}>Every pack gives you cards holding real stock.</Empty> : (
+      {shown.length === 0 ? <Empty art="pack2" title="No cards yet" action={<a className="btn accent" href="#packs">Rip a pack</a>}>Every pack gives you cards holding real stock.</Empty> : (
         <div className="binder-grid" style={{ paddingBottom: 40 }}>
           {shown.map((c) => (
             <div key={c.id}>
@@ -112,8 +112,9 @@ function CardSheet({ c, ctx, onClose, onDone }: { c: Card; ctx: Ctx; onClose: ()
             <div style={{ marginTop: 16 }}>
               {!q && !err && <p className="status-line" style={{ justifyContent: 'flex-start', color: 'var(--ink-2)' }}><span className="spin" />Quoting {c.stock.symbol} → USDC on KyberSwap…</p>}
               {q && <p className="note">KyberSwap quotes <b>{usd(q.quotedUsdc, 4)}</b> USDC. The sale reverts unless at least <b>{usd(q.minUsd, 4)}</b> comes back ({q.slippageBps / 100}% tolerance). Burning and swapping happen in one transaction.</p>}
-              <div className="row" style={{ marginTop: 12 }}>
-                <button className="btn accent" disabled={!q || busy} onClick={() => void run(async () => { const rs = await ctx.wallet!.send([await sellCall(h, c.id, q!.router, q!.data, q!.minUsdcOut)]); return { text: `Sold card #${c.id} for USDC.`, tx: rs[0]!.transactionHash }; })}>{busy ? <span className="spin" /> : null}Sell now</button>
+              <div style={{ marginTop: 12, display: 'grid', gap: 10 }}>
+                <SlideConfirm disabled={!q} busy={busy} label={q ? <>Slide to sell · at least <b>{usd(q.minUsd, 4)}</b> USDC</> : 'Waiting for a quote…'}
+                  onConfirm={() => void run(async () => { const rs = await ctx.wallet!.send([await sellCall(h, c.id, q!.router, q!.data, q!.minUsdcOut)]); return { text: `Sold card #${c.id} for USDC.`, tx: rs[0]!.transactionHash }; })} />
                 <button className="btn line" onClick={() => setMode('info')}>Back</button>
               </div>
             </div>

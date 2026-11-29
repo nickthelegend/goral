@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { EMOJI, RARITY_COLORS, api, usd, who, type Pull } from './api.ts';
 import { reactCall } from './tx.ts';
 import { Empty, ErrorNote, Icon, Skel, useLive } from './ui.tsx';
-import { share } from './share.ts';
+import { MemeSheet } from './meme.tsx';
 import type { Ctx } from './App.tsx';
 
 export function PullRow({ r, ctx, big }: { r: Pull; ctx: Ctx; big?: boolean }) {
@@ -12,6 +12,7 @@ export function PullRow({ r, ctx, big }: { r: Pull; ctx: Ctx; big?: boolean }) {
   const [err, setErr] = useState<unknown>(null);
   const [mine, setMine] = useState<number | null>(r.mine);
   const [counts, setCounts] = useState(r.reactions);
+  const [meme, setMeme] = useState(false);
   const react = async (i: number) => {
     if (!ctx.wallet || !ctx.health) return ctx.connect();
     setBusy(i); setErr(null);
@@ -40,7 +41,8 @@ export function PullRow({ r, ctx, big }: { r: Pull; ctx: Ctx; big?: boolean }) {
         </div>
         <ErrorNote err={err} />
       </div>
-      <button className="icon-btn" style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--ink)' }} onClick={() => share(r.packId, `${b?.name} ${b?.mult}× ${b?.stock}`)} aria-label="Share this pull"><Icon.share /></button>
+      <button className="icon-btn" style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--ink)' }} onClick={() => setMeme(true)} aria-label="Share this pull"><Icon.share /></button>
+      {meme && <MemeSheet packId={r.packId} text={`${b?.name} ${b?.mult}× ${b?.stock}`} onClose={() => setMeme(false)} />}
     </article>
   );
 }
@@ -57,7 +59,7 @@ export function FeedPage({ ctx }: { ctx: Ctx }) {
       </header>
       {tab === 'feed' ? (
         <div className="rail" style={{ maxWidth: 760 }}>
-          {feed.err ? <ErrorNote err={feed.err} /> : !feed.v ? <Skel h={300} /> : feed.v.pulls.length === 0 ? <Empty title="No pulls yet" action={<a className="btn accent" href="#packs">Rip the first pack</a>}>When someone opens a pack, it shows up here.</Empty> : feed.v.pulls.map((r) => <PullRow key={r.packId} r={r} ctx={ctx} big />)}
+          {feed.err ? <ErrorNote err={feed.err} /> : !feed.v ? <Skel h={300} /> : feed.v.pulls.length === 0 ? <Empty art="megaphone" title="No pulls yet" action={<a className="btn accent" href="#packs">Rip the first pack</a>}>When someone opens a pack, it shows up here.</Empty> : feed.v.pulls.map((r) => <PullRow key={r.packId} r={r} ctx={ctx} big />)}
         </div>
       ) : lb.err ? <ErrorNote err={lb.err} /> : !lb.v ? <Skel h={400} /> : (
         <div className="grid2" style={{ paddingBottom: 40 }}>

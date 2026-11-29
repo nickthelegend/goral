@@ -86,7 +86,7 @@ export const usd = (x: number | null | undefined, d = 2) => (x == null ? '—' :
 export const short = (a?: string | null) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '');
 export const who = (addr: string, name?: string | null) => name ?? short(addr);
 export const RARITY = ['Common', 'Uncommon', 'Rare', 'Super Rare', 'Epic', 'Legendary', 'Mythic', 'Grail'];
-export const RARITY_COLORS = ['#a8a29a', '#5fd3a5', '#4aa8ff', '#9b7bff', '#ff5ca8', '#ffb547', '#ff6a3d', '#ffe27a'];
+export const RARITY_COLORS = ['#a8a29a', '#5fd3a5', '#4aa8ff', '#9b7bff', '#ff5ca8', '#ffb03b', '#ff6a3d', '#ffe27a'];
 export const EMOJI = ['🔥', '🚀', '💎', '💀', '🤡', '🐐'];
 /** "1 in 50,000" for rare outcomes, "71.3%" for common ones. */
 export const chance = (oneIn: number, weight?: number) => (oneIn < 10 && weight != null ? `${(weight / 10_000).toFixed(1)}%` : `1 in ${oneIn.toLocaleString('en-US')}`);
