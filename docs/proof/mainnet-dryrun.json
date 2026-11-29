@@ -1,0 +1,87 @@
+{
+  "network": "mainnet",
+  "chainId": 8453,
+  "goral": "0x138AFA6Ac9D05B03C17f852239E2E9b00F2ea07c",
+  "deployBlock": 63756545,
+  "owner": "0xF45f408FA652A217a280BcC25a8A6Aadd4004522",
+  "entropyProvider": "0x52DeaA1c84233F7bb8C8A45baeDE41091c616506",
+  "series": [
+    {
+      "id": 0,
+      "stock": "TSLA",
+      "name": "Tesla Starter"
+    },
+    {
+      "id": 1,
+      "stock": "SPCX",
+      "name": "SpaceX Starter"
+    }
+  ],
+  "sets": [
+    {
+      "id": 0,
+      "name": "Musk-verse",
+      "stocks": [
+        "TSLA",
+        "SPCX"
+      ]
+    }
+  ],
+  "deployedAt": "2026-11-29T08:42:17.897Z",
+  "txs": {
+    "deploy": "0x28dd543064cc7cad0b79953f9a4fc024cbd1184e31addb56a30555bc86d6703f",
+    "addStock_NVDA": "0x365672fc86ce9c55822fe32f92bd5478ef5f11be4ca5b7f2a848f77f7bcd4980",
+    "addStock_TSLA": "0xc4eb88f159cd67a980e21779230b9ae682542d16f65b81353d49c0842dc20463",
+    "addStock_SPCX": "0x782227ec60cd0073b90b03f5801e815b8c7b73723a04e238b4ec95ea1174e22e",
+    "addStock_AAPL": "0x7a2e66a3a5c182b37965c4527df1f432eed5e5d21983d92c7feacf0a64aad76c",
+    "series_0": "0x23ac97560ab4123f5e9c8055cd69689743e59c43e0615c99cf2a41bdb74b916c",
+    "series_1": "0xecfe8ea909f6e25fdc03b3af353fba51bcc1ee719957c1f09efee3d5c7ceb83b",
+    "set_0": "0x1daadd777cfe60734d06f3523bf4bb17a8a523305bb6269d954868868e05b009",
+    "buy_TSLA": "0x488c43822e4c5d351d0cf8a5403a2032b963cc17de538ce7c7452ead50f8c792",
+    "restock_TSLA": "0xaecedf5111d3efc70eb8eae264bce3524e9d656fa6e8d726ed5fc3443cf3f916",
+    "buy_SPCX": "0x8cd3778b5070b472da5cc2a236cef1d17e7e13a1c92a75b580da884c2ef99c7e",
+    "restock_SPCX": "0x9c07c79702e731a26d3093c0e8227da74cdabb07d917c511e5dc4fdbcc2598f7"
+  },
+  "rehearsal": "the exact --yes mainnet path on a base-anvil fork of Base mainnet at block 63756545, with a throwaway deployer",
+  "gasUsed": {
+    "deploy": "4901942",
+    "addStock NVDA": "118830",
+    "addStock TSLA": "101730",
+    "addStock SPCX": "101730",
+    "addStock AAPL": "101718",
+    "createSeries Tesla Starter": "192617",
+    "createSeries SpaceX Starter": "175529",
+    "addSet Musk-verse": "145219",
+    "approve USDC → KyberSwap (TSLA)": "55449",
+    "buy TSLA on KyberSwap (30 USDC, quoted $29.96 out)": "471542",
+    "approve TSLA → Goral": "45570",
+    "restock TSLA with 0.07511377 TSLAc": "63903",
+    "approve USDC → KyberSwap (SPCX)": "55449",
+    "buy SPCX on KyberSwap (30 USDC, quoted $29.31 out)": "525279",
+    "approve SPCX → Goral": "45582",
+    "restock SPCX with 0.22592882 SPCXc": "63915",
+    "sponsor fund": "21067"
+  },
+  "steps": {
+    "ripAgainstPythDefaultProvider": {
+      "tx": "0x952767c42b97ef893ebcc286f07dae251075815e8104823c63755cf3470c79fe",
+      "packId": 1,
+      "entropySeq": 612164,
+      "provider": "0x52DeaA1c84233F7bb8C8A45baeDE41091c616506",
+      "isPythDefault": true,
+      "buyGas": "487959",
+      "entropyFeeWei": "20000000000000"
+    },
+    "note": "Pyth's keeper (Fortuna) does not watch a fork, so the pack waits; on mainnet it reveals within a block or two",
+    "stuckRefundAfter24h": {
+      "tx": "0xf2ae779b6b571993ff57f000457ffc9dd6c113a5fe40eef90720267a57bf7437",
+      "usdcBack": 1
+    },
+    "starterSeries": {
+      "lockedPerPackUnits": 0.062691,
+      "freeUnits": 0.07511377,
+      "canBuy": true
+    }
+  },
+  "ok": true
+}

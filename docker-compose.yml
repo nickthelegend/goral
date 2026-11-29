@@ -2,7 +2,7 @@
 #
 #   docker compose up -d --build
 #
-#   chain   Base's anvil forking Base mainnet (real USDC, B20 stocks, Chainlink, Pyth Entropy)        127.0.0.1:8781
+#   chain   Base's anvil forking Base mainnet (real USDC, B20 stocks, Chainlink, Pyth Entropy)        127.0.0.1:8783
 #   deploy  one shot: registers our own Entropy provider, deploys Goral, fills the vault via KyberSwap routes
 #   server  API + web + x402 + Claude Haiku agent + the fork's Entropy keeper                            127.0.0.1:8780
 #
@@ -16,9 +16,9 @@ services:
     image: goral-fork
     environment:
       BASE_RPC_URL: ${BASE_RPC_URL:-https://mainnet.base.org}
-    ports: ["127.0.0.1:8781:8781"]
+    ports: ["127.0.0.1:8783:8783"]
     healthcheck:
-      test: ["CMD", "cast", "block-number", "--rpc-url", "http://127.0.0.1:8781"]
+      test: ["CMD", "cast", "block-number", "--rpc-url", "http://127.0.0.1:8783"]
       interval: 5s
       timeout: 5s
       retries: 40
@@ -31,7 +31,7 @@ services:
     depends_on: { chain: { condition: service_healthy } }
     environment:
       GORAL_NETWORK: fork
-      GORAL_RPC: http://chain:8781
+      GORAL_RPC: http://chain:8783
       GORAL_DATA: /app/data
       GORAL_FORK_SEED_USD: ${GORAL_FORK_SEED_USD:-3500}
       GORAL_IMAGE_BASE: ${GORAL_PUBLIC_URL:-http://127.0.0.1:8780}/art
@@ -46,7 +46,7 @@ services:
       deploy: { condition: service_completed_successfully }
     environment:
       GORAL_NETWORK: ${GORAL_NETWORK:-fork}
-      GORAL_RPC: ${GORAL_RPC:-http://chain:8781}
+      GORAL_RPC: ${GORAL_RPC:-http://chain:8783}
       GORAL_DATA: /app/data
       GORAL_PUBLIC_URL: ${GORAL_PUBLIC_URL:-http://127.0.0.1:8780}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}

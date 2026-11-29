@@ -9,5 +9,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
  && curl -fsSL "https://github.com/base/base-anvil/releases/download/${BASE_FOUNDRY}/foundry_${BASE_FOUNDRY}_linux_${arch}.tar.gz" | tar -xz -C /usr/local/bin anvil forge cast \
  && anvil --version
 ENV FOUNDRY_BASE=true
-EXPOSE 8781
-CMD ["sh", "-c", "exec anvil --base --fork-url \"${BASE_RPC_URL:-https://mainnet.base.org}\" --host 0.0.0.0 --port 8781 --silent --retries 20 --fork-retry-backoff 1500"]
+EXPOSE 8783
+CMD ["sh", "-c", "exec anvil --base --fork-url \"${BASE_RPC_URL:-https://mainnet.base.org}\" --host 0.0.0.0 --port 8783 --silent --retries 20 --fork-retry-backoff 1500"]

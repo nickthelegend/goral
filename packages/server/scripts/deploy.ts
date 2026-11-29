@@ -1,6 +1,6 @@
 /* Deploys Goral and seeds it.
  *
- *   Fork (default):  GORAL_RPC=http://127.0.0.1:8781 npx tsx scripts/deploy.ts
+ *   Fork (default):  GORAL_RPC=http://127.0.0.1:8783 npx tsx scripts/deploy.ts
  *     - refuses a non-local RPC;
  *     - registers our own Pyth Entropy provider on the real Entropy contract (Pyth's keeper doesn't watch a fork),
  *       with a 4096-long hash chain in data/provider-chain.json (fork only);
@@ -35,9 +35,11 @@ async function send(label: string, to: Address, data: Hex, value = 0n, from = wa
   const r = await pub.waitForTransactionReceipt({ hash });
   if (r.status !== 'success') throw new Error(`${label} reverted: ${hash}`);
   log(`  ${label}: ${hash} (gas ${r.gasUsed})`);
+  gasLog[label] = r.gasUsed.toString();
   return { hash, receipt: r };
 }
 
+const gasLog: Record<string, string> = {};
 const rpc = (method: string, params: unknown[]) => pub.request({ method: method as never, params: params as never });
 
 async function main() {
@@ -182,6 +184,8 @@ async function mainnet() {
   const dr = await pub.waitForTransactionReceipt({ hash: deployHash });
   const goral = getAddress(dr.contractAddress!);
   txs.deploy = deployHash;
+  gasLog.deploy = dr.gasUsed.toString();
+  log(`  Goral deployed at ${goral} (gas ${dr.gasUsed})`);
   const d = await seed(goral, series, txs);
   await fillVault(goral, stocks, BigInt(Math.round(seedUsd * 1e6)), txs);
   await send('sponsor fund', goral, '0x', 100n * fee);
@@ -189,6 +193,11 @@ async function mainnet() {
   mkdirSync(dirname(deploymentPath('mainnet')), { recursive: true });
   writeFileSync(deploymentPath('mainnet'), JSON.stringify(out, null, 2));
   mkdirSync(resolve(ROOT, 'docs/proof'), { recursive: true });
+  // a rehearsal on a fork (scripts/mainnet-dryrun.sh) writes only its own proof and never touches the README
+  if (process.env.GORAL_REHEARSAL === '1') {
+    writeFileSync(resolve(ROOT, 'docs/proof/mainnet-dryrun.json'), JSON.stringify({ ...out, rehearsal: `the exact --yes mainnet path on a base-anvil fork of Base mainnet at block ${dr.blockNumber}, with a throwaway deployer`, gasUsed: gasLog }, null, 2));
+    return log(`Rehearsal deploy done: ${goral}`);
+  }
   writeFileSync(resolve(ROOT, 'docs/proof/mainnet.json'), JSON.stringify({ ...out, basescan: Object.fromEntries(Object.entries(txs).map(([k, h]) => [k, `https://basescan.org/tx/${h}`])), contract: `https://basescan.org/address/${goral}` }, null, 2));
   fillReadme(goral, txs);
   log(`Goral is live on Base mainnet: https://basescan.org/address/${goral}`);

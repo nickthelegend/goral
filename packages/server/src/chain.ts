@@ -1,5 +1,5 @@
 /* Which Base Goral talks to, and the clients for it.
- *  - GORAL_NETWORK=fork (default): a base-anvil fork of Base mainnet at GORAL_RPC (default http://127.0.0.1:8781).
+ *  - GORAL_NETWORK=fork (default): a base-anvil fork of Base mainnet at GORAL_RPC (default http://127.0.0.1:8783).
  *  - GORAL_NETWORK=mainnet: Base mainnet (GORAL_RPC, default https://mainnet.base.org).
  * The deployment (contract address, block, provider) is read from deployments/<network>.json, written by
  * scripts/deploy.ts. Without it every chain route answers "Setup required".
@@ -11,7 +11,7 @@ import { base } from 'viem/chains';
 
 export type Network = 'fork' | 'mainnet';
 export const network = (): Network => (process.env.GORAL_NETWORK === 'mainnet' ? 'mainnet' : 'fork');
-export const rpcUrl = () => process.env.GORAL_RPC || (network() === 'mainnet' ? 'https://mainnet.base.org' : 'http://127.0.0.1:8781');
+export const rpcUrl = () => process.env.GORAL_RPC || (network() === 'mainnet' ? 'https://mainnet.base.org' : 'http://127.0.0.1:8783');
 /** Fork-only helpers (funding a test wallet, our own Entropy provider) refuse anything but a local node. */
 export const isLocalRpc = () => /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\]|anvil)(:\d+)?(\/|$)/.test(rpcUrl());
 

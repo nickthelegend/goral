@@ -63,8 +63,8 @@ export const SERIES: Record<'fork' | 'mainnet', SeriesDef[]> = {
     { stock: 'AAPL', cards: 5, priceUsd: 1, odds: FOIL_ODDS, name: 'Apple Foil' },
   ],
   mainnet: [
-    { stock: 'NVDA', cards: 3, priceUsd: 1, odds: STARTER_ODDS, name: 'NVIDIA Starter' },
     { stock: 'TSLA', cards: 3, priceUsd: 1, odds: STARTER_ODDS, name: 'Tesla Starter' },
+    { stock: 'SPCX', cards: 3, priceUsd: 1, odds: STARTER_ODDS, name: 'SpaceX Starter' },
   ],
 };
 

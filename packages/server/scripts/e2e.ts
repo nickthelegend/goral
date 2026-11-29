@@ -1,7 +1,7 @@
 /* End to end on a base-anvil fork of Base mainnet, against a running Goral server (GORAL_URL) and its fork (GORAL_RPC).
  * Real USDC, real Coinbase B20 stocks, real Chainlink, the real Pyth Entropy contract (our own provider on the fork),
  * real x402 settlement, the real Claude Haiku agent. Writes docs/proof/fork-e2e.json with every tx hash.
- *   GORAL_URL=http://127.0.0.1:8780 GORAL_RPC=http://127.0.0.1:8781 npx tsx scripts/e2e.ts
+ *   GORAL_URL=http://127.0.0.1:8780 GORAL_RPC=http://127.0.0.1:8783 npx tsx scripts/e2e.ts
  * Copyright (c) 2026 Nivesh Gajengi. MIT License. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
