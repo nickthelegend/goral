@@ -1,5 +1,5 @@
 // Film footage v3: records the real app on the fork, phone (375 CSS px at 2x device pixels, so 750x1624 frames) and
-// desktop (1440 CSS px at 1.333x, so 1920x1200 frames), with Chrome's own screencast instead of Playwright's
+// desktop (1440 CSS px at 1.333x, so 1920x1200 frames), with Chrome's own screencast (with --force-device-scale-factor) instead of Playwright's
 // recordVideo (which records at CSS size, so the v2 phone footage was 375 px upscaled). A white ring marks each tap
 // and drag so viewers see where the finger goes (a capture overlay, not part of the app).
 //
@@ -18,7 +18,6 @@ const OUT = resolve(import.meta.dirname, '../test-results/film');
 const MAX_EXTRA = Number(process.env.FILM_MAX_EXTRA || 16);
 mkdirSync(OUT, { recursive: true });
 const marks = { phone: {}, desktop: {}, ripLog: [] };
-const browser = await chromium.launch();
 
 const TAP_OVERLAY = () => {
   const css = '.film-tap{position:fixed;z-index:2147483647;pointer-events:none;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid rgba(255,255,255,.95);background:rgba(255,255,255,.22);box-shadow:0 0 0 2px rgba(10,4,32,.35);transition:transform .45s ease-out,opacity .45s ease-out}';
@@ -44,6 +43,8 @@ async function record(kind, viewport, scale, fn) {
   const dir = resolve(OUT, `${kind}-frames`);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
+  // Chrome's screencast ignores the context's deviceScaleFactor; the launch flag makes frames real device pixels
+  const browser = await chromium.launch({ args: [`--force-device-scale-factor=${scale}`] });
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, ...(kind === 'phone' ? { isMobile: true, hasTouch: true } : {}) });
   await ctx.addInitScript(TAP_OVERLAY);
   const page = await ctx.newPage();
@@ -64,6 +65,7 @@ async function record(kind, viewport, scale, fn) {
   try { await fn(page, mark, wait); } finally {
     await cdp.send('Page.stopScreencast').catch(() => {});
     await ctx.close();
+    await browser.close();
     // one concat list: each frame holds until the next one arrived; the first is held from t0
     const end = Date.now() / 1000;
     const lines = [];
@@ -238,7 +240,6 @@ await record('desktop', { width: 1440, height: 900 }, 4 / 3, async (page, mark, 
   await wait(3);
 });
 
-await browser.close();
 writeFileSync(resolve(OUT, 'marks.json'), JSON.stringify(marks, null, 2));
 console.log('marks written', resolve(OUT, 'marks.json'));
 console.log('rips:', marks.ripLog.map((r) => `${r.label}:${r.best}`).join(' '));
