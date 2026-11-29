@@ -32,6 +32,7 @@ export const api = {
   binder: (a: string) => fetch(`/api/binder/${a}`).then((r) => j<Binder>(r)),
   verify: (id: number) => fetch(`/api/card/${id}/verify`).then((r) => j<Verify>(r)),
   packCards: (id: number) => fetch(`/api/pack/${id}/cards`).then((r) => j<PackCards>(r)),
+  price: (stock: string) => fetch(`/api/price/${stock}`).then((r) => j<PriceHistory>(r)),
   feed: () => fetch('/api/feed').then((r) => j<{ pulls: Pull[] }>(r)).then((x) => x.pulls),
   sets: () => fetch('/api/sets').then((r) => j<{ sets: SetDef[] }>(r)).then((x) => x.sets),
   ripCheck: (attest: string) => fetch('/api/rip/check', { method: 'POST', headers: { 'x-goral-attest': attest } }).then((r) => j<{ ok: boolean; builderCode: string | null; goral: string; usdc: string }>(r)),
@@ -45,3 +46,5 @@ export const RARITY_COLORS = ['#8A90A6', '#1FE5E0', '#4D8DFF', '#9D4BFF', '#FF6A
 
 /** "1 in 50,000" for rare outcomes, "71.3%" for common ones. */
 export const chance = (oneIn: number, weight?: number) => (oneIn < 10 && weight != null ? `${(weight / 10_000).toFixed(1)}%` : `1 in ${oneIn.toLocaleString('en-US')}`);
+
+export interface PriceHistory { stock: string; feed: string; points: { t: number; p: number }[] }

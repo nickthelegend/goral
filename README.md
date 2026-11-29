@@ -77,14 +77,14 @@ The stock universe: Coinbase's registry (api.coinbase.com/v1/tokenized-stocks) l
 | Chainlink, Pyth Entropy, Coinbase B20 stocks, KyberSwap / Aerodrome | prices, randomness, the prize, restock | built |
 
 ## Tests
-**58 / 58** on Nov 29 2026, every chain test on a fork of Base mainnet. See [TESTING.md](TESTING.md).
+**59 / 59** on Nov 29 2026, every chain test on a fork of Base mainnet. See [TESTING.md](TESTING.md).
 
 | Suite | Pass |
 |---|---|
 | Contracts (base-forge, Base fork) | 22 / 22 |
 | Core | 4 / 4 |
 | Server units | 7 / 7 |
-| Fork end to end (server, keeper, x402, MCP, Claude Haiku) | 17 / 17 |
+| Fork end to end (server, keeper, x402, MCP, Claude Haiku, Chainlink history) | 18 / 18 |
 | UI tour, phone + desktop | 8 / 8 |
 
 ## Run it

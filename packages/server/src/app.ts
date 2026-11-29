@@ -10,7 +10,7 @@ import { encodeFunctionData, erc20Abi, getAddress, parseEther, toHex, type Addre
 import type Anthropic from '@anthropic-ai/sdk';
 import { ENTROPY, USDC, evBps, goralAbi } from '@goral/core';
 import { ROOT, deployment, isLocalRpc, network, publicClient, rpcUrl } from './chain.ts';
-import { SetupRequired, binder, card, dep, feed, packCards, packs, verifyCard } from './reads.ts';
+import { SetupRequired, binder, card, dep, feed, packCards, packs, priceHistory, verifyCard } from './reads.ts';
 import { geoGate, ATTEST, blocked } from './geo.ts';
 import { mountPaymaster, paymasterReady } from './paymaster.ts';
 import { mountX402 } from './x402.ts';
@@ -50,6 +50,10 @@ export function createApp(opts: { selfUrl: () => string; keeper?: { address: str
     return r ? c.json(r) : c.json({ error: 'No such card (or it was redeemed for its stock)' }, 404);
   });
   app.get('/api/card/:id/verify', async (c) => c.json(await verifyCard(Number(c.req.param('id')))));
+  app.get('/api/price/:stock', async (c) => {
+    const h = await priceHistory(c.req.param('stock').toUpperCase());
+    return h ? c.json(h) : c.json({ error: `Unknown stock ${c.req.param('stock')}` }, 404);
+  });
   app.get('/api/feed', async (c) => c.json({ pulls: await feed(16) }));
   app.get('/api/sets', async (c) => {
     const d = dep();

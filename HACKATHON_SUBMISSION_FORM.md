@@ -61,7 +61,7 @@ written during this Quest Period. Open-source parts are used under their license
   - an MCP server;
   - x402 rips: an agent with only USDC, and no ETH, buys a pack in one HTTP call.
 - **Base done properly:** Builder Codes on every call, Base Account batches, a CDP paymaster proxy, x402, Basenames.
-- **Tested:** 58 / 58 on a Base mainnet fork, plus a rehearsal of the mainnet deploy ([TESTING.md](TESTING.md)).
+- **Tested:** 59 / 59 on a Base mainnet fork, plus a rehearsal of the mainnet deploy ([TESTING.md](TESTING.md)).
   [Mainnet traction: N wallets, N packs, from Basescan.]
 
 ## Compliance

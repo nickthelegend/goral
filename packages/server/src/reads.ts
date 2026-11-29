@@ -85,6 +85,35 @@ export async function binder(owner: Address) {
   return { owner: o, goral: d.goral, cards: valued.sort((a, b) => b.rarity - a.rarity || b.valueUsd - a.valueUsd), totalUsd: valued.reduce((a, c) => a + c.valueUsd, 0), name: await basename(o).catch(() => null) };
 }
 
+const roundAbi = [
+  parseAbiItem('function latestRoundData() view returns (uint80,int256,uint256,uint256,uint80)'),
+  parseAbiItem('function getRoundData(uint80) view returns (uint80,int256,uint256,uint256,uint80)'),
+];
+const historyCache = new Map<string, { at: number; v: { stock: string; feed: Address; points: { t: number; p: number }[] } }>();
+
+/** The last `n` Chainlink rounds of a stock's feed, oldest first. Walks back inside the current phase only, so a
+ * phase change ends the series early instead of mixing aggregators. Cached for two minutes. */
+export async function priceHistory(key: string, n = 60) {
+  const st = STOCKS.find((x) => x.key === key);
+  if (!st) return null;
+  const hit = historyCache.get(key);
+  if (hit && Date.now() - hit.at < 120_000) return hit.v;
+  const pub = publicClient();
+  const latest = await pub.readContract({ address: st.feed, abi: roundAbi, functionName: 'latestRoundData' });
+  const id = latest[0];
+  const phaseStart = (id >> 64n) << 64n;
+  const ids: bigint[] = [];
+  for (let k = 1n; k < BigInt(n) && id - k > phaseStart; k++) ids.push(id - k);
+  const rounds = await Promise.all(ids.map((r) => pub.readContract({ address: st.feed, abi: roundAbi, functionName: 'getRoundData', args: [r] }).catch(() => null)));
+  const points = [latest, ...rounds]
+    .filter((r): r is NonNullable<typeof r> => !!r && r[1] > 0n && r[3] > 0n)
+    .map((r) => ({ t: Number(r[3]), p: Number(r[1]) / 1e8 }))
+    .sort((a, b) => a.t - b.t);
+  const v = { stock: key, feed: st.feed, points };
+  historyCache.set(key, { at: Date.now(), v });
+  return v;
+}
+
 const requested = parseAbiItem('event Requested(address indexed provider, address indexed caller, uint64 indexed sequenceNumber, bytes32 userContribution, uint32 gasLimit, bytes extraArgs)');
 const revealed = parseAbiItem('event Revealed(address indexed provider, address indexed caller, uint64 indexed sequenceNumber, bytes32 randomNumber, bytes32 userContribution, bytes32 providerContribution, bool callbackFailed, bytes callbackReturnValue, uint32 callbackGasUsed, bytes extraArgs)');
 const packBought = parseAbiItem('event PackBought(uint256 indexed packId, uint32 indexed seriesId, address indexed to, address payer, uint64 seq, address provider, int256 stockPrice, uint256 shareMult, uint256 unitsPerX, uint256 locked)');

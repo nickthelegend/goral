@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { encodeFunctionData, getAddress, type Hex } from 'viem';
 import { goralAbi, withSuffix } from '@goral/core';
-import { api, chance, short, usd, RARITY_COLORS, type Binder, type Card, type Pack, type Pull, type SetDef, type Verify } from './api.ts';
+import { api, chance, short, usd, RARITY_COLORS, type Binder, type Card, type Pack, type PriceHistory, type Pull, type SetDef, type Verify } from './api.ts';
 import type { Wallet } from './wallet.ts';
 import { CardView, Empty, ErrorNote, PackView, Sheet, Tx, formatMult } from './ui.tsx';
 
@@ -61,6 +61,7 @@ export function Packs({ packs, err, onRip, pulls, network }: { packs: Pack[] | n
             <span className="chip">EV {(p.evBps / 100).toFixed(2)}% per card</span>
             <span className={`chip ${p.reserve.canBuy ? 'ok' : 'bad'}`}>{p.reserve.canBuy ? `Vault covers ${p.reserve.packsCovered.toLocaleString('en-US')} packs` : 'Sold out: restocking'}</span>
           </div>
+          <PriceSpark stock={p.stock.key} color={p.stock.color} />
         </div>
         <div className="buy-cta">
           <button className="btn big" disabled={!p.reserve.canBuy || !p.live} onClick={() => onRip(p)}>Rip for {usd(p.priceUsd)}</button>
@@ -261,5 +262,41 @@ export function Flip({ initial, network }: { initial: number | null; network: st
         </section>
       )}
     </div>
+  );
+}
+
+/** The stock's real Chainlink rounds as a sparkline: the price the next pack is quoted at, and where it came from. */
+function PriceSpark({ stock, color }: { stock: string; color: string }) {
+  const [h, setH] = useState<PriceHistory | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    setH(null); setErr(null);
+    api.price(stock).then((x) => { if (live) setH(x); }).catch((e) => { if (live) setErr(e instanceof Error ? e.message : String(e)); });
+    return () => { live = false; };
+  }, [stock]);
+  if (err) return <p className="spark-note bad">Chainlink history unavailable: {err}</p>;
+  if (!h) return <div className="spark loading" aria-label="Loading the Chainlink price history" />;
+  const pts = h.points;
+  if (pts.length < 2) return <p className="spark-note">Chainlink has only one round for this feed so far.</p>;
+  const W = 320, H = 56, lo = Math.min(...pts.map((x) => x.p)), hi = Math.max(...pts.map((x) => x.p));
+  const t0 = pts[0]!.t, t1 = pts[pts.length - 1]!.t;
+  const xy = pts.map((x) => [((x.t - t0) / Math.max(1, t1 - t0)) * W, H - 4 - ((x.p - lo) / Math.max(1e-9, hi - lo)) * (H - 8)] as const);
+  const d = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+  const first = pts[0]!.p, last = pts[pts.length - 1]!.p, chg = ((last - first) / first) * 100;
+  const day = (t: number) => new Date(t * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const gid = `sg-${stock}`;
+  return (
+    <figure className="spark" aria-label={`${stock} price from Chainlink: ${usd(first)} to ${usd(last)}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-hidden="true">
+        <defs><linearGradient id={gid} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={color} stopOpacity="0.35" /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient></defs>
+        <path d={`${d} L${W} ${H} L0 ${H} Z`} fill={`url(#${gid})`} />
+        <path d={d} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+      </svg>
+      <figcaption>
+        <span className={chg >= 0 ? 'up' : 'down'}>{chg >= 0 ? '+' : ''}{chg.toFixed(2)}%</span>
+        <span className="muted">Chainlink · last {pts.length} rounds · {day(t0)}–{day(t1)} UTC</span>
+      </figcaption>
+    </figure>
   );
 }

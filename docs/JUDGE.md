@@ -16,14 +16,14 @@ Judged on Base Stocks Maxxing's own terms.
 | **Building in public** | **1** | No X posts yet. |
 
 **Product quality, in detail.** What works:
-- 58 / 58 tests on a Base fork, plus a mainnet rehearsal.
+- 59 / 59 tests on a Base fork, plus a mainnet rehearsal.
 - The real app on phone and desktop, with generated art.
 - Honest odds, solvency, redeem, sets and Flip.
 - An agent and MCP server; Docker.
 
 What holds it back:
 - Fork only.
-- The UI shows no live price chart.
+- (Fixed Nov 29: each pack now shows its last 60 Chainlink rounds.)
 - No marketplace inside the app: cards trade on any NFT market, but there is no in-app listing.
 
 **Totals**

@@ -86,6 +86,16 @@ async function main() {
     assert(p.length === 4 && p.every((x) => x.evBps === 9213 && x.reserve.canBuy && x.stock.priceUsd > 0), JSON.stringify(p.map((x) => [x.name, x.evBps, x.reserve])));
     return { detail: p.map((x) => `${x.name}: covers ${x.reserve.packsCovered}`).join(', ') };
   });
+  await step("Price history: each stock's last Chainlink rounds, read from its real feed", async () => {
+    const out: string[] = [];
+    for (const k of ['NVDA', 'TSLA', 'SPCX', 'AAPL']) {
+      const h = (await get(`/api/price/${k}`)).body as { points?: { t: number; p: number }[] };
+      const pts = h.points ?? [];
+      assert(pts.length >= 2 && pts.every((x, i) => x.p > 0 && (i === 0 || x.t >= pts[i - 1]!.t)), `${k}: ${JSON.stringify(h).slice(0, 200)}`);
+      out.push(`${k} ${pts.length} rounds ($${pts[0]!.p.toFixed(2)} to $${pts[pts.length - 1]!.p.toFixed(2)})`);
+    }
+    return { detail: out.join(', ') };
+  });
   await step('Fork faucet funds a fresh wallet (ETH set, USDC moved from a real holder)', async () => {
     for (const a of [user, friend, agentBuyer]) assert((await post('/api/fork/fund', { address: a.address })).status === 200, 'fund failed');
     const b = await pub.readContract({ address: USDC, abi: erc20Abi, functionName: 'balanceOf', args: [user.address] });

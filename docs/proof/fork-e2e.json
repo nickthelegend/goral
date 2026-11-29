@@ -1,17 +1,17 @@
 {
-  "ranAt": "2026-11-29T08:30:25.583Z",
+  "ranAt": "2026-11-29T10:47:39.607Z",
   "network": "base-anvil fork of Base mainnet",
-  "forkHead": 63743348,
-  "goral": "0x400533cB52d9dA46C9ad6ee4b7C2A52ac5ca3486",
-  "user": "0xA4d4b1310c5d4287f2dD95C4a1689af36Fb3C168",
-  "passed": 17,
-  "total": 17,
+  "forkHead": 63793625,
+  "goral": "0x2425289Bd48c1f44fDFCaaE48284a9aB3535bEA0",
+  "user": "0xE6efD79c0703290Df8f92a3dF1a05163DE3DF046",
+  "passed": 18,
+  "total": 18,
   "rows": [
     {
       "n": 1,
       "step": "Server healthy on a Base fork with Goral deployed",
       "ok": true,
-      "detail": "Goral 0x400533cB52d9dA46C9ad6ee4b7C2A52ac5ca3486, fork block 63743330, Entropy provider 0x1eADd13865c016F893C5462302Df4026972e423e"
+      "detail": "Goral 0x2425289Bd48c1f44fDFCaaE48284a9aB3535bEA0, fork block 63793607, Entropy provider 0x1eADd13865c016F893C5462302Df4026972e423e"
     },
     {
       "n": 2,
@@ -21,118 +21,124 @@
     },
     {
       "n": 3,
-      "step": "Fork faucet funds a fresh wallet (ETH set, USDC moved from a real holder)",
+      "step": "Price history: each stock's last Chainlink rounds, read from its real feed",
       "ok": true,
-      "detail": "user 0xA4d4b1310c5d4287f2dD95C4a1689af36Fb3C168 has 25 USDC"
+      "detail": "NVDA 60 rounds ($151.53 to $149.61), TSLA 60 rounds ($377.18 to $398.78), SPCX 60 rounds ($124.29 to $132.31), AAPL 60 rounds ($348.85 to $358.33)"
     },
     {
       "n": 4,
+      "step": "Fork faucet funds a fresh wallet (ETH set, USDC moved from a real holder)",
+      "ok": true,
+      "detail": "user 0xE6efD79c0703290Df8f92a3dF1a05163DE3DF046 has 25 USDC"
+    },
+    {
+      "n": 5,
       "step": "Geo gate: US visitor refused (451), no statement refused (451), statement accepted",
       "ok": true,
       "detail": "US 451 (geo_blocked), no statement 451, allowed 200"
     },
     {
-      "n": 5,
+      "n": 6,
       "step": "Rip the NVIDIA pack from the user wallet; Pyth Entropy reveals; five cards minted",
       "ok": true,
-      "detail": "pack 1: #1 r1 0.001336 NVDAc, #2 r0 0.000668 NVDAc, #3 r1 0.001336 NVDAc, #4 r0 0.000668 NVDAc, #5 r0 0.000668 NVDAc",
+      "detail": "pack 1: #1 r0 0.000668 NVDAc, #2 r0 0.000668 NVDAc, #3 r2 0.002672 NVDAc, #4 r0 0.000668 NVDAc, #5 r0 0.000668 NVDAc",
       "txs": [
-        "0x9d5f9328e032ea4772c55a001c85a4399cc6daba90caafbf0b51c59ea00d2dc0",
-        "0x725c6039d2f7bc29b5c9574eaea26682ae65bf845b2a881a324b37d0216e2c11",
-        "0x661d29f4ab61c870b0d0bd566e1163e0ed09847ca5cdc71b535ba29af9b2fede"
+        "0xaad24c009055f4f1031d6941504a2ca275bfadf34617656d990ca68e85780adc",
+        "0x340d0c0f3b4064389b59af7286295bbbf56016ad846c34b9c855957f16995c18",
+        "0xef0d75c3062591a534f3f9c5113ea9bc54593e429c1011dfb5825d67bad782da"
       ]
     },
     {
-      "n": 6,
+      "n": 7,
       "step": "The buy carries the Base Builder Code (ERC-8021), read back from the tx input",
       "ok": true,
-      "detail": "codes [\"bc_goral_fork\"] in 0x725c6039d2f7bc29b5c9574eaea26682ae65bf845b2a881a324b37d0216e2c11"
-    },
-    {
-      "n": 7,
-      "step": "Flip any card: every card of the pack re-derived from Entropy events, all match",
-      "ok": true,
-      "detail": "#1 roll 842177 → Uncommon; #2 roll 462941 → Common; #3 roll 910932 → Uncommon; #4 roll 75136 → Common; #5 roll 429409 → Common"
+      "detail": "codes [\"bc_goral_fork\"] in 0x340d0c0f3b4064389b59af7286295bbbf56016ad846c34b9c855957f16995c18"
     },
     {
       "n": 8,
+      "step": "Flip any card: every card of the pack re-derived from Entropy events, all match",
+      "ok": true,
+      "detail": "#1 roll 111183 → Common; #2 roll 158879 → Common; #3 roll 939594 → Rare; #4 roll 378347 → Common; #5 roll 230333 → Common"
+    },
+    {
+      "n": 9,
       "step": "Rip Tesla and SpaceX packs (for the Musk-verse set)",
       "ok": true,
       "detail": "Tesla pack 2, SpaceX pack 3",
       "txs": [
-        "0xf0f9d644d40d6f5a3e70e295365afcad4a1515689d188ed204a3f0c23084fbd9",
-        "0x429a1d5025c44fe4795d909d126301f3b6bab534e391bc63e0c4e6310f5a6415",
-        "0xa1d681599049624f79c61cd40f500f307932e47914ff371be4b277543bca9846",
-        "0xb98b1dbe57b1455dfbb8d2cf2d63f4581f4eda54dac2a9e44cc631485cda4202"
-      ]
-    },
-    {
-      "n": 9,
-      "step": "Claim the Musk-verse set: each card gains 10% more stock from the free reserve",
-      "ok": true,
-      "detail": "TSLA #6 25076→27583, SPCX #11 75581→83139 units",
-      "txs": [
-        "0x6a2cd61afc3f2e9ac68e1190c0df22868a4f93597429cbaa2ec054c2529f2210"
+        "0x39e9e3e9c841ad3f07ec956097676b9d06a4034a1baecb2a562d2ddd80595677",
+        "0xac10481a9be1b1420b13ecd5a724961128a9fbb680d1775130673a7ca5a9abaa",
+        "0x2e9bee12cc9c8890b98b4d76070d3ee4ca65a916dc17b50f15d3d525a24c5688",
+        "0x298ed4b51cc11d7b8872fc8bcd85821972c1bafe15037b05718d5e0904cf42f9"
       ]
     },
     {
       "n": 10,
-      "step": "Redeem: burning a card sends its NVDAc to the holder",
+      "step": "Claim the Musk-verse set: each card gains 10% more stock from the free reserve",
       "ok": true,
-      "detail": "card #1 burned, user received 0.00133607 NVDAc",
+      "detail": "TSLA #6 50153→55168, SPCX #11 75581→83139 units",
       "txs": [
-        "0x7c69652acd3d555ed59d64736a0188add245bde59af0b475c483b1d40527a501"
+        "0x787abc89247d56242d9744f82aeeca7569e2d00e8092c7b4b0f6887f82ae4572"
       ]
     },
     {
       "n": 11,
-      "step": "Trade: a card sent to a friend; the friend redeems it; the old holder cannot",
+      "step": "Redeem: burning a card sends its NVDAc to the holder",
       "ok": true,
-      "detail": "card #2 → 0x79e29e4e41378F5f0529978263373b0A1e1a5176, redeemed by the friend",
+      "detail": "card #1 burned, user received 0.00066803 NVDAc",
       "txs": [
-        "0xef03a46575a011c1de3c3c8bcaa8cf4c6985f54da262c920cf878aac6d0b7973",
-        "0x1f81b5f287570ae2e82f6ab2ae48a141ec2b00bd09230ba0c03b17d5f0b8169b"
+        "0xe8a94a92e5f06b9f175c24a5d7b23f52cc63d6d166da1626d462d28a3a080731"
       ]
     },
     {
       "n": 12,
+      "step": "Trade: a card sent to a friend; the friend redeems it; the old holder cannot",
+      "ok": true,
+      "detail": "card #2 → 0x29bcb3A47a651d46462C2Bf0F4F3C26316541B14, redeemed by the friend",
+      "txs": [
+        "0x06cf764585c7dd3607f2837b4d93f5709e48ad50d0319df6d2dd3ecea6651ac5",
+        "0xa2dc6e03eb1a79374c5554a2066c7d52d7f2d9981b90eea290b80e9e8a45dc23"
+      ]
+    },
+    {
+      "n": 13,
       "step": "x402: the rip endpoint answers 402 with USDC-on-Base terms",
       "ok": true,
       "detail": "402, payment-required header present"
     },
     {
-      "n": 13,
+      "n": 14,
       "step": "x402: an agent wallet with only USDC (no ETH) pays and rips an Apple pack",
       "ok": true,
-      "detail": "pack 4 bought by the relay for 0x32771Ca4fF6eb1C76E3638182A8899aF89C6D84f; 5 cards; USDC settled",
+      "detail": "pack 4 bought by the relay for 0xEE6D2549E53A792B4d9C4acbAA6b1aB0901Ca0c9; 5 cards; USDC settled",
       "txs": [
-        "0x1c7f5f1c36d30f348f7a7bcc232ee864168eada615ad7896ab0061933e63b160",
-        "0xaf352939b803a12b8deb183ceccfd357748d8450fc91638814261e77885a0b3e"
+        "0x51bbca418383ebc5ee0cfb5b0ae477119f410efba218330bf5d191634d163e41",
+        "0xb15c7c9254573e13d526f5affdb5c7af8719e7368f1d90c3678a45fd57318efe"
       ]
     },
     {
-      "n": 14,
+      "n": 15,
       "step": "MCP: goral_packs and goral_verify_card over the MCP protocol",
       "ok": true,
       "detail": "6 tools (goral_packs, goral_odds, goral_binder, goral_verify_card, goral_recent_pulls, goral_rip); verify match true"
     },
     {
-      "n": 15,
+      "n": 16,
       "step": "Agent: Claude Haiku answers an odds question with visible tool calls",
       "ok": true,
-      "detail": "tools [list_packs, pack_odds]; said: The NVIDIA Foil pack (series 0) gives a Grail, worth 1000x, a 1 in 50,000 chance per card. With 5 cards per pack, that's roughly 1 in 10,000 per pack. The publi"
+      "detail": "tools [list_packs, pack_odds]; said: The NVIDIA Foil pack (series 0) has a Grail chance of **1 in 50,000 per card**, worth **$200** (1,000x, about 1.336 NVDAc). Each pack has 5 cards, so roughly 1 "
     },
     {
-      "n": 16,
+      "n": 17,
       "step": "Paymaster proxy: refuses calls outside Goral/USDC; says Setup required without CDP_API_KEY",
       "ok": true,
       "detail": "outside target 400; Goral target 503 (Setup required: CDP_API_KEY)"
     },
     {
-      "n": 17,
+      "n": 18,
       "step": "Solvency: for every stock the vault holds at least what cards and open packs are owed",
       "ok": true,
-      "detail": "NVDA 23.3425 ≥ 0.0027; TSLA 8.7409 ≥ 0.0013; SPCX 26.2199 ≥ 0.0039; AAPL 9.7449 ≥ 0.0017"
+      "detail": "NVDA 23.4441 ≥ 0.0040; TSLA 8.7915 ≥ 0.0026; SPCX 26.4525 ≥ 0.0197; AAPL 9.7531 ≥ 0.0020"
     }
   ]
 }
