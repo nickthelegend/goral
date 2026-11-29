@@ -349,4 +349,24 @@ export async function packCards(packId: number) {
   return { packId, state: p.state, requestId: p.requestId?.toString() ?? null, random: p.random, to: p.to, openTx: p.openedTx, priceUsd: usd6(s.price), totalUsd: cards.reduce((a, c) => a + c.valueUsd, 0), cards };
 }
 
+/** Totals for the landing's live strip, all from Goral's own events. */
+export async function stats() {
+  const ix = await index();
+  const packs = [...ix.packs.values()];
+  const cards = [...ix.cards.values()];
+  return {
+    packsOpened: packs.filter((p) => p.state === 2).length,
+    packsBought: packs.length,
+    cardsLive: cards.filter((c) => !c.gone).length,
+    cardsSold: cards.filter((c) => c.gone === 'sold').length,
+    cardsRedeemed: cards.filter((c) => c.gone === 'redeemed').length,
+    holders: new Set(cards.filter((c) => !c.gone).map((c) => c.owner)).size,
+    giftsSent: packs.filter((p) => p.payer !== p.to).length + ix.cardGifts.size,
+    clubs: ix.clubs.size,
+    circles: ix.circles.size,
+    reactions: [...ix.reactions.values()].reduce((a, r) => a + r.reduce((x, y) => x + y, 0), 0),
+    block: ix.head,
+  };
+}
+
 export const reactionCounts = async (packId: number) => (await index()).reactions.get(packId) ?? [0, 0, 0, 0, 0, 0];

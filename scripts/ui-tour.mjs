@@ -1,7 +1,7 @@
-// UI tour on the fork: drives the real web app in Chromium like a person would (fork wallet, test USDC, drag-to-tear,
-// the age/US statement, the reveal, the binder, a card, Flip, the agent) and saves screenshots to docs/shots/ plus a
-// screen recording of the phone run to test-results/video/ (film footage). Every number on screen is live.
-//   GORAL_URL=http://127.0.0.1:8780 node scripts/ui-tour.mjs [--video] [--no-agent]
+// UI tour on the fork: drives the real web app in Chromium like a person (fork wallet, test USDC, drag-to-tear, the
+// statement, Chainlink VRF's reveal, the binder, an instant sell, a time-locked gift to a Basename, a Secret Santa circle,
+// a holders' club, a reaction, Flip, the agent) at 375 px and 1440 px, and saves screenshots to docs/shots/.
+// Every number on screen is live.   GORAL_URL=http://127.0.0.1:8780 node scripts/ui-tour.mjs [--no-agent]
 // Copyright (c) 2026 Nivesh Gajengi. MIT License.
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -10,92 +10,123 @@ import { chromium } from 'playwright-core';
 const URL_ = process.env.GORAL_URL || 'http://127.0.0.1:8780';
 const ROOT = resolve(import.meta.dirname, '..');
 const SHOTS = resolve(ROOT, 'docs/shots');
-const VIDEO = resolve(ROOT, 'test-results/video');
-const video = process.argv.includes('--video');
 const agent = !process.argv.includes('--no-agent');
 mkdirSync(SHOTS, { recursive: true });
-mkdirSync(VIDEO, { recursive: true });
-const log = (...a) => console.log(...a);
 const results = [];
 const step = async (name, fn) => {
-  try { await fn(); results.push([name, 'ok']); log(`✓ ${name}`); } catch (e) { results.push([name, e.message.split('\n')[0]]); log(`✗ ${name}: ${e.message.split('\n')[0]}`); }
+  try { await fn(); results.push([name, 'ok']); console.log(`✓ ${name}`); } catch (e) { results.push([name, e.message.split('\n')[0]]); console.log(`✗ ${name}: ${e.message.split('\n')[0]}`); }
+};
+const browser = await chromium.launch();
+const shot = (page, name, full = false) => page.screenshot({ path: resolve(SHOTS, `${name}.jpg`), type: 'jpeg', quality: 84, fullPage: full });
+const noOverflow = async (page, where) => {
+  const o = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  if (o > 0) throw new Error(`${where}: horizontal overflow ${o}px`);
 };
 
-const browser = await chromium.launch();
-const shot = (page, name) => page.screenshot({ path: resolve(SHOTS, `${name}.jpg`), type: 'jpeg', quality: 86 });
-
 async function tearOpen(page) {
-  const strip = page.locator('.tear-strip');
-  const b = await strip.boundingBox();
-  await page.mouse.move(b.x + 20, b.y + b.height / 2);
+  const b = await page.locator('.tear-strip').boundingBox();
+  await page.mouse.move(b.x + 22, b.y + b.height / 2);
   await page.mouse.down();
-  for (let i = 1; i <= 16; i++) { await page.mouse.move(b.x + 20 + ((b.width - 24) * i) / 16, b.y + b.height / 2); await page.waitForTimeout(35); }
+  for (let i = 1; i <= 18; i++) { await page.mouse.move(b.x + 22 + ((b.width - 26) * i) / 18, b.y + b.height / 2); await page.waitForTimeout(30); }
   await page.mouse.up();
 }
 
 // ------------------------------------------------------------------ phone
 {
-  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, ...(video ? { recordVideo: { dir: VIDEO, size: { width: 750, height: 1624 } } } : {}) });
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
-  page.on('pageerror', (e) => log('page error:', e.message));
-  await step('phone: packs', async () => {
-    await page.goto(`${URL_}/#packs`);
-    await page.locator('.buybar h2').waitFor();
-    await page.waitForTimeout(1200);
-    await shot(page, '01-packs-375');
+  page.on('pageerror', (e) => console.log('page error:', e.message));
+  await step('phone: landing', async () => {
+    await page.goto(`${URL_}/`);
+    await page.locator('.hero h1').waitFor();
+    await page.waitForTimeout(1500);
+    await noOverflow(page, 'landing');
+    await shot(page, '01-landing-375');
   });
-  await step('phone: fork wallet + test USDC', async () => {
-    await page.getByRole('button', { name: 'Use fork wallet' }).click();
+  await step('phone: packs shelf, fork wallet, test USDC', async () => {
+    await page.goto(`${URL_}/#packs`);
+    await page.locator('.buybox h2').waitFor();
+    await page.locator('.spark figcaption').waitFor({ timeout: 30_000 });
+    await noOverflow(page, 'packs');
+    await shot(page, '02-packs-375');
+    await page.getByRole('button', { name: 'Connect' }).click();
     await page.getByRole('button', { name: 'Get test USDC' }).click();
-    await page.locator('.bal').filter({ hasText: '$25' }).waitFor({ timeout: 20_000 });
+    await page.locator('.wallet-chip b').filter({ hasText: '$25' }).waitFor({ timeout: 25_000 });
   });
   await step('phone: odds sheet', async () => {
-    await page.getByRole('button', { name: "What's inside" }).click();
-    await page.locator('.odds table').waitFor();
-    await page.waitForTimeout(400);
-    await shot(page, '02-odds-375');
+    await page.getByRole('button', { name: 'Odds' }).click();
+    await page.locator('.odds-table').waitFor();
+    await shot(page, '03-odds-375');
     await page.getByRole('button', { name: 'Close' }).click();
   });
-  await step('phone: rip (drag to tear, statement, Entropy, reveal)', async () => {
-    await page.locator('.buy-cta .btn.big').click();
+  await step('phone: rip (tear, statement, Chainlink VRF, reveal, total)', async () => {
+    await page.locator('.buybox .btn.accent').click();
     await page.locator('.tear-strip').waitFor();
-    await page.waitForTimeout(800);
-    await shot(page, '03-tear-375');
+    await shot(page, '04-tear-375');
     await tearOpen(page);
     await page.getByText('Before your first pack').waitFor();
-    await page.waitForTimeout(300);
-    await shot(page, '04-statement-375');
-    for (const c of await page.locator('.attest input[type=checkbox]').all()) await c.check();
+    await shot(page, '05-statement-375');
+    for (const c of await page.locator('.statement input[type=checkbox]').all()) await c.check();
     await page.getByRole('button', { name: 'Confirm' }).click();
-    await page.locator('.reveal-card').waitFor({ timeout: 90_000 });
-    await page.waitForTimeout(900);
-    await shot(page, '05-reveal-375');
-    for (let i = 0; i < 4; i++) { await page.getByRole('button', { name: /Next card|See the pack total/ }).click(); await page.waitForTimeout(1100); }
-    await page.getByRole('button', { name: 'See the pack total' }).click();
-    await page.locator('.summary').waitFor();
-    await page.waitForTimeout(600);
-    await shot(page, '06-total-375');
-  });
-  await step('phone: binder + card', async () => {
-    await page.getByRole('button', { name: 'Open binder' }).click();
-    await page.locator('.grid .card').first().waitFor({ timeout: 20_000 });
-    await page.waitForTimeout(600);
-    await shot(page, '07-binder-375');
-    await page.locator('.grid .card').first().click();
-    await page.locator('.card-detail').waitFor();
+    await page.locator('.reveal .card').waitFor({ timeout: 120_000 });
+    await page.waitForTimeout(800);
+    await shot(page, '06-reveal-375');
+    await page.getByRole('button', { name: 'Skip' }).click().catch(() => {});
+    await page.getByText('Pack total').waitFor();
     await page.waitForTimeout(500);
-    await shot(page, '08-card-375');
-    await page.getByRole('button', { name: 'Flip: verify' }).click();
-    await page.locator('.verdict.ok').waitFor({ timeout: 20_000 });
-    await page.waitForTimeout(400);
-    await shot(page, '09-flip-375');
+    await shot(page, '07-total-375');
+    await page.getByRole('button', { name: 'Open binder' }).click();
   });
-  if (agent) await step('phone: agent', async () => {
-    await page.locator('.tabbar button', { hasText: 'Agent' }).click();
+  await step('phone: binder, card sheet, instant sell', async () => {
+    await page.locator('.binder-grid .card').first().waitFor({ timeout: 20_000 });
+    await page.waitForTimeout(800);
+    await noOverflow(page, 'binder');
+    await shot(page, '08-binder-375');
+    await page.locator('.binder-grid .card').last().click();
+    await page.getByRole('button', { name: 'Sell for USDC' }).click();
+    await page.getByText(/KyberSwap quotes/).waitFor({ timeout: 40_000 });
+    await shot(page, '09-sell-375');
+    await page.getByRole('button', { name: 'Sell now' }).click();
+    await page.getByText(/Sold card #/).waitFor({ timeout: 60_000 });
+  });
+  await step('phone: gift a sealed pack to a Basename, time-locked', async () => {
+    await page.goto(`${URL_}/#gifts`);
+    await page.getByRole('button', { name: 'Send' }).click();
+    await page.getByLabel('To').fill('jesse.base.eth');
+    await page.getByLabel('To').blur();
+    await page.getByText('→ 0x2211').waitFor({ timeout: 20_000 });
+    const d = new Date(Date.now() + 3 * 86400_000);
+    const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    await page.getByLabel('Unlocks').fill(local);
+    await shot(page, '10-gift-send-375');
+    await page.getByRole('button', { name: /Send a sealed/ }).click();
+    await page.getByText(/Sent\. It's in their inbox/).waitFor({ timeout: 60_000 });
+  });
+  await step('phone: Secret Santa circle', async () => {
+    await page.goto(`${URL_}/#gifts`);
+    await page.getByRole('button', { name: 'Secret Santa' }).click();
+    await page.getByLabel('Name').fill('Desk 4 Santa');
+    await page.getByRole('button', { name: 'Create circle' }).click();
+    await page.getByText('Desk 4 Santa').first().waitFor({ timeout: 40_000 });
+    await page.getByRole('button', { name: /^Join/ }).first().click();
+    await page.getByText("You're in").first().waitFor({ timeout: 60_000 });
+    await noOverflow(page, 'santa');
+    await shot(page, '11-santa-375');
+  });
+  await step('phone: community feed, react on chain', async () => {
+    await page.goto(`${URL_}/#feed`);
+    await page.locator('.pull').first().waitFor({ timeout: 20_000 });
+    await page.locator('.pull .react').first().click();
+    await page.locator('.pull .react.on').first().waitFor({ timeout: 40_000 });
+    await noOverflow(page, 'feed');
+    await shot(page, '12-feed-375');
+  });
+  if (agent) await step('phone: agent with visible tool calls', async () => {
+    await page.goto(`${URL_}/#agent`);
     await page.getByRole('button', { name: 'What are the odds of a Grail in the NVIDIA pack?' }).click();
     await page.locator('.msg.bot').first().waitFor({ timeout: 60_000 });
-    await page.waitForTimeout(6000);
-    await shot(page, '10-agent-375');
+    await page.waitForTimeout(4000);
+    await shot(page, '13-agent-375');
   });
   await ctx.close();
 }
@@ -104,26 +135,50 @@ async function tearOpen(page) {
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
+  page.on('pageerror', (e) => console.log('page error:', e.message));
+  await step('desktop: landing (full page)', async () => {
+    await page.goto(`${URL_}/`);
+    await page.locator('.table tbody tr').first().waitFor({ timeout: 40_000 });
+    await page.waitForTimeout(1500);
+    await shot(page, '14-landing-1440');
+    await shot(page, '15-landing-full-1440', true);
+  });
   await step('desktop: packs', async () => {
     await page.goto(`${URL_}/#packs`);
-    await page.locator('.buybar h2').waitFor();
-    await page.waitForTimeout(1200);
-    await shot(page, '11-packs-1440');
-    await page.locator('.shelf-item').nth(2).click();
-    await page.waitForTimeout(700);
-    await shot(page, '12-packs-spacex-1440');
+    await page.locator('.spark figcaption').waitFor({ timeout: 30_000 });
+    await page.waitForTimeout(800);
+    await shot(page, '16-packs-1440');
   });
-  await step('desktop: flip', async () => {
-    await page.goto(`${URL_}/#flip`);
-    await page.getByPlaceholder('Card #').fill('3');
-    await page.locator('.flip-form button').click();
-    await page.locator('.verdict.ok').waitFor({ timeout: 20_000 });
-    await page.waitForTimeout(400);
-    await shot(page, '13-flip-1440');
+  await step('desktop: a holders club, created and opened', async () => {
+    await page.getByRole('button', { name: 'Connect' }).click();
+    await page.getByRole('button', { name: 'Get test USDC' }).click();
+    await page.locator('.wallet-chip').waitFor({ timeout: 25_000 });
+    await page.goto(`${URL_}/#clubs`);
+    await page.getByLabel('Name').fill('Green Candles Only');
+    await page.getByLabel('Motto').fill('We rip on Fridays');
+    await page.getByRole('button', { name: 'Create club' }).click();
+    await page.getByText('Green Candles Only').first().waitFor({ timeout: 40_000 });
+    await page.getByText('Green Candles Only').first().click();
+    await page.getByText('Shared binder').first().waitFor();
+    await page.waitForTimeout(800);
+    await shot(page, '17-club-1440');
+  });
+  await step('desktop: leaderboards', async () => {
+    await page.goto(`${URL_}/#feed`);
+    await page.getByRole('button', { name: 'Leaderboards' }).click();
+    await page.locator('.podium').waitFor({ timeout: 30_000 });
+    await shot(page, '18-leaderboards-1440');
+  });
+  await step('desktop: flip (VRF proof re-checked)', async () => {
+    await page.goto(`${URL_}/#flip/1`);
+    await page.locator('.verdict').waitFor({ timeout: 40_000 });
+    if (!(await page.locator('.verdict.ok').count())) throw new Error('flip did not match');
+    await shot(page, '19-flip-1440', true);
   });
   await ctx.close();
 }
+
 await browser.close();
 const ok = results.filter((r) => r[1] === 'ok').length;
-log(`\n${ok} / ${results.length} UI steps passed; shots in docs/shots${video ? ', video in test-results/video' : ''}`);
+console.log(`\n${ok} / ${results.length} UI steps passed; shots in docs/shots`);
 process.exit(ok === results.length ? 0 : 1);

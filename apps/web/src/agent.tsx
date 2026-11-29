@@ -1,21 +1,26 @@
-/* Goral web: the agent chat. Claude Haiku with every tool call visible; a Rip button when it prepares a pack.
- * Copyright (c) 2026 Nivesh Gajengi. MIT License. */
+/* Goral web: the agent chat. Claude Haiku with every tool call visible; Rip, Sell and Gift buttons when it prepares
+ * one (your wallet signs, never the agent). Copyright (c) 2026 Nivesh Gajengi. MIT License. */
 import { useEffect, useRef, useState } from 'react';
-import { ATTEST } from './api.ts';
+import { ATTEST, usd } from './api.ts';
+import type { Ctx } from './App.tsx';
 
-type Block = { kind: 'user'; text: string } | { kind: 'text'; text: string } | { kind: 'tool'; id: string; name: string; input: unknown; ok?: boolean; result?: unknown; ms?: number } | { kind: 'rip'; series: number; name: string; priceUsd: number } | { kind: 'error'; text: string };
+type Block =
+  | { kind: 'user'; text: string } | { kind: 'text'; text: string }
+  | { kind: 'tool'; id: string; name: string; input: unknown; ok?: boolean; result?: unknown; ms?: number }
+  | { kind: 'rip'; series: number; name: string; priceUsd: number }
+  | { kind: 'sell'; cardId: number; stock: string; quotedUsdc: number; minUsd: number }
+  | { kind: 'gift'; series: number; name: string; priceUsd: number; to: string; toName: string; unlockAt: number }
+  | { kind: 'error'; text: string };
 
-const PROMPTS = ['What are the odds of a Grail in the NVIDIA pack?', "What's in my binder?", 'Verify card #1', 'Rip a Tesla pack for me'];
+const PROMPTS = ['What are the odds of a Grail in the NVIDIA pack?', "What's in my binder, and what would it sell for?", 'Gift a sealed Tesla pack to jesse.base.eth', 'Who is top of the leaderboard?'];
 
-export function Agent({ address, onRip, attested }: { address: string | null; onRip: (series: number) => void; attested: boolean }) {
+export function AgentPage({ ctx, onRip, onSell, onGift }: { ctx: Ctx; onRip: (series: number) => void; onSell: (cardId: number) => void; onGift: (series: number, to: string, unlockAt: number) => void }) {
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [history, setHistory] = useState<{ role: 'user' | 'assistant'; content: string }[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [blocks]);
+  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [blocks]);
 
   async function send(text: string) {
     if (!text.trim() || busy) return;
@@ -25,7 +30,7 @@ export function Agent({ address, onRip, attested }: { address: string | null; on
     setBlocks((b) => [...b, { kind: 'user', text }]);
     let reply = '';
     try {
-      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json', ...(attested ? { 'x-goral-attest': ATTEST } : {}) }, body: JSON.stringify({ messages: msgs, address }) });
+      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json', ...(ctx.attested ? { 'x-goral-attest': ATTEST } : {}) }, body: JSON.stringify({ messages: msgs, address: ctx.wallet?.address ?? null }) });
       if (!r.ok || !r.body) throw new Error(`Agent HTTP ${r.status}`);
       const rd = r.body.getReader();
       const dec = new TextDecoder();
@@ -51,7 +56,7 @@ export function Agent({ address, onRip, attested }: { address: string | null; on
             else if (e.type === 'tool_result') {
               const i = n.findIndex((x) => x.kind === 'tool' && x.id === e.id);
               if (i >= 0) n[i] = { ...(n[i] as Extract<Block, { kind: 'tool' }>), ok: e.ok, result: e.result, ms: e.ms };
-            } else if (e.type === 'rip') n.push({ kind: 'rip', series: e.series, name: e.name, priceUsd: e.priceUsd });
+            } else if (e.type === 'rip' || e.type === 'sell' || e.type === 'gift') n.push({ kind: e.type, ...e });
             else if (e.type === 'error') n.push({ kind: 'error', text: e.message });
             return n;
           });
@@ -66,28 +71,25 @@ export function Agent({ address, onRip, attested }: { address: string | null; on
   }
 
   return (
-    <div className="page agent-page">
-      <section className="agent-head">
+    <div className="wrap" style={{ maxWidth: 820 }}>
+      <header className="page-head">
         <span className="eyebrow">Goral agent · Claude Haiku</span>
         <h1>Ask before you rip.</h1>
-        <p>It reads packs, odds and binders from Base, verifies cards from Pyth Entropy's events, and puts a Rip button here when you ask. Every tool call is shown.</p>
-      </section>
+        <p>It reads packs, odds, binders, gifts and the leaderboard from Base, checks any card's VRF proof, and puts a Rip, Sell or Gift button here for your wallet to sign. Every tool call is shown.</p>
+      </header>
       <div className="chat" aria-live="polite">
-        {blocks.length === 0 && (
-          <div className="prompts">
-            {PROMPTS.map((p) => <button key={p} className="chip-btn" onClick={() => send(p)}>{p}</button>)}
-          </div>
-        )}
+        {blocks.length === 0 && <div className="chips">{PROMPTS.map((p) => <button key={p} className="chip-btn" onClick={() => void send(p)}>{p}</button>)}</div>}
         {blocks.map((b, i) => {
-          if (b.kind === 'user') return <div key={i} className="msg user">{b.text}</div>;
+          if (b.kind === 'user') return <div key={i} className="msg me">{b.text}</div>;
           if (b.kind === 'text') return <div key={i} className="msg bot">{b.text}</div>;
-          if (b.kind !== 'tool' && b.kind !== 'rip' && b.kind !== 'error') return null;
-          if (b.kind === 'error') return <div key={i} className={`note ${/setup/i.test(b.text) ? 'setup' : 'err'}`}>{b.text}</div>;
-          if (b.kind === 'rip') return <div key={i} className="rip-offer"><span>{b.name} · ${b.priceUsd.toFixed(2)}</span><button className="btn small" onClick={() => onRip(b.series)}>Rip it</button></div>;
+          if (b.kind === 'error') return <p key={i} className={`note ${/setup/i.test(b.text) ? 'setup' : 'bad'}`}>{b.text}</p>;
+          if (b.kind === 'rip') return <div key={i} className="offer"><span>{b.name} · {usd(b.priceUsd)}</span><button className="btn accent sm" onClick={() => onRip(b.series)}>Rip it</button></div>;
+          if (b.kind === 'sell') return <div key={i} className="offer"><span>Sell card #{b.cardId} ({b.stock}) · quoted {usd(b.quotedUsdc, 4)}, at least {usd(b.minUsd, 4)}</span><button className="btn accent sm" onClick={() => onSell(b.cardId)}>Review sale</button></div>;
+          if (b.kind === 'gift') return <div key={i} className="offer"><span>Sealed {b.name} for {b.toName}{b.unlockAt ? `, unlocks ${new Date(b.unlockAt * 1000).toLocaleDateString()}` : ''} · {usd(b.priceUsd)}</span><button className="btn accent sm" onClick={() => onGift(b.series, b.to, b.unlockAt)}>Send gift</button></div>;
           return (
-            <details key={i} className={`tool ${b.ok === false ? 'bad' : b.ok ? 'ok' : 'run'}`}>
-              <summary><span className="tname">{b.name}</span><span className="targs">{JSON.stringify(b.input)}</span><span className="tms">{b.ok == null ? 'running…' : `${b.ms} ms`}</span></summary>
-              {b.result != null && <pre>{JSON.stringify(b.result, null, 2).slice(0, 2400)}</pre>}
+            <details key={i} className="toolcall">
+              <summary><b>{b.name}</b> {JSON.stringify(b.input)} · {b.ok == null ? 'running…' : `${b.ok ? '✓' : '✗'} ${b.ms} ms`}</summary>
+              {b.result != null && <pre style={{ whiteSpace: 'pre-wrap', margin: '6px 0 0' }}>{JSON.stringify(b.result, null, 2).slice(0, 2400)}</pre>}
             </details>
           );
         })}
@@ -95,8 +97,8 @@ export function Agent({ address, onRip, attested }: { address: string | null; on
       </div>
       <form className="composer" onSubmit={(e) => { e.preventDefault(); void send(input); }}>
         <label htmlFor="ask" className="sr">Message</label>
-        <input id="ask" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask about odds, your binder, a card…" autoComplete="off" />
-        <button className="btn" disabled={busy || !input.trim()}>{busy ? '…' : 'Send'}</button>
+        <input id="ask" className="input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask about odds, your binder, a gift…" autoComplete="off" />
+        <button className="btn accent" disabled={busy || !input.trim()}>{busy ? <span className="spin" /> : 'Send'}</button>
       </form>
     </div>
   );

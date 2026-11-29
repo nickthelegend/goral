@@ -90,7 +90,7 @@ export function mountShare(app: Hono, selfUrl: () => string) {
     return c.json({
       ...(assoc ? { accountAssociation: assoc } : { accountAssociation: 'Setup required: FARCASTER_ACCOUNT_ASSOCIATION (sign the domain with the owner Farcaster account)' }),
       miniapp: {
-        version: '1', name: 'Goral', iconUrl: `${u}/art/brand/icon.png`, homeUrl: `${u}/`, imageUrl: `${u}/art/brand/og.png`, buttonTitle: 'Rip a pack',
+        version: '1', name: 'Goral', iconUrl: `${u}/art/brand/icon.png`, homeUrl: `${u}/`, imageUrl: `${u}/art/brand/og.jpg`, buttonTitle: 'Rip a pack',
         splashImageUrl: `${u}/art/brand/icon.png`, splashBackgroundColor: '#0e0d0c', subtitle: 'Stock packs on Base', description: 'Rip a $1 pack; every card holds real tokenized stock. Odds on chain, drawn by Chainlink VRF.',
         primaryCategory: 'finance', tags: ['stocks', 'collectibles', 'base', 'gifts'], requiredChains: ['eip155:8453'],
       },

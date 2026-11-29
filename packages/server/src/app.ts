@@ -10,7 +10,7 @@ import { encodeFunctionData, erc20Abi, getAddress, parseEther, toHex, type Addre
 import type Anthropic from '@anthropic-ai/sdk';
 import { USDC, VRF, goralAbi } from '@goral/core';
 import { ROOT, deployment, isLocalRpc, network, publicClient, rpcUrl } from './chain.ts';
-import { EMOJI, SetupRequired, binder, card, circles, club, clubs, dep, equityFeeds, feed, gifts, leaderboards, packCards, packs, priceHistory, sellQuote, verifyCard } from './reads.ts';
+import { EMOJI, SetupRequired, stats, binder, card, circles, club, clubs, dep, equityFeeds, feed, gifts, leaderboards, packCards, packs, priceHistory, sellQuote, verifyCard } from './reads.ts';
 import { communityCoins, partnerStatus, stockRegistry } from './partners.ts';
 import { mountShare } from './share.ts';
 import { geoGate, ATTEST, blocked } from './geo.ts';
@@ -59,6 +59,7 @@ export function createApp(opts: { selfUrl: () => string; keeper?: { address: str
   });
   const viewer = (v?: string) => (v && /^0x[0-9a-fA-F]{40}$/.test(v) ? getAddress(v) : undefined);
   app.get('/api/feed', async (c) => c.json({ pulls: await feed(Number(c.req.query('limit') || 24), viewer(c.req.query('viewer'))), emoji: EMOJI }));
+  app.get('/api/stats', async (c) => c.json(await stats()));
   app.get('/api/leaderboards', async (c) => c.json(await leaderboards()));
   app.get('/api/feeds', async (c) => c.json({ feeds: await equityFeeds(), docs: 'https://docs.chain.link/data-feeds/price-feeds/addresses?network=base' }));
   app.get('/api/gifts/:address', async (c) => c.json(await gifts(getAddress(c.req.param('address')))));

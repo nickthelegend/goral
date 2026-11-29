@@ -1,144 +1,151 @@
-/* Goral web: the shell. Copyright (c) 2026 Nivesh Gajengi. MIT License. */
-import { useEffect, useRef, useState } from 'react';
-import { api, short, usd, type Health, type Pack, type Pull } from './api.ts';
-import { baseAccountWallet, forkClient, forkWallet, mainnetClient, type Wallet } from './wallet.ts';
-import { Packs, BinderPage, Flip } from './screens.tsx';
-import { Rip } from './rip.tsx';
-import { Agent } from './agent.tsx';
-import { ErrorNote, Sheet } from './ui.tsx';
-import { erc20Abi, getAddress } from 'viem';
-import { USDC } from '@goral/core';
+/* Goral web: the shell. Desktop: Kuroko's stage nav. Phones: a bottom tab bar (Packs, Binder, Gifts, Community, Agent),
+ * full-screen rips. Routes are hash routes so the app works from any static host and inside Farcaster / the Base App.
+ * Copyright (c) 2026 Nivesh Gajengi. MIT License. */
+import { useCallback, useEffect, useState } from 'react';
+import { api, short, usd, type Binder, type GiftPack, type Health, type Pack } from './api.ts';
+import { baseAccountWallet, forkWallet, type Wallet } from './wallet.ts';
+import { Icon, Logo, Sheet } from './ui.tsx';
+import { Landing } from './landing.tsx';
+import { Packs, OddsSheet } from './packs.tsx';
+import { BinderPage } from './binder.tsx';
+import { GiftsPage } from './gifts.tsx';
+import { ClubsPage } from './clubs.tsx';
+import { FeedPage } from './feed.tsx';
+import { FlipPage } from './flip.tsx';
+import { AgentPage } from './agent.tsx';
+import { Rip, Statement } from './rip.tsx';
+import { giftPackCalls } from './tx.ts';
+import { isMiniApp, miniAppReady } from './share.ts';
 
-type Tab = 'packs' | 'binder' | 'flip' | 'agent';
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'packs', label: 'Packs', icon: '◆' },
-  { id: 'binder', label: 'Binder', icon: '▦' },
-  { id: 'flip', label: 'Flip', icon: '⟲' },
-  { id: 'agent', label: 'Agent', icon: '✦' },
-];
+export interface Ctx {
+  health: Health | null; packs: Pack[] | null; packsErr: unknown; wallet: Wallet | null; binder: Binder | null; binderErr: unknown;
+  attested: boolean; connect: () => void; needAttest: () => Promise<boolean>; refresh: () => void;
+}
 
-const readTab = (): Tab => (['packs', 'binder', 'flip', 'agent'].includes(location.hash.slice(1)) ? (location.hash.slice(1) as Tab) : 'packs');
-const attestedNow = () => { try { return localStorage.getItem('goral.attest') === '1'; } catch { return false; } };
+const ATT_KEY = 'goral.attested';
+const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
+
+function useHash() {
+  const [h, setH] = useState(() => location.hash.replace(/^#\/?/, ''));
+  useEffect(() => {
+    const f = () => { setH(location.hash.replace(/^#\/?/, '')); scrollTo({ top: 0 }); };
+    addEventListener('hashchange', f);
+    return () => removeEventListener('hashchange', f);
+  }, []);
+  return h;
+}
 
 export function App() {
-  const [tab, setTab] = useState<Tab>(readTab());
+  const route = useHash();
   const [health, setHealth] = useState<Health | null>(null);
+  const [healthErr, setHealthErr] = useState<unknown>(null);
   const [packs, setPacks] = useState<Pack[] | null>(null);
-  const [pulls, setPulls] = useState<Pull[]>([]);
-  const [err, setErr] = useState<unknown>(null);
+  const [packsErr, setPacksErr] = useState<unknown>(null);
   const [wallet, setWallet] = useState<Wallet | null>(null);
-  const [bal, setBal] = useState<number | null>(null);
-  const [ripping, setRipping] = useState<Pack | null>(null);
-  const [flipId, setFlipId] = useState<number | null>(null);
-  const [attest, setAttest] = useState(false);
-  const [attested, setAttested] = useState(attestedNow());
-  const [checks, setChecks] = useState([false, false, false]);
-  const [walletErr, setWalletErr] = useState<unknown>(null);
-  const [refresh, setRefresh] = useState(0);
-  const attestResolve = useRef<((ok: boolean) => void) | null>(null);
+  const [binder, setBinder] = useState<Binder | null>(null);
+  const [binderErr, setBinderErr] = useState<unknown>(null);
+  const [usdc, setUsdc] = useState<number | null>(null);
+  const [attested, setAttested] = useState(read(ATT_KEY) === '1');
+  const [stmt, setStmt] = useState<null | ((ok: boolean) => void)>(null);
+  const [ripping, setRipping] = useState<{ pack: Pack; giftId?: number } | null>(null);
+  const [picker, setPicker] = useState(false);
+  const [tick, setTick] = useState(0);
+  const refresh = useCallback(() => setTick((t) => t + 1), []);
 
+  // the fork test wallet is remembered in this browser, so a reload keeps you signed in
+  useEffect(() => { if (health?.network === 'fork' && !wallet && read('goral.wallet') === 'fork') setWallet(forkWallet()); }, [health?.network, wallet]);
+  useEffect(() => { void miniAppReady(); void isMiniApp().then((m) => { if (m && !location.hash) location.hash = 'packs'; }); }, []);
   useEffect(() => {
-    const h = () => setTab(readTab());
-    window.addEventListener('hashchange', h);
-    return () => window.removeEventListener('hashchange', h);
-  }, []);
-  const go = (t: Tab) => { location.hash = t; setTab(t); window.scrollTo({ top: 0 }); };
-
-  useEffect(() => {
-    api.health().then(setHealth).catch(setErr);
-    const load = () => { api.packs().then(setPacks).catch(setErr); api.feed().then(setPulls).catch(() => {}); };
-    load();
-    const t = setInterval(load, 15_000);
+    api.health().then(setHealth).catch(setHealthErr);
+    api.packs().then(setPacks).catch(setPacksErr);
+    const t = setInterval(() => { api.packs().then(setPacks).catch(() => {}); api.health().then(setHealth).catch(() => {}); }, 20000);
     return () => clearInterval(t);
-  }, [refresh]);
-
-  // the fork wallet reconnects by itself (its key is in this browser)
+  }, [tick]);
   useEffect(() => {
-    if (health?.network === 'fork') { try { if (localStorage.getItem('goral.forkWallet')) setWallet(forkWallet()); } catch { /* storage blocked */ } }
-  }, [health?.network]);
-
-  useEffect(() => {
-    if (!wallet || !health) return;
-    const pub = health.network === 'fork' ? forkClient() : mainnetClient();
-    const read = () => pub.readContract({ address: getAddress(USDC), abi: erc20Abi, functionName: 'balanceOf', args: [wallet.address] }).then((b) => setBal(Number(b) / 1e6)).catch(() => setBal(null));
-    void read();
-    const t = setInterval(read, 8000);
-    return () => clearInterval(t);
-  }, [wallet?.address, health?.network, refresh]);
-
-  async function connect() {
-    setWalletErr(null);
-    try {
-      if (!health) throw new Error('Server not reachable');
-      setWallet(health.network === 'fork' ? forkWallet() : await baseAccountWallet(!/setup/i.test(health.paymaster)));
-    } catch (e) { setWalletErr(e); }
-  }
-  async function fund() {
     if (!wallet) return;
-    setWalletErr(null);
-    try { await api.forkFund(wallet.address); setRefresh((x) => x + 1); } catch (e) { setWalletErr(e); }
-  }
-  const needAttest = () => {
-    if (attestedNow()) return Promise.resolve(true);
-    setAttest(true);
-    return new Promise<boolean>((res) => { attestResolve.current = res; });
-  };
-  const closeAttest = (ok: boolean) => {
-    if (ok) { try { localStorage.setItem('goral.attest', '1'); } catch { /* fine */ } setAttested(true); }
-    setAttest(false);
-    attestResolve.current?.(ok);
-    attestResolve.current = null;
-  };
-  const network = health?.network ?? 'fork';
+    setBinderErr(null);
+    api.binder(wallet.address).then(setBinder).catch(setBinderErr);
+    if (health?.network === 'fork') import('./wallet.ts').then(async ({ forkClient }) => {
+      const { erc20Abi } = await import('viem');
+      const b = await forkClient().readContract({ address: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', abi: erc20Abi, functionName: 'balanceOf', args: [wallet.address] }).catch(() => null);
+      setUsdc(b == null ? null : Number(b) / 1e6);
+    });
+  }, [wallet, tick, health?.network]);
 
+  const connect = () => setPicker(true);
+  const needAttest = () => new Promise<boolean>((resolve) => {
+    if (attested) return resolve(true);
+    setStmt(() => (ok: boolean) => { setStmt(null); if (ok) { setAttested(true); write(ATT_KEY, '1'); } resolve(ok); });
+  });
+  const ctx: Ctx = { health, packs, packsErr, wallet, binder, binderErr, attested, connect, needAttest, refresh };
+
+  const [base, arg] = route.split('/');
+  const page = base || 'home';
+  const ripSeries = (series: number) => { const p = packs?.find((x) => x.id === series); if (p) setRipping({ pack: p }); };
+  const ripGift = (g: GiftPack) => { const p = packs?.find((x) => x.id === g.seriesId); if (p) setRipping({ pack: p, giftId: g.packId }); };
+
+  const links: [string, string][] = [['packs', 'Packs'], ['binder', 'Binder'], ['gifts', 'Gifts'], ['clubs', 'Clubs'], ['feed', 'Community'], ['flip', 'Flip'], ['agent', 'Agent']];
   return (
-    <div className="app">
-      <div className="space" aria-hidden />
-      <header className="top">
-        <a className="brand" href="#packs" onClick={() => go('packs')} aria-label="Goral home">
-          <span className="mark">G</span><span className="word">goral</span>
-        </a>
-        <nav className="topnav" aria-label="Main">
-          {TABS.map((t) => <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => go(t.id)}>{t.label}</button>)}
-        </nav>
-        <div className="wallet">
-          <span className={`netpill ${network}`} title={health ? `block ${health.block}` : ''}>{network === 'fork' ? 'Base mainnet fork' : 'Base'}</span>
-          {wallet ? (
-            <>
-              <span className="bal">{bal == null ? '…' : usd(bal)} <em>USDC</em></span>
-              {network === 'fork' && (bal ?? 0) < 1 && <button className="btn small" onClick={fund}>Get test USDC</button>}
-              <span className="addr mono" title={wallet.address}>{short(wallet.address)}</span>
-            </>
-          ) : <button className="btn small" onClick={connect}>{network === 'fork' ? 'Use fork wallet' : 'Sign in with Base'}</button>}
+    <>
+      <nav className="nav" aria-label="Main">
+        <div className="wrap">
+          <a className="brand" href="#"><Logo />goral</a>
+          <div className="nav-links">{links.map(([k, l]) => <a key={k} href={`#${k}`} className={page === k || (k === 'clubs' && page === 'club') ? 'on' : ''}>{l}</a>)}</div>
+          <div className="nav-right">
+            {health && <span className="netpill"><span className="pulse"><i /></span>{health.network === 'fork' ? 'Base mainnet fork' : 'Base'}</span>}
+            {wallet ? (
+              <span className="wallet-chip"><span>{binder?.name ?? short(wallet.address)}</span>{usdc != null && <b>{usd(usdc)}</b>}<span className="avatar" aria-hidden="true" /></span>
+            ) : <button className="btn bone sm" onClick={connect}>Connect</button>}
+          </div>
         </div>
-      </header>
-      {walletErr != null && <div className="page"><ErrorNote e={walletErr} /></div>}
-
-      <main>
-        {tab === 'packs' && <Packs packs={packs} err={err} pulls={pulls} network={network} onRip={(p) => (wallet ? setRipping(p) : void connect().then(() => setRipping(p)))} />}
-        {tab === 'binder' && <BinderPage wallet={wallet} network={network} onConnect={connect} onFlip={(id) => { setFlipId(id); go('flip'); }} refreshKey={refresh} />}
-        {tab === 'flip' && <Flip initial={flipId} network={network} />}
-        {tab === 'agent' && <Agent address={wallet?.address ?? null} attested={attested} onRip={(s) => { const p = packs?.find((x) => x.id === s); if (p) setRipping(p); }} />}
-      </main>
-
-      <footer className="legal">
-        <p><b>18+ only. Not for US persons</b> or anywhere paid random packs are restricted. Each card's expected value is below what you pay for it (see "What's inside"); buy packs for fun, not to make money. Cards hold Coinbase tokenized stock (economic exposure only, no shareholder rights). Not affiliated with or endorsed by Coinbase, Base or any company shown. {network === 'fork' ? 'This build runs on a local fork of Base mainnet: no real money moves.' : ''}</p>
-      </footer>
-
-      <nav className="tabbar" aria-label="Main">
-        {TABS.map((t) => <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => go(t.id)} aria-current={tab === t.id}><span className="ti">{t.icon}</span><span>{t.label}</span></button>)}
       </nav>
 
-      {ripping && <Rip pack={ripping} wallet={wallet} network={network} needAttest={needAttest} onClose={() => { setRipping(null); setRefresh((x) => x + 1); }} onBinder={() => { setRipping(null); setRefresh((x) => x + 1); go('binder'); }} />}
+      <main className={`app ${page === 'home' ? 'home' : ''}`}>
+        {healthErr != null && <div className="wrap" style={{ paddingTop: 16 }}><p className="note bad">The Goral server is unreachable: {(healthErr as Error).message}</p></div>}
+        {page === 'home' && <Landing ctx={ctx} />}
+        {page === 'packs' && <Packs ctx={ctx} onRip={(p) => setRipping({ pack: p })} />}
+        {page === 'binder' && <BinderPage ctx={ctx} />}
+        {page === 'gifts' && <GiftsPage ctx={ctx} onRipGift={ripGift} />}
+        {(page === 'clubs' || page === 'club') && <ClubsPage ctx={ctx} id={page === 'club' && arg ? Number(arg) : undefined} />}
+        {(page === 'feed' || page === 'pull') && <FeedPage ctx={ctx} />}
+        {page === 'flip' && <FlipPage ctx={ctx} id={arg ? Number(arg) : undefined} />}
+        {page === 'agent' && <AgentPage ctx={ctx} onRip={ripSeries} onSell={() => { location.hash = 'binder'; }} onGift={async (series, to, unlockAt) => {
+          const p = packs?.find((x) => x.id === series);
+          if (!p || !wallet || !health) return connect();
+          if (!(await needAttest())) return;
+          await wallet.send(await giftPackCalls(health, wallet, series, p.priceUsd, to, unlockAt));
+          location.hash = 'gifts';
+        }} />}
+      </main>
 
-      <Sheet open={attest} onClose={() => closeAttest(false)} title="Before your first pack">
-        <div className="attest">
-          {['I am 18 or older.', 'I am not a US person and not in the United States.', 'Buying random packs with a cash-value prize is allowed where I live, and I understand each card is worth less than its price on average.'].map((t, i) => (
-            <label key={i} className="check"><input type="checkbox" checked={checks[i]} onChange={(e) => setChecks((c) => c.map((x, j) => (j === i ? e.target.checked : x)))} /><span>{t}</span></label>
-          ))}
-          <button className="btn big" disabled={!checks.every(Boolean)} onClick={() => closeAttest(true)}>Confirm</button>
-        </div>
-      </Sheet>
-    </div>
+      <nav className="tabbar" aria-label="Tabs">
+        {([['packs', 'Packs', Icon.packs], ['binder', 'Binder', Icon.binder], ['gifts', 'Gifts', Icon.gift], ['feed', 'Community', Icon.feed], ['agent', 'Agent', Icon.agent]] as const).map(([k, l, Ic]) => (
+          <a key={k} href={`#${k}`} className={page === k || (page === 'home' && k === 'packs') ? 'on' : ''}><Ic />{l}</a>
+        ))}
+      </nav>
+
+      {picker && (
+        <Sheet title="Connect" onClose={() => setPicker(false)}>
+          {health?.network === 'fork' ? (
+            <>
+              <p className="muted">This deployment runs on a local fork of Base mainnet. A test wallet lives in this browser and the fork gives it test USDC; no real money moves.</p>
+              <div className="row" style={{ marginTop: 14 }}>
+                <button className="btn accent" onClick={async () => { const w = forkWallet(); setWallet(w); write('goral.wallet', 'fork'); setPicker(false); }}>Use fork wallet</button>
+                <button className="btn line" onClick={async () => { const w = wallet ?? forkWallet(); setWallet(w); write('goral.wallet', 'fork'); await api.forkFund(w.address); refresh(); setPicker(false); }}>Get test USDC</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="muted">Base Account: a passkey smart wallet. Packs are paid in USDC on Base{health?.paymaster === 'CDP' ? ' and gas is sponsored' : ''}.</p>
+              <button className="btn accent" style={{ marginTop: 14 }} onClick={async () => { try { setWallet(await baseAccountWallet(health?.paymaster === 'CDP')); setPicker(false); } catch (e) { alert((e as Error).message); } }}>Sign in with Base</button>
+            </>
+          )}
+        </Sheet>
+      )}
+      {stmt && <Statement onDone={() => stmt(true)} onCancel={() => stmt(false)} />}
+      {ripping && health && <Rip pack={ripping.pack} health={health} wallet={wallet} giftPackId={ripping.giftId} onConnect={connect} needAttest={needAttest} onClose={() => { setRipping(null); refresh(); }} onBinder={() => { setRipping(null); refresh(); location.hash = 'binder'; }} />}
+    </>
   );
 }
+export { OddsSheet };
