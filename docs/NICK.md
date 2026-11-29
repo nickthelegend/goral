@@ -34,9 +34,11 @@ Nothing in the repo names a team; the form leaves every team field to you.
 | 2 | Register the Builder Code at base.dev | set `BASE_BUILDER_CODE` in `.env` | 10 |
 | 3 | (Optional) CDP client key with the Base paymaster on | `CDP_API_KEY` in `.env` | 10 |
 | 4 | Dry run on mainnet (reads only, prints the deployer address and what to fund) | `cd packages/server && GORAL_NETWORK=mainnet npx tsx scripts/deploy.ts` | 2 |
-| 5 | Fund the deployer printed by step 4 (amounts in [MAINNET.md](MAINNET.md)) | from your wallet | 10 |
+| 5 | Fund the deployer printed by step 4: **60 USDC + 0.0035 ETH ≈ $65.70** (0.002 ETH of it funds the Chainlink VRF subscription; [MAINNET.md](MAINNET.md)) | from your wallet | 10 |
 | 6 | Deploy for real | `GORAL_NETWORK=mainnet GORAL_MAINNET=I_UNDERSTAND_THIS_SPENDS_REAL_ETH BASE_BUILDER_CODE=<code> npx tsx scripts/deploy.ts --yes` | 10 |
 | 7 | Host behind Cloudflare (for `cf-ipcountry`) | `docker compose -f docker-compose.yml -f docker-compose.mainnet.yml up -d server` on a host | 30 |
-| 8 | Record the film from [FILM.md](FILM.md) on the hosted app, post it on X tagging @buildonbase | X | 20 |
+| 7b | (Optional) Sign the Farcaster account association for the hosted domain, so the share pages open as a Base App / Farcaster mini app | Farcaster's manifest tool → `FARCASTER_ACCOUNT_ASSOCIATION` in `.env` | 10 |
+| 7c | Watch the VRF subscription balance after the first rips; top it up if it runs low | Chainlink's VRF app (the deployer owns the subscription) | 2 |
+| 8 | Upload the film (`film/renders/goral-film-v3.mp4`), post it on X tagging @buildonbase | X | 20 |
 | 9 | Fill the submission form from `HACKATHON_SUBMISSION_FORM.md` | the Quest Page form | 15 |
 | 10 | At the end: sweep revenue and free stock back (cards keep theirs) | `… scripts/deploy.ts --sweep-only --return <your address>` | 5 |

@@ -1,10 +1,18 @@
 {
   "network": "mainnet",
   "chainId": 8453,
-  "goral": "0x138AFA6Ac9D05B03C17f852239E2E9b00F2ea07c",
-  "deployBlock": 63756545,
+  "goral": "0x3490a1502be9d674ABd78C944f8e5F4be5f01fAf",
+  "circles": "0x2afF0c0DfC63122F97Efd7061f2D66e45A722A4f",
+  "social": "0x0dE6ca8d2Bb6Ea54EC2815025b43FCC83DCF3f5D",
+  "renderer": "0x6b8527a9F3C0F2482B93dC4881A54C49d84D4435",
+  "deployBlock": 63874420,
   "owner": "0xF45f408FA652A217a280BcC25a8A6Aadd4004522",
-  "entropyProvider": "0x52DeaA1c84233F7bb8C8A45baeDE41091c616506",
+  "vrf": {
+    "coordinator": "0xd5D517aBE5cF79B7e95eC98dB0f0277788aFF634",
+    "keyHash": "0x00b81b5a830cb0a4009fbd8904de511e28631e62ce5ad231373d3cdad373ccab",
+    "subId": "94450092121738998738454867196272045554759535587475640119567945545438295034829",
+    "forkKey": false
+  },
   "series": [
     {
       "id": 0,
@@ -27,59 +35,89 @@
       ]
     }
   ],
-  "deployedAt": "2026-11-29T08:42:17.897Z",
+  "deployedAt": "2026-11-29T15:15:17.926Z",
   "txs": {
-    "deploy": "0x28dd543064cc7cad0b79953f9a4fc024cbd1184e31addb56a30555bc86d6703f",
-    "addStock_NVDA": "0x365672fc86ce9c55822fe32f92bd5478ef5f11be4ca5b7f2a848f77f7bcd4980",
-    "addStock_TSLA": "0xc4eb88f159cd67a980e21779230b9ae682542d16f65b81353d49c0842dc20463",
-    "addStock_SPCX": "0x782227ec60cd0073b90b03f5801e815b8c7b73723a04e238b4ec95ea1174e22e",
-    "addStock_AAPL": "0x7a2e66a3a5c182b37965c4527df1f432eed5e5d21983d92c7feacf0a64aad76c",
-    "series_0": "0x23ac97560ab4123f5e9c8055cd69689743e59c43e0615c99cf2a41bdb74b916c",
-    "series_1": "0xecfe8ea909f6e25fdc03b3af353fba51bcc1ee719957c1f09efee3d5c7ceb83b",
-    "set_0": "0x1daadd777cfe60734d06f3523bf4bb17a8a523305bb6269d954868868e05b009",
-    "buy_TSLA": "0x488c43822e4c5d351d0cf8a5403a2032b963cc17de538ce7c7452ead50f8c792",
-    "restock_TSLA": "0xaecedf5111d3efc70eb8eae264bce3524e9d656fa6e8d726ed5fc3443cf3f916",
-    "buy_SPCX": "0x8cd3778b5070b472da5cc2a236cef1d17e7e13a1c92a75b580da884c2ef99c7e",
-    "restock_SPCX": "0x9c07c79702e731a26d3093c0e8227da74cdabb07d917c511e5dc4fdbcc2598f7"
+    "vrfCreateSubscription": "0xb99c701c04db6567f899bc034812d24d8ec44d42de7cc25a74c7926e3493013f",
+    "vrfFund": "0x4961aae6f276df2764abeb0352de24992bcce852bf0a9fd7ee3b64cf5f792a3d",
+    "deploy_Goral": "0x0cca6525466e0012caf5065e09cb8d7dd9edbbf54cc16279461354a3e688e7a1",
+    "deploy": "0x0cca6525466e0012caf5065e09cb8d7dd9edbbf54cc16279461354a3e688e7a1",
+    "deploy_GoralRenderer": "0x514b8391d2bc211a8d485243b0463a07afba40dfa0a6d3f3c4874f0d70273b0c",
+    "deploy_GoralCircles": "0x5b139ba591ca66ba3516bead74e92699377d009650af2c955df1809f30a86abc",
+    "deploy_GoralSocial": "0xea3261813444a4d7c5f2810f10987348e7e186b4448fc5d0d0fd6bde179f007b",
+    "addConsumerGoral": "0x2a9e7f1e49227ba44572d368bbfd867fba62fac0319c792bc9bfaf1b38a1806b",
+    "addConsumerCircles": "0x0bb772591295d701535acd7aaeb0a88e7130599ed5c6b6bdc593b2e648c05b9f",
+    "sellRouter": "0xaea28556a4e227e815350f3abffa2b5859aefa249ba7cce3741ba186e655d36b",
+    "addStock_NVDA": "0x38da8193d31684d6370f6a333f33ea42a1c40dd86689f83fd156601a536c376d",
+    "addStock_TSLA": "0xe977ebf85aa3b77164d725bc16db848b62b349ef506b28f1bac32aceac545530",
+    "addStock_SPCX": "0x2e6dfb8f902f13c61f452f04b8167677b02348510388c28ff72d739f7c1d863b",
+    "addStock_AAPL": "0xe3bb0d3ddc3be13e21f0ee9c6b2bc2b9628f14773985e98f397db1e8ec0c1a46",
+    "series_0": "0x5a9ff27dbbbdc667c006cf19ada7bce578737f46dbb1b7929723a676796171e1",
+    "series_1": "0x328c698ce59a057bd735d9456e970efb360b0009f01e8107f1f88534beb6f65e",
+    "set_0": "0xfcc542b8380995472ed033f079cc37983c40677ec5d596b3ad2c0f80326586a4",
+    "buy_TSLA": "0x9b1d69eae8d0c2e0e1f3d9b6eba601f8077fdb522784c18a3d6b2074f6a511c8",
+    "restock_TSLA": "0xde63f342afb57cd23ec6bf489e660388cb37334e14406ffc86eaa3360c3fbc83",
+    "buy_SPCX": "0xd274c98492af5a255f83c275374f9c70b9d77052b9bac7956ab6ed6af1c59064",
+    "restock_SPCX": "0x0bea3a73c121748f268199f759fb88bb1687f2a8d7f8665bb06c3db2e312d107"
   },
-  "rehearsal": "the exact --yes mainnet path on a base-anvil fork of Base mainnet at block 63756545, with a throwaway deployer",
+  "rehearsal": "the exact --yes mainnet path on a base-anvil fork of Base mainnet at block 63874420, with a throwaway deployer",
   "gasUsed": {
-    "deploy": "4901942",
-    "addStock NVDA": "118830",
-    "addStock TSLA": "101730",
-    "addStock SPCX": "101730",
-    "addStock AAPL": "101718",
-    "createSeries Tesla Starter": "192617",
-    "createSeries SpaceX Starter": "175529",
-    "addSet Musk-verse": "145219",
+    "VRF createSubscription": "109806",
+    "VRF fund subscription 0.002 ETH": "56137",
+    "deploy_Goral": "5588022",
+    "deploy_GoralRenderer": "1099282",
+    "deploy_GoralCircles": "1577768",
+    "deploy_GoralSocial": "1404331",
+    "setRenderer": "46496",
+    "VRF addConsumer Goral": "95278",
+    "VRF addConsumer GoralCircles": "78178",
+    "setSellRouter KyberSwap": "49185",
+    "addStock NVDA": "119402",
+    "addStock TSLA": "102302",
+    "addStock SPCX": "102302",
+    "addStock AAPL": "102290",
+    "createSeries Tesla Starter": "194578",
+    "createSeries SpaceX Starter": "177490",
+    "addSet Musk-verse": "146183",
     "approve USDC → KyberSwap (TSLA)": "55449",
-    "buy TSLA on KyberSwap (30 USDC, quoted $29.96 out)": "471542",
+    "buy TSLA on KyberSwap (30 USDC, quoted $30.01 out)": "483052",
     "approve TSLA → Goral": "45570",
-    "restock TSLA with 0.07511377 TSLAc": "63903",
+    "restock TSLA with 0.07449952 TSLAc": "64014",
     "approve USDC → KyberSwap (SPCX)": "55449",
-    "buy SPCX on KyberSwap (30 USDC, quoted $29.31 out)": "525279",
+    "buy SPCX on KyberSwap (30 USDC, quoted $30.00 out)": "538395",
     "approve SPCX → Goral": "45582",
-    "restock SPCX with 0.22592882 SPCXc": "63915",
-    "sponsor fund": "21067"
+    "restock SPCX with 0.22494623 SPCXc": "64026"
   },
   "steps": {
-    "ripAgainstPythDefaultProvider": {
-      "tx": "0x952767c42b97ef893ebcc286f07dae251075815e8104823c63755cf3470c79fe",
+    "ripSendsARealVrfRequest": {
+      "tx": "0xc896057e9fc90e9a8df6ddeb86adbb817b2d0cd2e0951bb5c39ec32b6196a5dd",
       "packId": 1,
-      "entropySeq": 612164,
-      "provider": "0x52DeaA1c84233F7bb8C8A45baeDE41091c616506",
-      "isPythDefault": true,
-      "buyGas": "487959",
-      "entropyFeeWei": "20000000000000"
+      "requestId": "38210249772190136019616926676623370047202134743081275096782009451719641621687",
+      "coordinator": "0xd5d517abe5cf79b7e95ec98db0f0277788aff634",
+      "keyHash": "0x00b81b5a830cb0a4009fbd8904de511e28631e62ce5ad231373d3cdad373ccab",
+      "isChainlink2gweiLane": true,
+      "buyGas": "441424"
     },
-    "note": "Pyth's keeper (Fortuna) does not watch a fork, so the pack waits; on mainnet it reveals within a block or two",
+    "subscription": {
+      "subId": "94450092121738998738454867196272045554759535587475640119567945545438295034829",
+      "nativeBalanceWei": "2000000000000000",
+      "consumers": [
+        "0x3490a1502be9d674ABd78C944f8e5F4be5f01fAf",
+        "0x2afF0c0DfC63122F97Efd7061f2D66e45A722A4f"
+      ],
+      "goralAndCirclesAreConsumers": true
+    },
+    "instantSellRouterAllowed": {
+      "router": "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5",
+      "allowed": true
+    },
+    "note": "Chainlink's VRF nodes do not answer a fork, so the pack waits; on mainnet the 2 gwei lane fulfills after 3 confirmations",
     "stuckRefundAfter24h": {
-      "tx": "0xf2ae779b6b571993ff57f000457ffc9dd6c113a5fe40eef90720267a57bf7437",
+      "tx": "0x1f2463a72b3c056715346b0ffa6df2a045742ad1c5ab6666afa61dae6889dc1f",
       "usdcBack": 1
     },
     "starterSeries": {
-      "lockedPerPackUnits": 0.062691,
-      "freeUnits": 0.07511377,
+      "lockedPerPackUnits": 0.0623385,
+      "freeUnits": 0.07449952,
       "canBuy": true
     }
   },

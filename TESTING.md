@@ -1,92 +1,114 @@
-# Goral: testing
+# Goral: testing (v2)
 
-All counts below come from real runs on **Nov 29 2026**. Every test that touches a chain runs against a fork of Base
-mainnet, using the real contracts: Circle's USDC, Coinbase's B20 stocks, the Chainlink equity feeds, Uniswap v3,
-KyberSwap's routes and Pyth Entropy v2. No chain client is mocked.
+Every test that touches a chain runs on a fork of **Base mainnet** against the real contracts: Circle's USDC, Coinbase's
+B20 stocks, Chainlink's equity feeds, **Chainlink's VRFCoordinatorV2_5**, Uniswap v3 and KyberSwap's routes. Nothing is
+mocked, and no callback is pranked.
 
+Chainlink's VRF nodes don't watch a fork, so the tests and the fork deploy register a **fork-only proving key on the real
+coordinator** (impersonating its owner Safe, fork only). Fulfillments carry real VRF proofs made by
+`packages/core/src/vrf.ts`, and the coordinator verifies them on chain exactly as it does for Chainlink's nodes. A forged
+proof is rejected (`test_attack_forgedProofRejectedByCoordinator`).
+
+## Totals (Nov 29 2026)
 | Suite | Command | Result |
 |---|---|---|
-| Contracts on a Base fork | `cd packages/contracts && ~/.foundry/bin/base-forge test` | **22 / 22 pass** (one fuzz test, 256 runs) |
-| Core (odds tables, EV, draw, Builder Code) | `cd packages/core && npx vitest run` | **4 / 4 pass** |
-| Server units (geo and age gate, paymaster decoding, key reader) | `cd packages/server && npx vitest run` | **7 / 7 pass** |
-| End to end on a base-anvil fork (server, keeper, x402, MCP, agent) | `scripts/fork-up.sh`, start the server, then `cd packages/server && npx tsx scripts/e2e.ts` | **18 / 18 pass** ([proof/fork-e2e.json](docs/proof/fork-e2e.json)) |
-| UI tour in Chromium (phone 375 + desktop 1440) | `node scripts/ui-tour.mjs --video` | **8 / 8 pass** (screenshots in [docs/shots](docs/shots)) |
-| Mainnet rehearsal: the exact `--yes` path on a fork | `scripts/mainnet-dryrun.sh` | **pass** ([proof/mainnet-dryrun.json](docs/proof/mainnet-dryrun.json)): deploy, Starter series, KyberSwap vault fill, a rip against Pyth's default provider (Entropy #612164), the 24 h refund |
-| **Total** | | **59 / 59** plus the rehearsal |
+| Contracts (base-forge on a Base fork, proofs over ffi) | `cd packages/contracts && ~/.foundry/bin/base-forge test` | **32 / 32** |
+| Core (odds, Builder Codes, VRF math) | `cd packages/core && npx vitest run` | **8 / 8** |
+| Server units | `cd packages/server && npx vitest run` | **7 / 7** |
+| End to end on a fresh fork (server, VRF keeper, sells, gifts, circles, clubs, share cards, partners, x402, MCP, agent) | `sh scripts/e2e-session.sh` | **28 / 28** ([proof/fork-e2e.json](docs/proof/fork-e2e.json)) |
+| UI tour in Chromium at 375 px and 1440 px | `E2E_TOUR=1 sh scripts/e2e-session.sh` | **14 / 14** ([docs/shots](docs/shots)) |
+| **Total** | | **89 / 89** |
+| Mainnet rehearsal: the exact `--yes` path on a fork | `sh scripts/mainnet-dryrun.sh` | **pass** ([proof/mainnet-dryrun.json](docs/proof/mainnet-dryrun.json)) |
 
-**Why base-forge:** Coinbase's B20 stock tokens use Base-specific code that stock Foundry can't execute
-(`OpcodeNotFound`), so the contract tests and the fork use Base's own Foundry build (`foundryup --network base`).
+The e2e warps the fork's clock 60 days (the gift expiry), so every run gets its own fresh fork: `e2e-session.sh` starts
+it, deploys, runs and stops everything under the machine-wide chain lock.
 
-## Contract tests (`packages/contracts/test/Fork.t.sol`)
-The tests fork Base mainnet at block 63,731,900. Pyth's keeper doesn't watch a fork, so the tests register their own
-provider on the real Entropy contract, with a hash chain, the same way any provider registers.
-
-- **Draw and backing**
-  - `test_rip_drawsFromEntropyAndBacksEveryCard`: Entropy's random number equals `keccak(user ‖ provider ‖ 0)`; every
-    card's rarity equals `drawRarity`; units = base × multiplier; committed stock is exact.
-  - `test_unitsMatchDollarValue`: a 1× card holds $0.20 of NVDA at the Chainlink price and the B20 multiplier (±2 µUSD).
-- **Odds**
-  - `test_oddsFrozenAndEvPublished`: EV 9213 bps; the odds hash.
-  - `test_createSeries_rejectsBadOdds`: weights must sum to 1e6, multipliers must ascend, owner only.
-  - `test_drawDistribution`: 40,000 draws fall within the published odds.
-  - `testFuzz_drawAlwaysValid`.
-- **Solvency**
-  - `test_soldOut_whenReserveCannotCoverFiveGrails`.
-  - `test_manyPacks_stayFullyBacked`: 12 packs, committed = Σ card units.
-- **Cards**
-  - `test_redeem_burnsCardAndPaysStock`.
-  - `test_trade_thenNewHolderRedeems`.
-  - `test_approvedOperatorRedeemsToHolder`: the stock goes to the holder, not the operator.
-  - `test_giftPack_toAnotherWallet`.
-  - `test_tokenUriIsOnChainJson`.
-- **Sets:** `test_claimSet_growsEachCard` (+10%, no reuse, wrong stock refused, not-holder refused).
-- **Stuck packs and attacks**
-  - `test_refundStuckPack`.
-  - `test_attack_fakeCallbackRefused`: anyone but Entropy; Entropy for a request we never made.
+## Contracts (32)
+`test/Fork.t.sol` at Base block 63,731,900:
+- **Draw and VRF:**
+  - `test_rip_drawsFromChainlinkVrfAndBacksEveryCard`: requestId = keccak(keyHash, preSeed); USDC only; every card
+    re-derived; committed = drawn units.
+  - `test_randomWordIsTheVrfOutputWord`: word = keccak(keccak(3, γ), 0).
+  - `test_attack_forgedProofRejectedByCoordinator`.
+  - `test_attack_onlyCoordinatorCanFulfil`.
+  - `test_drawDistribution` (40,000 slots) and `testFuzz_drawAlwaysValid`.
+- **Value and odds:**
+  - `test_unitsMatchDollarValue`;
+  - `test_oddsFrozenAndEvPublished`;
+  - `test_createSeries_rejectsBadOdds`;
+  - `test_soldOut_whenReserveCannotCoverFiveGrails`;
+  - `test_stalePriceRefused`;
+  - `test_pausedSeriesRefused`;
+  - `test_manyPacks_stayFullyBacked`.
+- **Cards:**
+  - `test_redeem_burnsCardAndPaysStock`;
+  - `test_trade_thenNewHolderRedeems`;
+  - `test_claimSet_growsEachCard`;
+  - `test_tokenUriIsOnChainJson`;
   - `test_attack_ownerCannotTakeBackedStockOrPendingUsdc`.
-- **Fees and checks**
-  - `test_sponsoredRip_usesContractEth`.
-  - `test_excessEthRefunded`.
-  - `test_stalePriceRefused` (a feed older than 4 days).
-  - `test_pausedSeriesRefused`.
-  - `test_restock_withStockBoughtOnUniswap`: a real swap on Uniswap v3, then restock.
+- **Instant sell:**
+  - `test_sellCard_paysUsdcFromARealSwap`: a real Uniswap v3 swap, with the holder paid.
+  - `test_sellCard_slippageAndRouterGuards`: the minimum, the allowlist, overspend and non-holder all revert, and the
+    card is untouched.
+- **Gifts:**
+  - `test_giftPack_sealedUntilUnlock_thenRecipientRips` (an ineligible rip is refused);
+  - `test_giftPack_expiredRefundsTheGiverCleanly`;
+  - `test_giftPack_unlockNow_expiresSixtyDaysAfterGiving`;
+  - `test_giftCard_timeLocked_claimOrCancel`;
+  - `test_regift_sealedPackThenRip`;
+  - `test_refundStuckGift_paysTheRecipient`;
+  - `test_refundStuckPack`.
+- **Secret Santa:**
+  - `test_secretSanta_dealsEveryPackToSomeoneElse` (VRF through the coordinator);
+  - `test_secretSanta_tooFewMembersRefundsEveryone`.
+- **Clubs and perks:**
+  - `test_holderClub_joinProvePerkThenLoseAfterSelling`: Base's "stockholder clubs" brief in one test. A wallet joins
+    by holding a card, buys a holders-only pack, sells every card through a real swap, is dropped by a third wallet, and
+    the perk closes.
+  - `test_reactions_onePerWalletPerPack`.
+  - `test_clubs_openClosedInvite`.
 
-## End to end (`packages/server/scripts/e2e.ts`), Nov 29 2026 10:47 UTC
-Run on a base-anvil fork at head 63,793,625, against Goral at `0x2425289Bd48c1f44fDFCaaE48284a9aB3535bEA0` (fork), by
-`FILM_E2E=1 FILM_TOUR=1 scripts/film-session.sh` (fork, fresh deploy, e2e, UI tour, film capture, all stopped after).
-The fork deploy filled the vault by buying $3,500 of each stock on KyberSwap's live routes, executed on the fork:
-23.44 NVDAc, 8.79 TSLAc, 26.45 SPCXc, 9.75 AAPLc. Full output: [proof/fork-e2e.json](docs/proof/fork-e2e.json).
+Goral's runtime code is 24,366 bytes, under the 24,576-byte EIP-170 limit (`forge build --sizes`).
+
+## End to end (28), Nov 29 2026 15:14 UTC, fresh fork at head 63,873,356
+Run against Goral `0xF239C1A7571FD5837EA994D9545ED756Cc02A4aD` (fork). Every row and tx hash is in the proof file.
 
 | # | Step | Result |
 |---|---|---|
-| 1 | Server healthy on the fork | Entropy provider `0x1eAD…423e` (our own, fork) |
-| 2 | Four packs, EV 92.13%, each covered by the vault | Each covers 3 open packs at the five-Grail lock |
-| 3 | Price history from each stock's real Chainlink feed | 60 rounds each: NVDA $151.53 → $149.61, TSLA $377.18 → $398.78, SPCX $124.29 → $132.31, AAPL $348.85 → $358.33 |
-| 4 | Fork faucet | ETH set, 25 USDC moved from a real holder |
-| 5 | Geo gate | US 451 (`geo_blocked`), no statement 451, allowed 200 |
-| 6 | Rip the NVIDIA pack from a user wallet | 5 cards (1 Rare, 4 Common); buy `0xaad24c00…` |
-| 7 | Builder Code on the buy | `["bc_goral_fork"]` read back from the tx input (a fork test code; the real one is Nick's) |
-| 8 | Flip every card from Entropy's events | 5 / 5 match (rolls 111,183 / 158,879 / 939,594 → Rare / 378,347 / 230,333) |
-| 9 | Rip Tesla and SpaceX packs | `0x39e9e3e9…` |
-| 10 | Claim Musk-verse | TSLA #6 50,153 → 55,168 units, SPCX #11 75,581 → 83,139 (+10%); `0x787abc89…` |
-| 11 | Redeem | card #1 burned, 0.00066803 NVDAc delivered; `0xe8a94a92…` |
-| 12 | Trade, then the new holder redeems; the old holder can't | `0x06cf7645…` |
-| 13 | x402 terms | 402 with a `payment-required` header |
-| 14 | x402 rip by a wallet with only USDC and 0 ETH | the relay bought pack 4 for it; USDC settled on chain; `0x51bbca41…` |
-| 15 | MCP over the protocol | 6 tools; `goral_verify_card` match = true |
-| 16 | Claude Haiku agent | tools `list_packs`, `pack_odds`; answered 1 in 50,000 per card |
-| 17 | Paymaster | outside target 400; Goral target 503 "Setup required: CDP_API_KEY" |
-| 18 | Solvency | every stock: vault ≥ committed |
+| 1 | Server healthy; VRF on Chainlink's coordinator | `0xd5D5…F634`, fork-registered key |
+| 2 | Four Foil series (EV 92.13%) and two holders-only perks (97.05%) | covered by the vault |
+| 3 | Chainlink: all 13 equity feeds on Base, live | NVDA $151.42, TSLA $401.04, GOOGL $277.49, …; NVDA 60 rounds |
+| 4 | Fork faucet | 4 wallets funded |
+| 5 | Geo gate | US 451, no statement 451, allowed 200 |
+| 6 | Rip NVIDIA, VRF request → keeper proof → coordinator → mint | pack 4: Common, Rare, Common, Common, Common; ETH only for gas |
+| 7 | Builder Code in the buy's calldata | `["bc_goral_fork"]` |
+| 8 | Flip: proof re-checked off chain, then word → roll → rarity | all 5 match (roll 929,224 → Rare) |
+| 9–11 | Tesla + SpaceX rips; Musk-verse set +10%; redeem | NVDAc delivered |
+| 12 | **Instant sell** through KyberSwap | quoted $0.1001, minimum $0.0951, received $0.1001 |
+| 13 | Trade, then the new holder redeems; the old holder can't | ✓ |
+| 14 | Basename resolves for gifting | jesse.base.eth → 0x2211…7DA9 |
+| 15 | Reactions on chain, in the feed and leaderboards | 🔥 1, 🐐 1 |
+| 16 | Share card 1200×630 PNG, share page with og + fc:miniapp, manifest | ✓ |
+| 17 | BaseStonk coins per stock; Coinbase registry | NVDA 204, TSLA 41, SPCX 95, AAPL 51; 435 stocks |
+| 18–19 | x402 terms; an agent with only USDC rips over x402 | settled |
+| 20 | MCP over the protocol | 9 tools; verify match |
+| 21 | Claude Haiku with visible tool calls | `list_packs`, `pack_odds` |
+| 22 | Paymaster proxy | outside target 400; Setup required without `CDP_API_KEY` |
+| 23 | **Holder club**: join by holding, perk pack, sell out, dropped, perk closed | ✓ |
+| 24 | **Sealed gift**, locked 2 min: not early, not by others, ripped after | 5 cards to the friend |
+| 25 | **Time-locked card gift** | claimed after unlock |
+| 26 | **Secret Santa**: 3 wallets, VRF deals one cycle | nobody got their own; a receiver ripped |
+| 27 | Solvency for every stock | vault ≥ committed |
+| 28 | **Expired gift** (60 days): the giver reclaims every cent; the recipient's rip reverts | $1.00 back |
 
-## Draws seen on the fork
-Of the first 40 cards drawn (8 packs), 3 were Uncommon and the rest Common. At the published 28.7% non-Common rate,
-about 11.5 were expected, so this sample came out unlucky.
+## UI tour (14)
+`scripts/ui-tour.mjs` drives the real app in Chromium and checks that no route scrolls horizontally at 375 px:
+- **Phone (375 px):** landing; shelf; fork wallet and test USDC; odds; tear; statement; the VRF reveal; total; binder;
+  instant sell; a gift to jesse.base.eth locked 3 days; a Secret Santa circle; an on-chain reaction; the agent.
+- **Desktop (1440 px):** landing (full page); packs; a club; leaderboards; Flip with the proof re-checked.
 
-The film capture of Nov 29 10:50 UTC (a fresh fork) then drew 4 packs on camera with 12 non-Common cards out of 20,
-including a **Tesla Legendary 25×** (1 in 1,000 per card) and a SpaceX Super Rare 5×; the e2e's NVIDIA pack drew one
-Rare. Over all 65 cards logged here that is 16 non-Common (24.6%) against the published 28.7%, inside normal chance.
-Every pull is in `test-results/film/marks.json` (`ripLog`).
+Screenshots: [docs/shots](docs/shots).
 
-Every one of those cards re-derives exactly from Entropy's events (Flip), and the draw function passes the 40,000-sample
-distribution test, so nothing points at a bias. We note it rather than hide it. A Grail (1 in 50,000) has not been
-pulled, and none is staged anywhere.
+## Draws seen
+Every card logged here re-derives exactly from its VRF proof (Flip). Draws are chance: v1's first 40 cards ran unlucky
+(3 non-Common) and its film capture ran lucky; neither is staged.
