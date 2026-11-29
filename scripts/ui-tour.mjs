@@ -31,6 +31,17 @@ async function tearOpen(page) {
   await page.mouse.up();
 }
 
+async function slide(page, sel) {
+  await page.locator(sel).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  const k = await page.locator(sel).boundingBox();
+  const t = await page.locator(sel).locator('xpath=..').boundingBox();
+  await page.mouse.move(k.x + k.width / 2, k.y + k.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 16; i++) { await page.mouse.move(k.x + k.width / 2 + ((t.width - k.width) * i) / 16, k.y + k.height / 2); await page.waitForTimeout(25); }
+  await page.mouse.up();
+}
+
 // ------------------------------------------------------------------ phone
 {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
@@ -38,7 +49,7 @@ async function tearOpen(page) {
   page.on('pageerror', (e) => console.log('page error:', e.message));
   await step('phone: landing', async () => {
     await page.goto(`${URL_}/`);
-    await page.locator('.hero h1').waitFor();
+    await page.locator('.l-hero h1').waitFor();
     await page.waitForTimeout(1500);
     await noOverflow(page, 'landing');
     await shot(page, '01-landing-375');
@@ -86,7 +97,7 @@ async function tearOpen(page) {
     await page.getByRole('button', { name: 'Sell for USDC' }).click();
     await page.getByText(/KyberSwap quotes/).waitFor({ timeout: 40_000 });
     await shot(page, '09-sell-375');
-    await page.getByRole('button', { name: 'Sell now' }).click();
+    await slide(page, '.slide-knob');
     await page.getByText(/Sold card #/).waitFor({ timeout: 60_000 });
   });
   await step('phone: gift a sealed pack to a Basename, time-locked', async () => {
@@ -138,7 +149,7 @@ async function tearOpen(page) {
   page.on('pageerror', (e) => console.log('page error:', e.message));
   await step('desktop: landing (full page)', async () => {
     await page.goto(`${URL_}/`);
-    await page.locator('.table tbody tr').first().waitFor({ timeout: 40_000 });
+    await page.locator('.l-table tbody tr').first().waitFor({ timeout: 40_000 });
     await page.waitForTimeout(1500);
     await shot(page, '14-landing-1440');
     await shot(page, '15-landing-full-1440', true);

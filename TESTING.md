@@ -9,15 +9,15 @@ coordinator** (impersonating its owner Safe, fork only). Fulfillments carry real
 `packages/core/src/vrf.ts`, and the coordinator verifies them on chain exactly as it does for Chainlink's nodes. A forged
 proof is rejected (`test_attack_forgedProofRejectedByCoordinator`).
 
-## Totals (Nov 29 2026)
+## Totals (Nov 30 2026, the Kotoba-look build)
 | Suite | Command | Result |
 |---|---|---|
 | Contracts (base-forge on a Base fork, proofs over ffi) | `cd packages/contracts && ~/.foundry/bin/base-forge test` | **32 / 32** |
 | Core (odds, Builder Codes, VRF math) | `cd packages/core && npx vitest run` | **8 / 8** |
-| Server units | `cd packages/server && npx vitest run` | **7 / 7** |
+| Server units (gate, paymaster, key reader, share-card layouts and caption cleaning) | `cd packages/server && npx vitest run` | **9 / 9** |
 | End to end on a fresh fork (server, VRF keeper, sells, gifts, circles, clubs, share cards, partners, x402, MCP, agent) | `sh scripts/e2e-session.sh` | **28 / 28** ([proof/fork-e2e.json](docs/proof/fork-e2e.json)) |
 | UI tour in Chromium at 375 px and 1440 px | `E2E_TOUR=1 sh scripts/e2e-session.sh` | **14 / 14** ([docs/shots](docs/shots)) |
-| **Total** | | **89 / 89** |
+| **Total** | | **91 / 91** |
 | Mainnet rehearsal: the exact `--yes` path on a fork | `sh scripts/mainnet-dryrun.sh` | **pass** ([proof/mainnet-dryrun.json](docs/proof/mainnet-dryrun.json)) |
 
 The e2e warps the fork's clock 60 days (the gift expiry), so every run gets its own fresh fork: `e2e-session.sh` starts

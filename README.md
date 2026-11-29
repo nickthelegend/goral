@@ -35,8 +35,20 @@ burn it and the stock is yours.
   and anyone can drop you; the perk closes.
 - **Memes and community.** Every pull is a post with on-chain reactions, a 1200×630 meme card for X, Farcaster and the
   Base App (mini-app embed), leaderboards, and shared club binders.
+- **It feels like opening a pack.** Drag the tear strip and the top of the pack tears off; the foil shimmers while
+  Chainlink VRF draws; the screen flashes in the colour of the best rarity the VRF word produced; each card lands face
+  down with its VRF request id and random word on the back, turns over, and the proof is re-checked live under it.
+  Cards tick green or red when a new Chainlink round moves their value. Selling is a slide that shows the minimum the
+  contract enforces; gifts wrap themselves in paper and ribbon and unwrap when ripped; every pull becomes a meme card
+  (flex, meme or receipt layout, your own line) drawn from its on-chain record. All of it respects reduced motion.
 - **Agents.** A Claude Haiku guide with every tool call shown, which only ever prepares a Rip, Sell or Gift for your
   wallet; an MCP server; and x402 rips, where an agent with only USDC buys a pack in one HTTP call.
+
+## Look
+Goral uses Kotoba's design system (Urbanist + Space Mono, near-black and cream, 22px cards, a huge editorial headline
+with floating glossy 3D objects and a torn-paper edge) with one Goral accent, marigold gold, so price ticks keep red for
+a loss. The 3D objects were generated with ChatGPT ([docs/ART.md](docs/ART.md), [CREDITS](assets/CREDITS.md)); the
+landing's objects drift with the pointer and the scroll (Motion), and stay still under `prefers-reduced-motion`.
 
 ## How it works
 1. **Packs:** NVIDIA, Tesla, SpaceX and Apple foil packs, plus NVIDIA and Tesla Holders packs. Each shows the live
@@ -105,7 +117,7 @@ with real VRF proofs for a fork-registered key). See [TESTING.md](TESTING.md).
 |---|---|
 | Contracts (base-forge, Base fork, VRF proofs over ffi) | 32 / 32 |
 | Core (odds, Builder Codes, VRF math) | 8 / 8 |
-| Server units | 7 / 7 |
+| Server units | 9 / 9 |
 | Fork end to end ([proof](docs/proof/fork-e2e.json)) | 28 / 28 |
 | UI tour, 375 px and 1440 px ([shots](docs/shots)) | 14 / 14 |
 
