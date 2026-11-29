@@ -42,3 +42,6 @@ export const usd = (x: number, d = 2) => (x >= 1000 ? `$${x.toLocaleString('en-U
 export const short = (a?: string | null) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '');
 export const ATTEST = 'adult-not-us-allowed';
 export const RARITY_COLORS = ['#8A90A6', '#1FE5E0', '#4D8DFF', '#9D4BFF', '#FF6AD5', '#FFC65E', '#B8F2FF', '#FFE08A'];
+
+/** "1 in 50,000" for rare outcomes, "71.3%" for common ones. */
+export const chance = (oneIn: number, weight?: number) => (oneIn < 10 && weight != null ? `${(weight / 10_000).toFixed(1)}%` : `1 in ${oneIn.toLocaleString('en-US')}`);

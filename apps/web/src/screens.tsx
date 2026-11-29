@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { encodeFunctionData, getAddress, type Hex } from 'viem';
 import { goralAbi, withSuffix } from '@goral/core';
-import { api, short, usd, RARITY_COLORS, type Binder, type Card, type Pack, type Pull, type SetDef, type Verify } from './api.ts';
+import { api, chance, short, usd, RARITY_COLORS, type Binder, type Card, type Pack, type Pull, type SetDef, type Verify } from './api.ts';
 import type { Wallet } from './wallet.ts';
 import { CardView, Empty, ErrorNote, PackView, Sheet, Tx, formatMult } from './ui.tsx';
 
@@ -24,7 +24,7 @@ export function Packs({ packs, err, onRip, pulls, network }: { packs: Pack[] | n
           <h1>Rip a pack.<br /><span className="grad">Pull real stock.</span></h1>
           <p>Every card holds Coinbase tokenized stock. Hold it, trade it, or burn it for the shares' tokens. Odds are frozen on chain and anyone can re-derive any card.</p>
         </div>
-        <div className="shelf" role="listbox" aria-label="Packs">
+        <div className="shelf" role="listbox" aria-label="Packs" style={{ ['--off' as string]: (packs.length - 1) / 2 - sel }}>
           {packs.map((x, i) => (
             <button key={x.id} role="option" aria-selected={i === sel} className={`shelf-item ${i === sel ? 'on' : ''}`} onClick={() => setSel(i)}>
               <PackView stock={x.stock.key} name={x.name} color={x.stock.color} tilt={(i - sel) * 6} />
@@ -82,7 +82,7 @@ export function OddsTable({ p }: { p: Pack }) {
           {[...p.rarities].reverse().map((r, i) => (
             <tr key={r.name} className={`r${7 - i}`}>
               <td><span className="dot" style={{ background: RARITY_COLORS[7 - i] }} />{r.name}</td>
-              <td>1 in {r.oneIn.toLocaleString('en-US')}</td>
+              <td>{chance(r.oneIn, r.weight)}</td>
               <td>{formatMult(r.mult)}×</td>
               <td>{usd(r.cardUsd)} <span className="muted">({r.units.toFixed(6)} {p.stock.symbol})</span></td>
             </tr>

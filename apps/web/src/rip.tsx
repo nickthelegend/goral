@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { encodeFunctionData, erc20Abi, getAddress, keccak256, toHex, type Address, type Hex } from 'viem';
 import { goralAbi, withSuffix } from '@goral/core';
-import { ATTEST, api, usd, type Pack, type PackCards } from './api.ts';
+import { ATTEST, api, chance, usd, type Pack, type PackCards } from './api.ts';
 import { forkClient, mainnetClient, packIdFrom, type Wallet } from './wallet.ts';
 import { CardView, ErrorNote, PackView, Sprite, Tx } from './ui.tsx';
 
@@ -86,10 +86,11 @@ export function Rip({ pack, wallet, network, onClose, onBinder, needAttest }: { 
     if (!drag.current || phase !== 'ready') return;
     setTear(Math.max(0, Math.min(1, (e.clientX - drag.current.x0) / drag.current.w)));
   };
-  const onUp = () => {
+  const onUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!drag.current) return;
+    const t = Math.max(tear, (e.clientX - drag.current.x0) / drag.current.w);
     drag.current = null;
-    if (tear > 0.72) {
+    if (t > 0.72) {
       setTear(0.85);
       void buy();
     } else setTear(0);
@@ -150,7 +151,7 @@ export function Rip({ pack, wallet, network, onClose, onBinder, needAttest }: { 
             <CardView c={{ stock: current.stock, rarity: current.rarity, rarityName: current.rarityName, mult: current.mult, valueUsd: current.valueUsd, units: current.units, id: current.id }} size="lg" />
           </div>
           <div className="reveal-meta">
-            <span className="eyebrow">A real pull · 1 in {pack.rarities[current.rarity]!.oneIn.toLocaleString('en-US')}</span>
+            <span className="eyebrow">A real pull · {chance(pack.rarities[current.rarity]!.oneIn, pack.rarities[current.rarity]!.weight)}</span>
             <h2 className={`rname r${current.rarity}`}>{current.rarityName} {current.mult}×</h2>
             <p>{current.units.toFixed(6)} {current.stock}c in this card, about {usd(current.valueUsd)} at the Chainlink price.</p>
             <div className="row gap">

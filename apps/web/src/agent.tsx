@@ -13,7 +13,9 @@ export function Agent({ address, onRip, attested }: { address: string | null; on
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), [blocks]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [blocks]);
 
   async function send(text: string) {
     if (!text.trim() || busy) return;

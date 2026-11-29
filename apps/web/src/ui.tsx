@@ -71,7 +71,7 @@ export function PackView({ stock, name, color, tilt = 0, className = '' }: { sto
           <span className="pack-name">{name}</span>
         </>
       )}
-      <span className="sheen" />
+      <span className="sheen" style={art ? ({ WebkitMaskImage: `url(/art/packs/${stock.toLowerCase()}.webp)`, maskImage: `url(/art/packs/${stock.toLowerCase()}.webp)`, WebkitMaskSize: '100% 100%', maskSize: '100% 100%' } as CSSProperties) : undefined} />
     </div>
   );
 }
