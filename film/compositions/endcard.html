@@ -1,0 +1,28 @@
+<template>
+  <style>
+    @font-face { font-family: 'Tilt Warp'; src: url('assets/fonts/TiltWarp-400.woff2') format('woff2'); font-weight: 400; }
+    @font-face { font-family: 'Nunito Sans'; src: url('assets/fonts/NunitoSans-600.woff2') format('woff2'); font-weight: 600; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #0a0420; }
+    #ec-bg { position: absolute; inset: 0; background: radial-gradient(50% 50% at 50% 45%, rgba(157, 75, 255, 0.35), transparent 70%), url('assets/art/space-wide.webp') center / cover; }
+    #ec-lock { position: absolute; left: 50%; top: 360px; display: flex; align-items: center; gap: 34px; transform: translateX(-50%); }
+    #ec-mark { width: 170px; height: 170px; border-radius: 48px; display: grid; place-items: center; font-family: 'Tilt Warp'; font-size: 110px; color: #0a0420; background: conic-gradient(from 200deg, #1fe5e0, #9d4bff, #ff6ad5, #ffc65e, #1fe5e0); box-shadow: 0 0 80px rgba(157, 75, 255, 0.7); }
+    #ec-word { font-family: 'Tilt Warp'; font-size: 170px; color: #f3eeff; letter-spacing: -4px; clip-path: inset(0 0 0 0); }
+    #ec-tag { position: absolute; left: 0; right: 0; top: 610px; text-align: center; font-family: 'Tilt Warp'; font-size: 64px; color: #f3eeff; }
+    #ec-tag span { background: linear-gradient(95deg, #1fe5e0, #c9b5ff 45%, #ff6ad5 75%, #ffc65e); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    #ec-fine { position: absolute; left: 0; right: 0; top: 740px; text-align: center; font-family: 'Nunito Sans'; font-weight: 600; font-size: 30px; color: #c9bfe6; line-height: 1.6; }
+  </style>
+  <div id="root" data-composition-id="endcard" data-width="1920" data-height="1080">
+    <div id="ec-bg" class="clip" data-start="0" data-duration="6.4"></div>
+    <div id="ec-lock" class="clip" data-start="0" data-duration="6.4"><div id="ec-mark">G</div><div id="ec-word">goral</div></div>
+    <div id="ec-tag" class="clip" data-start="1.0" data-duration="5.4">Rip a pack. <span>Pull real stock.</span></div>
+    <div id="ec-fine" class="clip" data-start="1.6" data-duration="4.8">github.com/nickthelegend/goral · built on Base<br />18+ · not for US persons · recorded on a Base mainnet fork</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo('#ec-mark', { scale: 0, rotation: -90 }, { scale: 1, rotation: 0, duration: 0.7, ease: 'back.out(1.7)' }, 0.1);
+    tl.fromTo('#ec-word', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.6, ease: 'power3.out' }, 0.5);
+    tl.fromTo('#ec-tag', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, 1.0);
+    tl.fromTo('#ec-fine', { opacity: 0 }, { opacity: 1, duration: 0.5 }, 1.6);
+    window.__timelines['endcard'] = tl;
+  </script>
+</template>

@@ -10,7 +10,7 @@ AAPLc). Rarity is simply how much stock is inside. Hold the card, trade it, or b
 |---|---|
 | ![Packs](docs/shots/11-packs-1440.jpg) | ![Rip](docs/shots/03-tear-375.jpg) ![Reveal](docs/shots/05-reveal-375.jpg) |
 
-**Video:** _slot for the demo film (docs/FILM.md), posted on X tagging @buildonbase._
+**Video:** the 1:42 demo film is built ([film/](film), judged in [docs/FILM-JUDGE.md](docs/FILM-JUDGE.md)): story first, then the real app on a Base mainnet fork. _Link goes here once it is posted on X tagging @buildonbase._
 
 ## Why it's different
 - **The prize is real stock, not cardboard.** A card holds B20 stock units, sized from the Chainlink price and the token's

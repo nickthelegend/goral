@@ -1,5 +1,7 @@
 # Goral: the demo film
 
+**Built:** v2 (1:42) is rendered from the HyperFrames project in [film/](../film), judged 7.5 / 10 in [FILM-JUDGE.md](FILM-JUDGE.md). The table below was the plan; the cut follows it except where FILM-JUDGE notes otherwise.
+
 The X post needs a video demo tagging @buildonbase (Official Rules §5). Target **2:30**, hard limit 3:00.
 Built in HyperFrames (HTML → video): the story first, then the live product. The voice is local Chatterbox, checked
 line by line with whisper.

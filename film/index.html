@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root { --ground: #0a0420; --ink: #f3eeff; --teal: #1fe5e0; --violet: #9d4bff; --gold: #ffc65e; --magenta: #ff6ad5; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--ground); }
+      #root { position: relative; width: 100%; height: 100%; background: var(--ground); }
+    </style>
+  </head>
+  <body>
+    <!-- Goral demo film. Story (0-14.6 s), then the real app recorded on a Base mainnet fork (14.6-95.6 s), then the end card.
+         Voice: local Chatterbox (bf_isabella), every line checked with whisper. Music: MusicGen, generated for this film. -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="102" data-width="1920" data-height="1080">
+      <div id="intro" data-composition-id="intro" data-composition-src="compositions/intro.html" data-start="0" data-duration="9.8" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="reveal" data-composition-id="reveal" data-composition-src="compositions/reveal.html" data-start="9.8" data-duration="4.8" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="product" data-composition-id="product" data-composition-src="compositions/product.html" data-start="14.6" data-duration="81" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="endcard" data-composition-id="endcard" data-composition-src="compositions/endcard.html" data-start="95.6" data-duration="6.4" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+
+      <audio id="vo01" class="clip" src="assets/voice/l01.wav" data-start="0.5" data-duration="3.02" data-track-index="2" data-volume="1.4"></audio>
+      <audio id="vo02" class="clip" src="assets/voice/l02.wav" data-start="4.0" data-duration="5.54" data-track-index="2" data-volume="1.4"></audio>
+      <audio id="vo03" class="clip" src="assets/voice/l03.wav" data-start="10.1" data-duration="3.34" data-track-index="2" data-volume="1.4"></audio>
+      <audio id="vo04" class="clip" src="assets/voice/l04.wav" data-start="15.0" data-duration="7.5" data-track-index="2" data-volume="1.4"></audio>
+      <audio id="vo05" class="clip" src="assets/voice/l05.wav" data-start="23.9" data-duration="9.86" data-track-index="2" data-volume="1.4"></audio>
+      <audio id="vo06" class="clip" src="assets/voice/l06.wav" data-start="35.4" data-duration="5.14" data-track-index="2" data-volume="1.4"></audio>
+      <audio id="vo07" class="clip" src="assets/voice/l07.wav" data-start="44.6" data-duration="11.26" data-track-index="2" data-volume="1.4"></audio>
+      <audio id="vo08" class="clip" src="assets/voice/l08.wav" data-start="57.6" data-duration="4.3" data-track-index="2" data-volume="1.4"></audio>
+      <audio id="vo09" class="clip" src="assets/voice/l09.wav" data-start="62.8" data-duration="3.3" data-track-index="2" data-volume="1.4"></audio>
+      <audio id="vo10" class="clip" src="assets/voice/l10.wav" data-start="68.2" data-duration="2.34" data-track-index="2" data-volume="1.4"></audio>
+      <audio id="vo11" class="clip" src="assets/voice/l11.wav" data-start="73.0" data-duration="5.38" data-track-index="2" data-volume="1.4"></audio>
+      <audio id="vo12" class="clip" src="assets/voice/l12.wav" data-start="82.2" data-duration="7.18" data-track-index="2" data-volume="1.4"></audio>
+      <audio id="vo13" class="clip" src="assets/voice/l13.wav" data-start="96.4" data-duration="4.14" data-track-index="2" data-volume="1.4"></audio>
+
+      <audio id="music" class="clip" src="assets/music/bed.wav" data-start="0" data-duration="102" data-track-index="3" data-volume="0.13" data-fade-in="0.6" data-fade-out="2.5"></audio>
+    </div>
+    <script>
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>
