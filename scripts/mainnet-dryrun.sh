@@ -1,8 +1,8 @@
 #!/bin/sh
 # Rehearses the mainnet go-live on a base-anvil fork of Base mainnet, with no money: the exact
-# `GORAL_NETWORK=mainnet … scripts/deploy.ts --yes` path (Pyth's default Entropy provider, the Starter series, KyberSwap
-# buys into the vault), signed by a throwaway key that the fork funds. Then one rip from a fork user against Pyth's real
-# provider (Fortuna doesn't watch forks, so it stays "waiting"), a day's time warp and the stuck-pack refund.
+# `GORAL_NETWORK=mainnet … scripts/deploy.ts --yes` path (a Chainlink VRF v2.5 subscription, the Starter series, KyberSwap
+# buys into the vault), signed by a throwaway key that the fork funds. Then one rip from a fork user that sends a real
+# VRF request on Chainlink's 2 gwei lane (its nodes don't answer forks, so it stays "waiting"), a day's time warp and the refund.
 # Writes docs/proof/mainnet-dryrun.json. Takes and releases the machine-wide chain lock.
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

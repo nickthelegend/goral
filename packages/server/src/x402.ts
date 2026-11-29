@@ -74,7 +74,7 @@ export function mountX402(app: Hono, deps: { relay: PrivateKeyAccount; facilitat
     const entry: X402Log = { at: new Date().toISOString(), dir: 'sold', series, to: r.to, amount: price, payer: '', packId: r.packId, buyTx: r.tx };
     log.push(entry);
     pending = entry;
-    return c.json({ ok: true, ...r, note: 'Pyth Entropy reveals in the next block or two; the cards then appear in the binder.' });
+    return c.json({ ok: true, ...r, note: 'Chainlink VRF answers after three confirmations; the cards then appear in the binder.' });
   });
 
   const dailyCap = Math.round(Number(process.env.GORAL_AGENT_DAILY_USD || '3') * 1e6);

@@ -6,7 +6,7 @@
  * Copyright (c) 2026 Nivesh Gajengi. MIT License. */
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { createPublicClient, createWalletClient, http, type Account, type Address } from 'viem';
+import { createPublicClient, createWalletClient, http, type Account, type Address, type Hex } from "viem";
 import { base } from 'viem/chains';
 
 export type Network = 'fork' | 'mainnet';
@@ -22,12 +22,13 @@ export interface Deployment {
   network: Network;
   chainId: number;
   goral: Address;
+  circles: Address;
+  social: Address;
+  renderer: Address;
   deployBlock: number;
   owner: Address;
-  entropyProvider: Address;
-  /** fork only: the sequence number our provider's hash chain starts at, and the chain file */
-  providerBase?: number;
-  providerChainFile?: string;
+  /** Chainlink VRF v2.5: on the fork, forkKey = our own proving key registered on the real coordinator */
+  vrf: { coordinator: Address; keyHash: Hex; subId: string; forkKey: boolean };
   series: { id: number; stock: string; name: string }[];
   sets: { id: number; name: string; stocks: string[] }[];
   deployedAt: string;

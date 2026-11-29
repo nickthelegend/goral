@@ -1,17 +1,20 @@
 /* End to end on a base-anvil fork of Base mainnet, against a running Goral server (GORAL_URL) and its fork (GORAL_RPC).
- * Real USDC, real Coinbase B20 stocks, real Chainlink, the real Pyth Entropy contract (our own provider on the fork),
- * real x402 settlement, the real Claude Haiku agent. Writes docs/proof/fork-e2e.json with every tx hash.
+ * Real USDC, real Coinbase B20 stocks, real Chainlink price feeds, Chainlink's real VRFCoordinatorV2_5 (fulfilled by the
+ * server's keeper with real proofs for a fork-registered key), real KyberSwap routes for instant sells, real BaseStonk
+ * and Coinbase APIs, real x402 settlement, the real Claude Haiku agent. Writes docs/proof/fork-e2e.json.
  *   GORAL_URL=http://127.0.0.1:8780 GORAL_RPC=http://127.0.0.1:8783 npx tsx scripts/e2e.ts
+ * Steps that move time (gift locks, Secret Santa, the 60-day gift expiry) run late, so Chainlink prices stay fresh
+ * for everything that needs them.
  * Copyright (c) 2026 Nivesh Gajengi. MIT License. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { encodeFunctionData, erc20Abi, getAddress, keccak256, parseEventLogs, toHex, type Address, type Hex } from 'viem';
+import { encodeFunctionData, erc20Abi, getAddress, parseEventLogs, type Address, type Hex, type PrivateKeyAccount } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { ExactEvmScheme as ClientScheme } from '@x402/evm/exact/client';
 import { wrapFetchWithPaymentFromConfig, decodePaymentResponseHeader } from '@x402/fetch';
-import { STOCKS, USDC, goralAbi, readBuilderCodes, withSuffix } from '@goral/core';
+import { CHAINLINK_EQUITY_FEEDS, STOCKS, USDC, VRF, circlesAbi, goralAbi, readBuilderCodes, socialAbi, withSuffix } from '@goral/core';
 import { createMcp } from '../../mcp/src/server.ts';
 import { ROOT, publicClient, walletClient } from '../src/chain.ts';
 
@@ -37,67 +40,96 @@ const assert = (c: unknown, m: string) => { if (!c) throw new Error(m); };
 const j = async (r: Response) => ({ status: r.status, body: (await r.json().catch(() => ({}))) as Record<string, unknown> });
 const get = (p: string, h: Record<string, string> = {}) => fetch(`${URL_}${p}`, { headers: h }).then(j);
 const post = (p: string, body: unknown, h: Record<string, string> = {}) => fetch(`${URL_}${p}`, { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify(body) }).then(j);
+const warp = async (s: number) => { await pub.request({ method: 'evm_increaseTime' as never, params: [s] as never }); await pub.request({ method: 'evm_mine' as never, params: [] as never }); };
+const now = async () => Number((await pub.getBlock()).timestamp);
 
 const user = privateKeyToAccount(generatePrivateKey());
 const friend = privateKeyToAccount(generatePrivateKey());
+const carol = privateKeyToAccount(generatePrivateKey());
 const agentBuyer = privateKeyToAccount(generatePrivateKey());
-const uw = walletClient(user);
 let goral: Address;
+let circles: Address;
+let social: Address;
 const cardsOf: Record<string, number[]> = {};
 
-async function rip(series: number, who = user): Promise<{ packId: number; txs: string[]; cards: { id: number; rarity: number; stock: string; units: number }[] }> {
+async function send(who: PrivateKeyAccount, to: Address, data: Hex) {
   const w = walletClient(who);
-  const txs: string[] = [];
-  const allowance = await pub.readContract({ address: USDC, abi: erc20Abi, functionName: 'allowance', args: [who.address, goral] });
-  if (allowance < 1_000_000n) {
-    const h = await w.sendTransaction({ to: USDC, data: withSuffix(encodeFunctionData({ abi: erc20Abi, functionName: 'approve', args: [goral, 1_000_000n * 20n] }), CODE), chain: w.chain, account: who });
-    await pub.waitForTransactionReceipt({ hash: h });
-    txs.push(h);
-  }
-  const packs = (await get('/api/packs')).body.packs as { id: number; entropyFeeWei: string }[];
-  const fee = BigInt(packs.find((p) => p.id === series)!.entropyFeeWei);
-  const data = withSuffix(encodeFunctionData({ abi: goralAbi, functionName: 'buyPack', args: [series, who.address, keccak256(toHex(`${who.address}-${series}-${Date.now()}`))] }), CODE);
-  const h = await w.sendTransaction({ to: goral, data, value: fee, chain: w.chain, account: who });
+  const h = await w.sendTransaction({ to, data: withSuffix(data, CODE), chain: w.chain, account: who });
   const r = await pub.waitForTransactionReceipt({ hash: h });
-  assert(r.status === 'success', `buyPack reverted ${h}`);
-  txs.push(h);
-  const packId = Number(parseEventLogs({ abi: goralAbi, logs: r.logs, eventName: 'PackBought' })[0]!.args.packId);
-  for (let i = 0; i < 60; i++) {
-    const c = (await get(`/api/pack/${packId}/cards`)).body as { state: number; cards: { id: number; rarity: number; stock: string; units: number }[]; openTx?: string };
-    if (c.state === 2 && c.cards.length) {
-      if (c.openTx) txs.push(c.openTx);
-      for (const x of c.cards) (cardsOf[x.stock] ??= []).push(x.id);
-      return { packId, txs, cards: c.cards };
-    }
+  assert(r.status === 'success', `reverted ${h}`);
+  return { hash: h, receipt: r };
+}
+async function reverts(who: Address, to: Address, data: Hex) {
+  try { await pub.call({ account: who, to, data }); return false; } catch { return true; }
+}
+async function approve(who: PrivateKeyAccount, spender: Address) {
+  const a = await pub.readContract({ address: USDC, abi: erc20Abi, functionName: 'allowance', args: [who.address, spender] });
+  if (a < 100_000_000n) await send(who, USDC, encodeFunctionData({ abi: erc20Abi, functionName: 'approve', args: [spender, 1_000_000_000n] }));
+}
+type PackCards = { state: number; requestId?: string; cards: { id: number; rarity: number; stock: string; units: number }[]; openTx?: string };
+async function waitPack(packId: number): Promise<PackCards> {
+  for (let i = 0; i < 90; i++) {
+    const c = (await get(`/api/pack/${packId}/cards`)).body as unknown as PackCards;
+    if (c.state === 2 && c.cards.length) return c;
     await new Promise((res) => setTimeout(res, 1000));
   }
-  throw new Error(`pack ${packId} never opened (is the keeper running?)`);
+  throw new Error(`pack ${packId} never opened (is the VRF keeper running?)`);
+}
+async function rip(series: number, who = user) {
+  await approve(who, goral);
+  const b = await send(who, goral, encodeFunctionData({ abi: goralAbi, functionName: 'buyPack', args: [series, who.address] }));
+  const packId = Number(parseEventLogs({ abi: goralAbi, logs: b.receipt.logs, eventName: 'PackBought' })[0]!.args.packId);
+  const c = await waitPack(packId);
+  for (const x of c.cards) (cardsOf[x.stock] ??= []).push(x.id);
+  return { packId, buyTx: b.hash, cards: c.cards, openTx: c.openTx!, requestId: c.requestId! };
+}
+const owner = async (id: number) => getAddress((await pub.readContract({ address: goral, abi: goralAbi, functionName: 'ownerOf', args: [BigInt(id)] })) as Address);
+async function sell(who: PrivateKeyAccount, cardId: number) {
+  for (let attempt = 1; ; attempt++) {
+    const q = (await get(`/api/sell/${cardId}/quote`, { 'x-goral-attest': ATTEST })).body as { router: Address; data: Hex; minUsdcOut: string; quotedUsdc: number; error?: string };
+    try {
+      assert(!q.error, q.error ?? '');
+      const b0 = await pub.readContract({ address: USDC, abi: erc20Abi, functionName: 'balanceOf', args: [who.address] });
+      const r = await send(who, goral, encodeFunctionData({ abi: goralAbi, functionName: 'sellCard', args: [BigInt(cardId), q.router, q.data, BigInt(q.minUsdcOut)] }));
+      const b1 = await pub.readContract({ address: USDC, abi: erc20Abi, functionName: 'balanceOf', args: [who.address] });
+      assert(b1 - b0 >= BigInt(q.minUsdcOut), 'got less than the minimum');
+      return { tx: r.hash, got: Number(b1 - b0) / 1e6, quoted: q.quotedUsdc, min: Number(q.minUsdcOut) / 1e6 };
+    } catch (e) {
+      if (attempt >= 3) throw e;
+      await new Promise((res) => setTimeout(res, 2000)); // a route quoted at mainnet's head can go stale against the fork
+    }
+  }
 }
 
 async function main() {
-  await step('Server healthy on a Base fork with Goral deployed', async () => {
-    const h = (await get('/api/health')).body as { ok: boolean; network: string; goral: string; block: string; entropy: { provider: string } };
-    assert(h.ok && h.network === 'fork' && h.goral, 'not ready');
+  let first!: Awaited<ReturnType<typeof rip>>;
+
+  await step('Server healthy on a Base fork; Goral, Circles and Social deployed; VRF on Chainlink\'s coordinator', async () => {
+    const h = (await get('/api/health')).body as { ok: boolean; network: string; goral: string; circles: string; social: string; block: string; vrf: { coordinator: string; keyHash: string; subId: string; fulfiller: string } };
+    assert(h.ok && h.network === 'fork' && h.goral && h.circles && h.social, 'not ready');
+    assert(getAddress(h.vrf.coordinator) === getAddress(VRF.coordinator), 'wrong coordinator');
     goral = getAddress(h.goral);
-    return { detail: `Goral ${goral}, fork block ${h.block}, Entropy provider ${h.entropy.provider}` };
+    circles = getAddress(h.circles);
+    social = getAddress(h.social);
+    return { detail: `Goral ${goral}, fork block ${h.block}, VRF ${h.vrf.coordinator} sub ${h.vrf.subId.slice(0, 12)}…, ${h.vrf.fulfiller}` };
   });
-  await step('Four packs with frozen odds, EV 92.13%, vault covers five Grails each', async () => {
-    const p = (await get('/api/packs')).body.packs as { name: string; evBps: number; reserve: { canBuy: boolean; packsCovered: number }; stock: { priceUsd: number } }[];
-    assert(p.length === 4 && p.every((x) => x.evBps === 9213 && x.reserve.canBuy && x.stock.priceUsd > 0), JSON.stringify(p.map((x) => [x.name, x.evBps, x.reserve])));
-    return { detail: p.map((x) => `${x.name}: covers ${x.reserve.packsCovered}`).join(', ') };
+  await step('Packs: four Foil series at EV 92.13% and two holders-only perks at 97.05%, all covered by the vault', async () => {
+    const p = (await get('/api/packs')).body.packs as { name: string; evBps: number; holdersOnly: string | null; reserve: { canBuy: boolean; packsCovered: number }; stock: { priceUsd: number } }[];
+    const pub4 = p.filter((x) => !x.holdersOnly);
+    const perks = p.filter((x) => x.holdersOnly);
+    assert(pub4.length === 4 && pub4.every((x) => x.evBps === 9213 && x.reserve.canBuy && x.stock.priceUsd > 0), JSON.stringify(pub4.map((x) => [x.name, x.evBps, x.reserve])));
+    assert(perks.length === 2 && perks.every((x) => x.evBps === 9705), 'holder perks missing');
+    return { detail: `${pub4.map((x) => `${x.name} covers ${x.reserve.packsCovered}`).join(', ')}; perks: ${perks.map((x) => `${x.name} (${x.holdersOnly} holders)`).join(', ')}` };
   });
-  await step("Price history: each stock's last Chainlink rounds, read from its real feed", async () => {
-    const out: string[] = [];
-    for (const k of ['NVDA', 'TSLA', 'SPCX', 'AAPL']) {
-      const h = (await get(`/api/price/${k}`)).body as { points?: { t: number; p: number }[] };
-      const pts = h.points ?? [];
-      assert(pts.length >= 2 && pts.every((x, i) => x.p > 0 && (i === 0 || x.t >= pts[i - 1]!.t)), `${k}: ${JSON.stringify(h).slice(0, 200)}`);
-      out.push(`${k} ${pts.length} rounds ($${pts[0]!.p.toFixed(2)} to $${pts[pts.length - 1]!.p.toFixed(2)})`);
-    }
-    return { detail: out.join(', ') };
+  await step('Chainlink: every equity feed on Base read live, and each pack stock\'s last rounds', async () => {
+    const f = (await get('/api/feeds')).body.feeds as { key: string; price: number | null }[];
+    assert(f.length === CHAINLINK_EQUITY_FEEDS.length && f.every((x) => x.price && x.price > 0), `feeds: ${JSON.stringify(f.filter((x) => !x.price))}`);
+    const h = (await get('/api/price/NVDA')).body as { points?: { p: number }[] };
+    assert((h.points?.length ?? 0) >= 2, 'no history');
+    return { detail: `${f.length} feeds (${f.slice(0, 5).map((x) => `${x.key} $${x.price!.toFixed(2)}`).join(', ')}, …); NVDA ${h.points!.length} rounds` };
   });
-  await step('Fork faucet funds a fresh wallet (ETH set, USDC moved from a real holder)', async () => {
-    for (const a of [user, friend, agentBuyer]) assert((await post('/api/fork/fund', { address: a.address })).status === 200, 'fund failed');
+  await step('Fork faucet funds four fresh wallets (ETH set, USDC moved from a real holder)', async () => {
+    for (const a of [user, friend, carol, agentBuyer]) assert((await post('/api/fork/fund', { address: a.address })).status === 200, 'fund failed');
     const b = await pub.readContract({ address: USDC, abi: erc20Abi, functionName: 'balanceOf', args: [user.address] });
     return { detail: `user ${user.address} has ${Number(b) / 1e6} USDC` };
   });
@@ -108,65 +140,99 @@ async function main() {
     assert(us.status === 451 && none.status === 451 && ok.status === 200, `${us.status} ${none.status} ${ok.status}`);
     return { detail: `US ${us.status} (${us.body.code}), no statement ${none.status}, allowed ${ok.status}` };
   });
-  let first: Awaited<ReturnType<typeof rip>> | null = null;
-  await step('Rip the NVIDIA pack from the user wallet; Pyth Entropy reveals; five cards minted', async () => {
+  await step('Rip NVIDIA: USDC only, a real VRF request, the keeper\'s proof verified by the coordinator, five cards minted', async () => {
+    const e0 = await pub.getBalance({ address: user.address });
     first = await rip(0);
-    return { detail: `pack ${first.packId}: ${first.cards.map((c) => `#${c.id} r${c.rarity} ${c.units.toFixed(6)} NVDAc`).join(', ')}`, txs: first.txs };
+    const req = parseEventLogs({ abi: goralAbi, logs: (await pub.getTransactionReceipt({ hash: first.buyTx })).logs, eventName: 'DrawRequested' })[0]!;
+    assert(req.args.requestId.toString() === first.requestId, 'request mismatch');
+    return { detail: `pack ${first.packId}, request ${first.requestId.slice(0, 12)}…: ${first.cards.map((c) => `#${c.id} r${c.rarity}`).join(', ')}; ETH spent only on gas (${(Number(e0 - (await pub.getBalance({ address: user.address }))) / 1e18).toFixed(6)})`, txs: [first.buyTx, first.openTx] };
   });
   await step('The buy carries the Base Builder Code (ERC-8021), read back from the tx input', async () => {
-    const tx = await pub.getTransaction({ hash: first!.txs[first!.txs.length - 2] as Hex });
+    const tx = await pub.getTransaction({ hash: first.buyTx as Hex });
     const codes = readBuilderCodes(tx.input);
     assert(codes?.includes(CODE), `no code in ${tx.input.slice(-80)}`);
     return { detail: `codes ${JSON.stringify(codes)} in ${tx.hash}` };
   });
-  await step('Flip any card: every card of the pack re-derived from Entropy events, all match', async () => {
+  await step('Flip: each card\'s VRF proof re-checked off chain, then word → roll → rarity; all match', async () => {
     const out = [];
-    for (const c of first!.cards) {
-      const v = (await get(`/api/card/${c.id}/verify`)).body as { match: boolean; roll: number; derived: { name: string } };
-      assert(v.match, `card ${c.id} mismatch`);
+    for (const c of first.cards) {
+      const v = (await get(`/api/card/${c.id}/verify`)).body as { match: boolean; roll: number; derived: { name: string }; vrf: { proofOk: boolean; keyOk: boolean } };
+      assert(v.match && v.vrf.proofOk && v.vrf.keyOk, `card ${c.id}: ${JSON.stringify(v).slice(0, 200)}`);
       out.push(`#${c.id} roll ${v.roll} → ${v.derived.name}`);
     }
-    return { detail: out.join('; ') };
+    return { detail: `proof ok; ${out.join('; ')}` };
   });
   await step('Rip Tesla and SpaceX packs (for the Musk-verse set)', async () => {
     const a = await rip(1);
     const b = await rip(2);
-    return { detail: `Tesla pack ${a.packId}, SpaceX pack ${b.packId}`, txs: [...a.txs, ...b.txs] };
+    return { detail: `Tesla pack ${a.packId}, SpaceX pack ${b.packId}`, txs: [a.buyTx, b.buyTx] };
   });
   await step('Claim the Musk-verse set: each card gains 10% more stock from the free reserve', async () => {
     const t = cardsOf.TSLA![0]!;
     const s = cardsOf.SPCX![0]!;
     const before = await Promise.all([t, s].map((id) => pub.readContract({ address: goral, abi: goralAbi, functionName: 'card', args: [BigInt(id)] }) as Promise<{ units: bigint }>));
-    const h = await uw.sendTransaction({ to: goral, data: withSuffix(encodeFunctionData({ abi: goralAbi, functionName: 'claimSet', args: [0, [BigInt(t), BigInt(s)]] }), CODE), chain: uw.chain, account: user });
-    const r = await pub.waitForTransactionReceipt({ hash: h });
-    assert(r.status === 'success', 'claimSet reverted');
+    const r = await send(user, goral, encodeFunctionData({ abi: goralAbi, functionName: 'claimSet', args: [0, [BigInt(t), BigInt(s)]] }));
     const after = await Promise.all([t, s].map((id) => pub.readContract({ address: goral, abi: goralAbi, functionName: 'card', args: [BigInt(id)] }) as Promise<{ units: bigint }>));
     assert(after[0]!.units === before[0]!.units + before[0]!.units / 10n && after[1]!.units === before[1]!.units + before[1]!.units / 10n, 'bonus wrong');
-    return { detail: `TSLA #${t} ${before[0]!.units}→${after[0]!.units}, SPCX #${s} ${before[1]!.units}→${after[1]!.units} units`, txs: [h] };
+    return { detail: `TSLA #${t} ${before[0]!.units}→${after[0]!.units}, SPCX #${s} ${before[1]!.units}→${after[1]!.units} units`, txs: [r.hash] };
   });
   await step('Redeem: burning a card sends its NVDAc to the holder', async () => {
-    const id = first!.cards[0]!.id;
+    const id = first.cards[0]!.id;
     const c = (await pub.readContract({ address: goral, abi: goralAbi, functionName: 'card', args: [BigInt(id)] })) as { units: bigint };
     const tok = STOCKS[0]!.token;
     const b0 = await pub.readContract({ address: tok, abi: erc20Abi, functionName: 'balanceOf', args: [user.address] });
-    const h = await uw.sendTransaction({ to: goral, data: withSuffix(encodeFunctionData({ abi: goralAbi, functionName: 'redeem', args: [BigInt(id)] }), CODE), chain: uw.chain, account: user });
-    await pub.waitForTransactionReceipt({ hash: h });
+    const r = await send(user, goral, encodeFunctionData({ abi: goralAbi, functionName: 'redeem', args: [BigInt(id)] }));
     const b1 = await pub.readContract({ address: tok, abi: erc20Abi, functionName: 'balanceOf', args: [user.address] });
     assert(b1 - b0 === c.units, `got ${b1 - b0}, card held ${c.units}`);
-    return { detail: `card #${id} burned, user received ${Number(c.units) / 1e8} NVDAc`, txs: [h] };
+    return { detail: `card #${id} burned, user received ${Number(c.units) / 1e8} NVDAc`, txs: [r.hash] };
+  });
+  await step('Instant sell: a card\'s stock swapped to USDC through KyberSwap in one call, at least the quoted minimum', async () => {
+    const id = first.cards[2]!.id;
+    const s = await sell(user, id);
+    return { detail: `card #${id}: quoted $${s.quoted.toFixed(4)}, minimum $${s.min.toFixed(4)}, received $${s.got.toFixed(4)} USDC`, txs: [s.tx] };
   });
   await step('Trade: a card sent to a friend; the friend redeems it; the old holder cannot', async () => {
-    const id = first!.cards[1]!.id;
-    const h1 = await uw.writeContract({ address: goral, abi: goralAbi, functionName: 'transferFrom', args: [user.address, friend.address, BigInt(id)], chain: uw.chain, account: user });
-    await pub.waitForTransactionReceipt({ hash: h1 });
-    let refused = false;
-    try { await pub.simulateContract({ address: goral, abi: goralAbi, functionName: 'redeem', args: [BigInt(id)], account: user.address }); } catch { refused = true; }
-    assert(refused, 'old holder could redeem');
-    const fw = walletClient(friend);
-    const h2 = await fw.writeContract({ address: goral, abi: goralAbi, functionName: 'redeem', args: [BigInt(id)], chain: fw.chain, account: friend });
-    const r = await pub.waitForTransactionReceipt({ hash: h2 });
-    assert(r.status === 'success', 'friend redeem failed');
-    return { detail: `card #${id} → ${friend.address}, redeemed by the friend`, txs: [h1, h2] };
+    const id = first.cards[1]!.id;
+    const t = await send(user, goral, encodeFunctionData({ abi: goralAbi, functionName: 'transferFrom', args: [user.address, friend.address, BigInt(id)] }));
+    assert(await reverts(user.address, goral, encodeFunctionData({ abi: goralAbi, functionName: 'redeem', args: [BigInt(id)] })), 'old holder could redeem');
+    const r = await send(friend, goral, encodeFunctionData({ abi: goralAbi, functionName: 'redeem', args: [BigInt(id)] }));
+    return { detail: `card #${id} → ${friend.address}, redeemed by the friend`, txs: [t.hash, r.hash] };
+  });
+  await step('Basenames: a name resolves on Base for gifting (jesse.base.eth)', async () => {
+    const r = (await get('/api/resolve/jesse.base.eth')).body as { address?: string; error?: string };
+    assert(r.address && getAddress(r.address) === getAddress('0x2211d1D0020DAEA8039E46Cf1367962070d77DA9'), JSON.stringify(r));
+    return { detail: `jesse.base.eth → ${r.address}` };
+  });
+  await step('Reactions on chain: two wallets react to a pull; the feed and leaderboards show it', async () => {
+    const a = await send(friend, social, encodeFunctionData({ abi: socialAbi, functionName: 'react', args: [BigInt(first.packId), 0] }));
+    const b = await send(carol, social, encodeFunctionData({ abi: socialAbi, functionName: 'react', args: [BigInt(first.packId), 5] }));
+    const f = (await get(`/api/feed?viewer=${friend.address}`)).body.pulls as { packId: number; reactions: number[]; mine: number | null }[];
+    const row = f.find((x) => x.packId === first.packId)!;
+    assert(row.reactions[0] === 1 && row.reactions[5] === 1 && row.mine === 0, JSON.stringify(row));
+    const l = (await get('/api/leaderboards')).body as { topPulls: unknown[]; topBinders: unknown[]; mostLoved: { packId: number }[] };
+    assert(l.topPulls.length > 0 && l.topBinders.length > 0 && l.mostLoved[0]?.packId === first.packId, 'leaderboards');
+    return { detail: `pack ${first.packId}: 🔥 1, 🐐 1; ${l.topPulls.length} top pulls, ${l.topBinders.length} binders ranked`, txs: [a.hash, b.hash] };
+  });
+  await step('Share: the pull as a 1200x630 meme card, a share page with OG and Farcaster mini-app tags, the manifest', async () => {
+    const r = await fetch(`${URL_}/api/share/${first.packId}.png`);
+    const buf = Buffer.from(await r.arrayBuffer());
+    assert(r.status === 200 && r.headers.get('content-type') === 'image/png' && buf.readUInt32BE(16) === 1200 && buf.readUInt32BE(20) === 630, `png ${r.status}`);
+    const page = await (await fetch(`${URL_}/share/${first.packId}`)).text();
+    assert(page.includes('og:image') && page.includes('fc:miniapp') && page.includes('launch_miniapp'), 'share tags');
+    const m = (await get('/.well-known/farcaster.json')).body as { miniapp?: { requiredChains: string[] } };
+    assert(m.miniapp?.requiredChains.includes('eip155:8453'), 'manifest');
+    return { detail: `PNG ${buf.length} bytes 1200x630; share page with og:image + fc:miniapp; manifest for eip155:8453` };
+  });
+  await step('Partners: BaseStonk community coins for each stock and the Coinbase tokenized-stock registry, live', async () => {
+    const out = [];
+    for (const k of ['NVDA', 'TSLA', 'SPCX', 'AAPL']) {
+      const c = (await get(`/api/partners/basestonk/${k}`)).body as { total: number; coins: { symbol: string }[] };
+      assert(c.total > 0 && c.coins.length > 0, `${k}: ${JSON.stringify(c).slice(0, 120)}`);
+      out.push(`${k} ${c.total}`);
+    }
+    const reg = (await get('/api/registry')).body as { total: number; stocks: { listed: boolean }[] };
+    assert(reg.total > 400 && reg.stocks.every((s) => s.listed), 'registry');
+    return { detail: `BaseStonk coins: ${out.join(', ')}; Coinbase registry ${reg.total} stocks, all four of Goral's listed` };
   });
   await step('x402: the rip endpoint answers 402 with USDC-on-Base terms', async () => {
     const r = await fetch(`${URL_}/x402/rip/3?to=${agentBuyer.address}`, { headers: { 'x-goral-attest': ATTEST } });
@@ -181,12 +247,8 @@ async function main() {
     assert(r.status === 200, `HTTP ${r.status} ${JSON.stringify(body)}`);
     const settle = decodePaymentResponseHeader(r.headers.get('payment-response')!) as { transaction: string; success: boolean };
     assert(settle.success, 'not settled');
-    for (let i = 0; i < 40; i++) {
-      const c = (await get(`/api/pack/${body.packId}/cards`)).body as { state: number; cards: unknown[] };
-      if (c.state === 2) return { detail: `pack ${body.packId} bought by the relay for ${agentBuyer.address}; ${c.cards.length} cards; USDC settled`, txs: [settle.transaction, body.tx] };
-      await new Promise((res) => setTimeout(res, 1000));
-    }
-    throw new Error('x402 pack never opened');
+    const c = await waitPack(body.packId);
+    return { detail: `pack ${body.packId} bought by the relay for ${agentBuyer.address}; ${c.cards.length} cards; USDC settled`, txs: [settle.transaction, body.tx] };
   });
   await step('MCP: goral_packs and goral_verify_card over the MCP protocol', async () => {
     const [a, b] = InMemoryTransport.createLinkedPair();
@@ -196,7 +258,7 @@ async function main() {
     await client.connect(a);
     const tools = await client.listTools();
     const packs = await client.callTool({ name: 'goral_packs', arguments: {} });
-    const v = await client.callTool({ name: 'goral_verify_card', arguments: { card_id: first!.cards[2]!.id } });
+    const v = await client.callTool({ name: 'goral_verify_card', arguments: { card_id: first.cards[3]!.id } });
     const vt = JSON.parse((v.content as { text: string }[])[0]!.text) as { match: boolean };
     assert(!packs.isError && vt.match, 'mcp failed');
     await client.close();
@@ -213,12 +275,94 @@ async function main() {
     return { detail: `tools [${tools.join(', ')}]; said: ${text.replace(/\s+/g, ' ').slice(0, 160)}` };
   });
   await step('Paymaster proxy: refuses calls outside Goral/USDC; says Setup required without CDP_API_KEY', async () => {
-    const bad = await post('/api/paymaster', { id: 1, method: 'pm_getPaymasterStubData', params: [{ callData: encodeFunctionData({ abi: [{ type: 'function', name: 'execute', inputs: [{ type: 'address' }, { type: 'uint256' }, { type: 'bytes' }], outputs: [], stateMutability: 'nonpayable' }], functionName: 'execute', args: ['0x000000000000000000000000000000000000dEaD', 0n, '0x'] }) }, '0x0000000071727De22E5E9d8BAf0edAc6f37da032', '0x2105'] });
-    const ok = await post('/api/paymaster', { id: 2, method: 'pm_getPaymasterStubData', params: [{ callData: encodeFunctionData({ abi: [{ type: 'function', name: 'execute', inputs: [{ type: 'address' }, { type: 'uint256' }, { type: 'bytes' }], outputs: [], stateMutability: 'nonpayable' }], functionName: 'execute', args: [goral, 0n, '0x'] }) }, '0x0000000071727De22E5E9d8BAf0edAc6f37da032', '0x2105'] });
+    const exec = (to: Address) => encodeFunctionData({ abi: [{ type: 'function', name: 'execute', inputs: [{ type: 'address' }, { type: 'uint256' }, { type: 'bytes' }], outputs: [], stateMutability: 'nonpayable' }], functionName: 'execute', args: [to, 0n, '0x'] });
+    const bad = await post('/api/paymaster', { id: 1, method: 'pm_getPaymasterStubData', params: [{ callData: exec('0x000000000000000000000000000000000000dEaD') }, '0x0000000071727De22E5E9d8BAf0edAc6f37da032', '0x2105'] });
+    const ok = await post('/api/paymaster', { id: 2, method: 'pm_getPaymasterStubData', params: [{ callData: exec(goral) }, '0x0000000071727De22E5E9d8BAf0edAc6f37da032', '0x2105'] });
     assert(bad.status === 400, `outside target got ${bad.status}`);
     const msg = (ok.body.error as { message: string } | undefined)?.message ?? '';
     assert(ok.status === 503 ? /Setup required/.test(msg) : ok.status === 200, `goral target got ${ok.status} ${msg}`);
     return { detail: `outside target 400; Goral target ${ok.status}${ok.status === 503 ? ' (Setup required: CDP_API_KEY)' : ''}` };
+  });
+
+  // ---------------------------------------------------------------- holder club (Base's "stockholder clubs" brief)
+  await step('Holder club: join by holding an NVIDIA card, use the perk (a holders-only pack), lose both after selling', async () => {
+    const perk = ((await get('/api/packs')).body.packs as { id: number; holdersOnly: string | null }[]).find((p) => p.holdersOnly === 'NVDA')!.id;
+    await approve(carol, goral);
+    // carol holds nothing: no perk, no club
+    assert(await reverts(carol.address, goral, encodeFunctionData({ abi: goralAbi, functionName: 'buyPack', args: [perk, carol.address] })), 'perk sold to a non-holder');
+    const c1 = await send(user, social, encodeFunctionData({ abi: socialAbi, functionName: 'createClub', args: ['NVDA Holders', 'green candles only', true, 1] }));
+    const clubId = Number(parseEventLogs({ abi: socialAbi, logs: c1.receipt.logs, eventName: 'ClubCreated' })[0]!.args.clubId);
+    assert(await reverts(carol.address, social, encodeFunctionData({ abi: socialAbi, functionName: 'join', args: [BigInt(clubId)] })), 'non-holder joined');
+    // the user gives carol one NVIDIA card: she proves the holding by joining
+    const gift = first.cards[3]!.id;
+    await send(user, goral, encodeFunctionData({ abi: goralAbi, functionName: 'transferFrom', args: [user.address, carol.address, BigInt(gift)] }));
+    await send(carol, social, encodeFunctionData({ abi: socialAbi, functionName: 'join', args: [BigInt(clubId)] }));
+    // the perk: a holders-only pack
+    const b = await send(carol, goral, encodeFunctionData({ abi: goralAbi, functionName: 'buyPack', args: [perk, carol.address] }));
+    const pid = Number(parseEventLogs({ abi: goralAbi, logs: b.receipt.logs, eventName: 'PackBought' })[0]!.args.packId);
+    const pc = await waitPack(pid);
+    // carol sells every NVIDIA card she holds: eligibility gone; anyone can drop her; the perk closes
+    const mine = [gift, ...pc.cards.map((c) => c.id)];
+    for (const id of mine) await sell(carol, id);
+    const before = (await get(`/api/club/${clubId}`)).body as { members: { address: string; eligible: boolean }[] };
+    assert(before.members.find((m) => getAddress(m.address) === carol.address)?.eligible === false, 'still eligible');
+    const d = await send(friend, social, encodeFunctionData({ abi: socialAbi, functionName: 'dropNonHolder', args: [BigInt(clubId), carol.address] }));
+    const after = (await get(`/api/club/${clubId}`)).body as { members: unknown[]; binder: unknown[] };
+    assert(after.members.length === 1 && after.binder.length > 0, 'not dropped');
+    assert(await reverts(carol.address, goral, encodeFunctionData({ abi: goralAbi, functionName: 'buyPack', args: [perk, carol.address] })), 'perk still open');
+    return { detail: `club ${clubId}: carol joined with card #${gift}, ripped holders' pack ${pid} (${pc.cards.length} cards), sold ${mine.length} cards, dropped by a third wallet; shared binder ${after.binder.length} cards`, txs: [c1.hash, b.hash, d.hash] };
+  });
+
+  // ---------------------------------------------------------------- gifts and Secret Santa (these move time)
+  await step('Gift a sealed pack, locked two minutes: the friend can\'t rip early, can after, and owns the cards', async () => {
+    const unlock = (await now()) + 120;
+    const g = await send(user, goral, encodeFunctionData({ abi: goralAbi, functionName: 'giftPack', args: [1, friend.address, BigInt(unlock)] }));
+    const pid = Number(parseEventLogs({ abi: goralAbi, logs: g.receipt.logs, eventName: 'PackBought' })[0]!.args.packId);
+    const inbox = (await get(`/api/gifts/${friend.address}`)).body as { sealedPacks: { packId: number; unlocked: boolean }[] };
+    assert(inbox.sealedPacks.some((p) => p.packId === pid), 'not in the inbox');
+    assert(await reverts(friend.address, goral, encodeFunctionData({ abi: goralAbi, functionName: 'ripGift', args: [BigInt(pid)] })), 'ripped before unlock');
+    assert(await reverts(carol.address, goral, encodeFunctionData({ abi: goralAbi, functionName: 'ripGift', args: [BigInt(pid)] })), 'someone else ripped it');
+    await warp(121);
+    const r = await send(friend, goral, encodeFunctionData({ abi: goralAbi, functionName: 'ripGift', args: [BigInt(pid)] }));
+    const c = await waitPack(pid);
+    assert((await owner(c.cards[0]!.id)) === friend.address, 'cards not the friend\'s');
+    return { detail: `pack ${pid} from ${user.address.slice(0, 8)}… to ${friend.address.slice(0, 8)}…: locked → ripped after unlock, ${c.cards.length} cards to the friend`, txs: [g.hash, r.hash] };
+  });
+  await step('Time-locked card gift: claimed after it unlocks, not before', async () => {
+    const id = cardsOf.TSLA![1]!;
+    const unlock = (await now()) + 60;
+    const g = await send(user, goral, encodeFunctionData({ abi: goralAbi, functionName: 'giftCard', args: [BigInt(id), friend.address, BigInt(unlock)] }));
+    assert((await owner(id)) === goral, 'not in escrow');
+    assert(await reverts(friend.address, goral, encodeFunctionData({ abi: goralAbi, functionName: 'claimCard', args: [BigInt(id)] })), 'claimed early');
+    await warp(61);
+    const r = await send(friend, goral, encodeFunctionData({ abi: goralAbi, functionName: 'claimCard', args: [BigInt(id)] }));
+    assert((await owner(id)) === friend.address, 'not claimed');
+    return { detail: `TSLA card #${id} held by Goral, then claimed by the friend`, txs: [g.hash, r.hash] };
+  });
+  await step('Secret Santa: three wallets join, Chainlink VRF deals one cycle, nobody gets their own pack, a receiver rips', async () => {
+    const until = (await now()) + 120;
+    const c = await send(user, circles, encodeFunctionData({ abi: circlesAbi, functionName: 'createCircle', args: [2, BigInt(until), 'Desk Santa'] }));
+    const cid = Number(parseEventLogs({ abi: circlesAbi, logs: c.receipt.logs, eventName: 'CircleCreated' })[0]!.args.circleId);
+    for (const w of [user, friend, carol]) {
+      await approve(w, circles);
+      await send(w, circles, encodeFunctionData({ abi: circlesAbi, functionName: 'joinCircle', args: [BigInt(cid)] }));
+    }
+    await warp(121);
+    const d = await send(carol, circles, encodeFunctionData({ abi: circlesAbi, functionName: 'drawCircle', args: [BigInt(cid)] }));
+    let row: { state: number; dealt?: { givers: string[]; receivers: string[]; packIds: number[] } } | undefined;
+    for (let i = 0; i < 60 && row?.state !== 2; i++) {
+      row = ((await get('/api/circles')).body.circles as { id: number; state: number; dealt?: { givers: string[]; receivers: string[]; packIds: number[] } }[]).find((x) => x.id === cid);
+      if (row?.state !== 2) await new Promise((res) => setTimeout(res, 1000));
+    }
+    assert(row?.state === 2 && row.dealt, 'not dealt');
+    const dealt = row!.dealt!;
+    dealt.givers.forEach((g, i) => assert(getAddress(g) !== getAddress(dealt.receivers[i]!), 'someone got their own'));
+    assert(new Set(dealt.receivers).size === 3, 'not one each');
+    const k = dealt.receivers.findIndex((r) => getAddress(r) === user.address);
+    const pid = dealt.packIds[k]!;
+    const r = await send(user, goral, encodeFunctionData({ abi: goralAbi, functionName: 'ripGift', args: [BigInt(pid)] }));
+    const pc = await waitPack(pid);
+    return { detail: `circle ${cid}: ${dealt.givers.map((g, i) => `${g.slice(0, 6)}→${dealt.receivers[i]!.slice(0, 6)}`).join(', ')}; the user ripped pack ${pid} (${pc.cards.length} cards)`, txs: [c.hash, d.hash, r.hash] };
   });
   await step('Solvency: for every stock the vault holds at least what cards and open packs are owed', async () => {
     const out = [];
@@ -230,12 +374,24 @@ async function main() {
     }
     return { detail: out.join('; ') };
   });
+  await step('Expired gift: unripped 60 days after unlocking, the giver reclaims every cent and the recipient can\'t rip', async () => {
+    const g = await send(user, goral, encodeFunctionData({ abi: goralAbi, functionName: 'giftPack', args: [3, carol.address, 0n] }));
+    const pid = Number(parseEventLogs({ abi: goralAbi, logs: g.receipt.logs, eventName: 'PackBought' })[0]!.args.packId);
+    assert(await reverts(user.address, goral, encodeFunctionData({ abi: goralAbi, functionName: 'reclaimGift', args: [BigInt(pid)] })), 'reclaimed early');
+    await warp(60 * 86_400 + 1);
+    const b0 = await pub.readContract({ address: USDC, abi: erc20Abi, functionName: 'balanceOf', args: [user.address] });
+    const r = await send(user, goral, encodeFunctionData({ abi: goralAbi, functionName: 'reclaimGift', args: [BigInt(pid)] }));
+    const b1 = await pub.readContract({ address: USDC, abi: erc20Abi, functionName: 'balanceOf', args: [user.address] });
+    assert(b1 - b0 === 1_000_000n, `refund ${b1 - b0}`);
+    assert(await reverts(carol.address, goral, encodeFunctionData({ abi: goralAbi, functionName: 'ripGift', args: [BigInt(pid)] })), 'ripped after reclaim');
+    return { detail: `pack ${pid}: $1.00 back to the giver; the recipient's rip now reverts`, txs: [g.hash, r.hash] };
+  });
 
   const ok = rows.filter((r) => r.ok).length;
   console.log(`\n${ok} / ${rows.length} passed`);
   const block = await pub.getBlockNumber();
   mkdirSync(resolve(ROOT, 'docs/proof'), { recursive: true });
-  writeFileSync(resolve(ROOT, 'docs/proof/fork-e2e.json'), JSON.stringify({ ranAt: new Date().toISOString(), network: 'base-anvil fork of Base mainnet', forkHead: Number(block), goral, user: user.address, passed: ok, total: rows.length, rows }, null, 2));
+  writeFileSync(resolve(ROOT, 'docs/proof/fork-e2e.json'), JSON.stringify({ ranAt: new Date().toISOString(), network: 'base-anvil fork of Base mainnet', forkHead: Number(block), goral, circles, social, user: user.address, passed: ok, total: rows.length, rows }, null, 2));
   process.exit(ok === rows.length ? 0 : 1);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

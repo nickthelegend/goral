@@ -39,3 +39,17 @@ export async function basename(address: Address): Promise<Basename> {
   cache.set(a, { at: Date.now(), v });
   return v;
 }
+
+/** Forward resolution for gifting: "nick.base.eth" (or "nick", taken as nick.base.eth) to its address, via the Base
+ * registry's resolver. Returns null when the name has no address. */
+export async function resolveName(name: string): Promise<Address | null> {
+  const n = name.trim().toLowerCase();
+  const full = n.includes('.') ? n : `${n}.base.eth`;
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*\.eth$/.test(full)) return null;
+  const c = publicClient();
+  const node = namehash(full);
+  const resolver = await c.readContract({ address: BASE_REGISTRY, abi: registryAbi, functionName: 'resolver', args: [node] }).catch(() => zeroAddress);
+  if (!resolver || resolver === zeroAddress) return null;
+  const a = await c.readContract({ address: resolver, abi: resolverAbi, functionName: 'addr', args: [node] }).catch(() => zeroAddress);
+  return a && a !== zeroAddress ? getAddress(a) : null;
+}

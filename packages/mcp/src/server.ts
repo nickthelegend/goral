@@ -1,5 +1,5 @@
 /* Goral MCP server: any agent (Claude Desktop, Claude Code, Cursor…) can read Goral's packs, odds and binders, verify a
- * card from Pyth Entropy's events, and, with its own wallet and an explicit opt-in, rip a pack over x402.
+ * card from its Chainlink VRF proof, and, with its own wallet and an explicit opt-in, rip a pack over x402.
  *   GORAL_URL            the Goral server (default http://127.0.0.1:8780)
  *   GORAL_MCP_KEY_FILE   a file with the agent wallet's private key (0600); without it goral_rip says Setup required
  *   GORAL_MCP_ALLOW_RIP=1  the opt-in that lets this agent spend USDC on packs (default off)
@@ -53,7 +53,7 @@ export function createMcp(opts: { url?: string; fetchImpl?: typeof fetch } = {})
     } catch (e) { return fail(e); }
   });
 
-  mcp.registerTool('goral_verify_card', { description: "Flip any card: re-derive its rarity from Pyth Entropy's Requested/Revealed events and the frozen odds; returns match true/false with every input.", inputSchema: { card_id: z.number().int().positive() } }, async ({ card_id }) => {
+  mcp.registerTool('goral_verify_card', { description: "Flip any card: re-check its Chainlink VRF proof from the coordinator's request and the fulfillment, recompute the random word and the roll against the frozen odds; returns match true/false with every input.", inputSchema: { card_id: z.number().int().positive() } }, async ({ card_id }) => {
     try { return text(await get(`/api/card/${card_id}/verify`)); } catch (e) { return fail(e); }
   });
 

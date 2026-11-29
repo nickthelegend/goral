@@ -2,21 +2,23 @@
  *
  *   Fork (default):  GORAL_RPC=http://127.0.0.1:8783 npx tsx scripts/deploy.ts
  *     - refuses a non-local RPC;
- *     - registers our own Pyth Entropy provider on the real Entropy contract (Pyth's keeper doesn't watch a fork),
- *       with a 4096-long hash chain in data/provider-chain.json (fork only);
+ *     - Chainlink's VRF nodes don't watch a fork, so it registers its own proving key on Chainlink's real
+ *       VRFCoordinatorV2_5 (impersonating the coordinator's owner Safe, fork only; key in data/fork/vrf.key, 0600) and
+ *       the server's keeper fulfills with real proofs the coordinator verifies;
  *     - funds the deployer from a USDC holder (impersonated, fork only) and fills the vault by buying each stock on
  *       KyberSwap's real route, executed on the fork; then restocks.
  *
  *   Mainnet:  GORAL_NETWORK=mainnet npx tsx scripts/deploy.ts            (dry run: reads only, prints what to fund)
  *             GORAL_NETWORK=mainnet GORAL_MAINNET=I_UNDERSTAND_THIS_SPENDS_REAL_ETH npx tsx scripts/deploy.ts --yes
- *     - uses Pyth's default Entropy provider and the Starter series; buys GORAL_SEED_USD of each stock via KyberSwap;
+ *     - creates a Chainlink VRF v2.5 subscription funded with GORAL_VRF_FUND_ETH of native ETH on the 2 gwei lane, the
+ *       Starter series; buys GORAL_SEED_USD of each stock via KyberSwap;
  *     - writes deployments/mainnet.json and docs/proof/mainnet.json and fills the README table.
  *             ... --sweep-only --return <address>   sends revenue USDC, free stock and ETH back at the end.
  * Keys: data/deployer.key (0600, never printed). Copyright (c) 2026 Nivesh Gajengi. MIT License. */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { encodeFunctionData, erc20Abi, formatEther, formatUnits, getAddress, keccak256, parseAbi, parseEther, toHex, type Address, type Hex } from 'viem';
-import { ENTROPY, ENTROPY_DEFAULT_PROVIDER, SERIES, SETS, STOCKS, USDC, goralAbi, goralBytecode, stockByKey } from '@goral/core';
+import { encodeFunctionData, erc20Abi, formatEther, formatUnits, getAddress, parseEther, toHex, type Address, type Hex } from 'viem';
+import { KYBER_ROUTER, SERIES, SETS, STOCKS, USDC, VRF, circlesAbi, circlesBytecode, goralAbi, goralBytecode, keyHashOf, publicKeyOf, rendererAbi, rendererBytecode, socialAbi, socialBytecode, stockByKey, vrfCoordinatorAbi, HOLDER_SERIES } from '@goral/core';
 import { ROOT, dataDir, deploymentPath, isLocalRpc, network, publicClient, rpcUrl, walletClient, type Deployment } from '../src/chain.ts';
 import { agentKey, facilitatorKey, loadKey, relayKey } from '../src/keys.ts';
 import { kyberBuild, kyberRoute } from '../src/kyber.ts';
@@ -28,7 +30,6 @@ const deployer = loadKey('deployer', process.env.GORAL_DEPLOYER_KEY_FILE);
 const wallet = walletClient(deployer);
 const log = (...a: unknown[]) => console.log(...a);
 const USDC_HOLDER: Address = (process.env.GORAL_USDC_HOLDER as Address) || '0x4e65fE4DbA92790696d040ac24Aa414708F5c0AB';
-const entropyAbi = parseAbi(['function register(uint128 feeInWei, bytes32 commitment, bytes commitmentMetadata, uint64 chainLength, bytes uri)', 'function getProviderInfoV2(address) view returns ((uint128,uint128,bytes32,uint64,bytes,bytes,uint64,uint64,bytes32,uint64,uint64,address,uint32,uint8))']);
 
 async function send(label: string, to: Address, data: Hex, value = 0n, from = wallet, gas?: bigint) {
   const hash = await from.sendTransaction({ to, data, value, gas, chain: from.chain, account: from.account! });
@@ -60,28 +61,30 @@ async function fork() {
   const txs: Record<string, string> = {};
   await rpc('anvil_setBalance', [deployer.address, toHex(parseEther('5'))]);
 
-  // 1. our own Entropy provider with a hash chain
-  const provider = loadKey('provider');
-  await rpc('anvil_setBalance', [provider.address, toHex(parseEther('1'))]);
-  const N = 4096;
-  const chain: Hex[] = [keccak256(toHex(`goral fork provider ${Date.now()}`))];
-  for (let i = 1; i < N; i++) chain.push(keccak256(chain[i - 1]!));
-  const pw = walletClient(provider);
-  const reg = await send('Entropy register (own provider)', ENTROPY, encodeFunctionData({ abi: entropyAbi, functionName: 'register', args: [0n, chain[N - 1]!, '0x', BigInt(N), '0x'] }), 0n, pw);
-  txs.entropyRegister = reg.hash;
-  const info = await pub.readContract({ address: ENTROPY, abi: entropyAbi, functionName: 'getProviderInfoV2', args: [provider.address] });
-  const providerBase = Number(info[7]) - 1;
-  mkdirSync(dataDir(), { recursive: true });
-  const chainFile = resolve(dataDir(), 'provider-chain.json');
-  writeFileSync(chainFile, JSON.stringify({ provider: provider.address, base: providerBase, chain }), { mode: 0o600 });
+  // 1. our own proving key on Chainlink's real coordinator (fork only) and a native-funded subscription
+  loadKey('vrf'); // creates data/fork/vrf.key (0600) once; never printed
+  const pk = publicKeyOf(BigInt(readFileSync(resolve(dataDir(), 'fork', 'vrf.key'), 'utf8').trim()));
+  const keyHash = keyHashOf(pk);
+  const safe = await pub.readContract({ address: VRF.coordinator, abi: vrfCoordinatorAbi, functionName: 'owner' });
+  const [exists] = await pub.readContract({ address: VRF.coordinator, abi: vrfCoordinatorAbi, functionName: 's_provingKeys', args: [keyHash] });
+  if (!exists) {
+    await rpc('anvil_impersonateAccount', [safe]);
+    await rpc('anvil_setBalance', [safe, toHex(parseEther('1'))]);
+    const h = (await rpc('eth_sendTransaction', [{ from: safe, to: VRF.coordinator, data: encodeFunctionData({ abi: vrfCoordinatorAbi, functionName: 'registerProvingKey', args: [pk, 1_000_000_000_000n] }) }])) as Hex;
+    await pub.waitForTransactionReceipt({ hash: h });
+    await rpc('anvil_stopImpersonatingAccount', [safe]);
+    txs.vrfRegisterKey = h;
+    log(`  registered a fork-only VRF proving key ${keyHash} on ${VRF.coordinator} (as its owner ${safe}, fork only)`);
+  }
+  const { subId, txs: subTxs } = await createSubscription(parseEther('2'));
+  Object.assign(txs, subTxs);
 
-  // 2. the contract
-  const deployHash = await wallet.deployContract({ abi: goralAbi, bytecode: goralBytecode, args: [deployer.address, USDC, ENTROPY, provider.address, process.env.GORAL_IMAGE_BASE || 'http://127.0.0.1:8780/art'], chain: wallet.chain, account: deployer });
-  const dr = await pub.waitForTransactionReceipt({ hash: deployHash });
-  const goral = getAddress(dr.contractAddress!);
-  txs.deploy = deployHash;
-  log(`  Goral deployed at ${goral} (gas ${dr.gasUsed})`);
+  // 2. the contracts
+  const c = await deployAll(keyHash, subId, process.env.GORAL_IMAGE_BASE || 'http://127.0.0.1:8780/art', txs);
+  const goral = c.goral;
+  const dr = c.receipt;
   const d = await seed(goral, SERIES.fork, txs);
+  await holderSeries(goral, txs);
 
   // 3. USDC for the vault buys, from a holder (fork only)
   const perStock = BigInt(Math.round(Number(process.env.GORAL_FORK_SEED_USD || '3500') * 1e6));
@@ -94,15 +97,14 @@ async function fork() {
   log(`  funded deployer with ${formatUnits(need, 6)} USDC from ${USDC_HOLDER} (fork only)`);
   await fillVault(goral, SERIES.fork.map((s) => s.stock), perStock, txs);
 
-  // 4. sponsor fund for Entropy fees (x402 and sponsored rips) and the relay's float
-  await send('sponsor fund 0.05 ETH', goral, '0x', parseEther('0.05'));
+  // 4. the relay's float and the x402 settlement accounts (VRF fees come from the subscription)
   const relay = relayKey();
   await rpc('anvil_setBalance', [relay.address, toHex(parseEther('0.1'))]);
   await rpc('anvil_setBalance', [facilitatorKey().address, toHex(parseEther('0.1'))]); // settles x402 payments
   await send('agent wallet 10 USDC (x402 gifts)', USDC, encodeFunctionData({ abi: erc20Abi, functionName: 'transfer', args: [agentKey().address, 10_000_000n] }));
   await send('relay float 50 USDC', USDC, encodeFunctionData({ abi: erc20Abi, functionName: 'transfer', args: [relay.address, 50_000_000n] }));
 
-  const out: Deployment = { network: 'fork', chainId: 8453, goral, deployBlock: Number(dr.blockNumber), owner: deployer.address, entropyProvider: provider.address, providerBase, providerChainFile: chainFile, series: d.series, sets: d.sets, deployedAt: new Date().toISOString(), txs };
+  const out: Deployment = { network: 'fork', chainId: 8453, goral, circles: c.circles, social: c.social, renderer: c.renderer, deployBlock: Number(dr.blockNumber), owner: deployer.address, vrf: { coordinator: VRF.coordinator, keyHash, subId: subId.toString(), forkKey: true }, series: d.series, sets: d.sets, deployedAt: new Date().toISOString(), txs };
   mkdirSync(dirname(deploymentPath('fork')), { recursive: true });
   writeFileSync(deploymentPath('fork'), JSON.stringify(out, null, 2));
   log(`wrote ${deploymentPath('fork')}`);
@@ -129,6 +131,56 @@ async function seed(goral: Address, series: typeof SERIES.fork, txs: Record<stri
     sets.push({ id: sets.length, name: st.name, stocks: st.stocks });
   }
   return { series: out, sets };
+}
+
+/** Creates a VRF v2.5 subscription owned by the deployer and funds it with native ETH. */
+async function createSubscription(fund: bigint) {
+  const txs: Record<string, string> = {};
+  const sim = await pub.simulateContract({ address: VRF.coordinator, abi: vrfCoordinatorAbi, functionName: 'createSubscription', account: deployer });
+  const r = await send('VRF createSubscription', VRF.coordinator, encodeFunctionData({ abi: vrfCoordinatorAbi, functionName: 'createSubscription' }));
+  // the id depends on the block; read it from the SubscriptionCreated event
+  const ev = r.receipt.logs.find((l) => l.address.toLowerCase() === VRF.coordinator.toLowerCase());
+  const subId = ev ? BigInt(ev.topics[1]!) : sim.result;
+  txs.vrfCreateSubscription = r.hash;
+  const f = await send(`VRF fund subscription ${formatEther(fund)} ETH`, VRF.coordinator, encodeFunctionData({ abi: vrfCoordinatorAbi, functionName: 'fundSubscriptionWithNative', args: [subId] }), fund);
+  txs.vrfFund = f.hash;
+  log(`  VRF subscription ${subId}`);
+  return { subId, txs };
+}
+
+/** Goral, its renderer, GoralCircles and GoralSocial; both VRF consumers added to the subscription; KyberSwap's router
+ * allowed for instant sells. */
+async function deployAll(keyHash: Hex, subId: bigint, imageBase: string, txs: Record<string, string>) {
+  const dep = async (label: string, abi: never, bytecode: Hex, args: unknown[]) => {
+    const hash = await wallet.deployContract({ abi, bytecode, args: args as never, chain: wallet.chain, account: deployer });
+    const r = await pub.waitForTransactionReceipt({ hash });
+    if (r.status !== 'success') throw new Error(`${label} deploy reverted`);
+    txs[`deploy_${label}`] = hash;
+    gasLog[`deploy_${label}`] = r.gasUsed.toString();
+    log(`  ${label} deployed at ${r.contractAddress} (gas ${r.gasUsed})`);
+    return { address: getAddress(r.contractAddress!), receipt: r };
+  };
+  const g = await dep('Goral', goralAbi as never, goralBytecode, [deployer.address, USDC, VRF.coordinator, keyHash, subId]);
+  txs.deploy = txs.deploy_Goral!;
+  const renderer = (await dep('GoralRenderer', rendererAbi as never, rendererBytecode, [g.address, imageBase])).address;
+  const circles = (await dep('GoralCircles', circlesAbi as never, circlesBytecode, [g.address, VRF.coordinator, keyHash, subId, true])).address;
+  const social = (await dep('GoralSocial', socialAbi as never, socialBytecode, [g.address])).address;
+  await send('setRenderer', g.address, encodeFunctionData({ abi: goralAbi, functionName: 'setRenderer', args: [renderer] }));
+  txs.addConsumerGoral = (await send('VRF addConsumer Goral', VRF.coordinator, encodeFunctionData({ abi: vrfCoordinatorAbi, functionName: 'addConsumer', args: [subId, g.address] }))).hash;
+  txs.addConsumerCircles = (await send('VRF addConsumer GoralCircles', VRF.coordinator, encodeFunctionData({ abi: vrfCoordinatorAbi, functionName: 'addConsumer', args: [subId, circles] }))).hash;
+  txs.sellRouter = (await send('setSellRouter KyberSwap', g.address, encodeFunctionData({ abi: goralAbi, functionName: 'setSellRouter', args: [KYBER_ROUTER, true] }))).hash;
+  return { goral: g.address, receipt: g.receipt, renderer, circles, social };
+}
+
+/** The holder perk: holders-only series with better published odds (Goral.setSeriesGate). */
+async function holderSeries(goral: Address, txs: Record<string, string>) {
+  const n = Number(await pub.readContract({ address: goral, abi: goralAbi, functionName: 'seriesCount' }));
+  for (const [i, h] of HOLDER_SERIES.entries()) {
+    const stockId = STOCKS.findIndex((x) => x.key === h.stock);
+    const r = await send(`createSeries ${h.name} (holders only)`, goral, encodeFunctionData({ abi: goralAbi, functionName: 'createSeries', args: [stockId, h.cards, BigInt(Math.round(h.priceUsd * 1e6)), h.odds.weights as never, h.odds.multBps as never, h.name] }));
+    txs[`holderSeries_${i}`] = r.hash;
+    txs[`holderGate_${i}`] = (await send(`setSeriesGate ${h.name}`, goral, encodeFunctionData({ abi: goralAbi, functionName: 'setSeriesGate', args: [n + i, stockId + 1] }))).hash;
+  }
 }
 
 /** Buys each stock with USDC on KyberSwap's best route and restocks the vault with what arrived. */
@@ -163,34 +215,32 @@ async function fillVault(goral: Address, keys: string[], perStock: bigint, txs: 
 
 async function mainnet() {
   const seedUsd = Number(process.env.GORAL_SEED_USD || '30');
+  const vrfFund = parseEther(process.env.GORAL_VRF_FUND_ETH || '0.002');
   const series = SERIES.mainnet;
   const stocks = [...new Set(series.map((s) => s.stock))];
-  const fee = await pub.readContract({ address: ENTROPY, abi: parseAbi(['function getFeeV2(address,uint32) view returns (uint128)']), functionName: 'getFeeV2', args: [ENTROPY_DEFAULT_PROVIDER, 1_000_000] });
   const eth = await pub.getBalance({ address: deployer.address });
   const usdc = await pub.readContract({ address: USDC, abi: erc20Abi, functionName: 'balanceOf', args: [deployer.address] });
   const gasPrice = await pub.getGasPrice();
-  const needEth = gasPrice * 9_000_000n + 200n * fee; // deploy + seed + restock, plus 200 sponsored rips
+  const needEth = gasPrice * 16_000_000n + vrfFund; // four deploys + seed + restock, plus the VRF subscription
   const needUsdc = BigInt(Math.round(seedUsd * stocks.length * 1e6));
   log(`Goral mainnet ${args.includes('--yes') ? 'DEPLOY' : 'dry run'} (reads only until --yes)`);
   log(`  deployer: ${deployer.address}`);
   log(`  has ${formatEther(eth)} ETH, ${formatUnits(usdc, 6)} USDC`);
-  log(`  needs ≈ ${formatEther(needEth)} ETH (gas at ${formatUnits(gasPrice, 9)} gwei + 200 Entropy fees of ${formatEther(fee)} ETH) and ${formatUnits(needUsdc, 6)} USDC (vault seed: $${seedUsd} of ${stocks.join(', ')})`);
-  log(`  Entropy: ${ENTROPY}, Pyth default provider ${ENTROPY_DEFAULT_PROVIDER}`);
+  log(`  needs ≈ ${formatEther(needEth)} ETH (gas at ${formatUnits(gasPrice, 9)} gwei + ${formatEther(vrfFund)} ETH for the VRF subscription) and ${formatUnits(needUsdc, 6)} USDC (vault seed: $${seedUsd} of ${stocks.join(', ')})`);
+  log(`  Chainlink VRF v2.5: coordinator ${VRF.coordinator}, 2 gwei lane ${VRF.keyHash2gwei} (${VRF.docs})`);
   if (args.includes('--sweep-only')) return sweep();
   if (!args.includes('--yes')) return log('Dry run only. Fund the deployer, then rerun with GORAL_MAINNET=I_UNDERSTAND_THIS_SPENDS_REAL_ETH and --yes.');
   if (process.env.GORAL_MAINNET !== 'I_UNDERSTAND_THIS_SPENDS_REAL_ETH') throw new Error('Refusing: set GORAL_MAINNET=I_UNDERSTAND_THIS_SPENDS_REAL_ETH');
   if (eth < needEth || usdc < needUsdc) throw new Error('Refusing: the deployer is short of ETH or USDC (see above)');
   const txs: Record<string, string> = {};
-  const deployHash = await wallet.deployContract({ abi: goralAbi, bytecode: goralBytecode, args: [deployer.address, USDC, ENTROPY, ENTROPY_DEFAULT_PROVIDER, process.env.GORAL_IMAGE_BASE || ''], chain: wallet.chain, account: deployer });
-  const dr = await pub.waitForTransactionReceipt({ hash: deployHash });
-  const goral = getAddress(dr.contractAddress!);
-  txs.deploy = deployHash;
-  gasLog.deploy = dr.gasUsed.toString();
-  log(`  Goral deployed at ${goral} (gas ${dr.gasUsed})`);
+  const { subId, txs: subTxs } = await createSubscription(vrfFund);
+  Object.assign(txs, subTxs);
+  const c = await deployAll(VRF.keyHash2gwei, subId, process.env.GORAL_IMAGE_BASE || '', txs);
+  const goral = c.goral;
+  const dr = c.receipt;
   const d = await seed(goral, series, txs);
   await fillVault(goral, stocks, BigInt(Math.round(seedUsd * 1e6)), txs);
-  await send('sponsor fund', goral, '0x', 100n * fee);
-  const out: Deployment = { network: 'mainnet', chainId: 8453, goral, deployBlock: Number(dr.blockNumber), owner: deployer.address, entropyProvider: ENTROPY_DEFAULT_PROVIDER, series: d.series, sets: d.sets, deployedAt: new Date().toISOString(), txs };
+  const out: Deployment = { network: 'mainnet', chainId: 8453, goral, circles: c.circles, social: c.social, renderer: c.renderer, deployBlock: Number(dr.blockNumber), owner: deployer.address, vrf: { coordinator: VRF.coordinator, keyHash: VRF.keyHash2gwei, subId: subId.toString(), forkKey: false }, series: d.series, sets: d.sets, deployedAt: new Date().toISOString(), txs };
   mkdirSync(dirname(deploymentPath('mainnet')), { recursive: true });
   writeFileSync(deploymentPath('mainnet'), JSON.stringify(out, null, 2));
   mkdirSync(resolve(ROOT, 'docs/proof'), { recursive: true });
@@ -202,7 +252,7 @@ async function mainnet() {
   writeFileSync(resolve(ROOT, 'docs/proof/mainnet.json'), JSON.stringify({ ...out, basescan: Object.fromEntries(Object.entries(txs).map(([k, h]) => [k, `https://basescan.org/tx/${h}`])), contract: `https://basescan.org/address/${goral}` }, null, 2));
   fillReadme(goral, txs);
   log(`Goral is live on Base mainnet: https://basescan.org/address/${goral}`);
-  log(`Verify: cd packages/contracts && forge verify-contract ${goral} src/Goral.sol:Goral --chain base --constructor-args $(cast abi-encode "constructor(address,address,address,address,string)" ${deployer.address} ${USDC} ${ENTROPY} ${ENTROPY_DEFAULT_PROVIDER} "${process.env.GORAL_IMAGE_BASE || ''}")`);
+  log(`Verify: cd packages/contracts && forge verify-contract ${goral} src/Goral.sol:Goral --chain base --constructor-args $(cast abi-encode "constructor(address,address,address,bytes32,uint256)" ${deployer.address} ${USDC} ${VRF.coordinator} ${VRF.keyHash2gwei} ${subId})`);
 }
 
 function fillReadme(goral: Address, txs: Record<string, string>) {

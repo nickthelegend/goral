@@ -518,8 +518,9 @@ contract Goral is ERC721, Ownable2Step, ReentrancyGuard {
         p.seriesId = seriesId;
         p.state = SEALED;
         p.boughtAt = uint64(block.timestamp);
-        p.unlockAt = unlockAt;
-        emit PackBought(packId, seriesId, to, msg.sender, p.stockPrice, p.shareMult, p.unitsPerX, p.locked, unlockAt);
+        // "unlock now" (0 or a past time) is stored as now, so a gift's 60-day expiry starts when it was given
+        p.unlockAt = unlockAt > block.timestamp ? unlockAt : uint64(block.timestamp);
+        emit PackBought(packId, seriesId, to, msg.sender, p.stockPrice, p.shareMult, p.unitsPerX, p.locked, p.unlockAt);
     }
 
     /// Prices the pack from Chainlink, locks the five-Grail worst case out of the free reserve and takes the USDC.

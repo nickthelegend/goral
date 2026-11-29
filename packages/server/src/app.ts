@@ -8,16 +8,18 @@ import { streamSSE } from 'hono/streaming';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { encodeFunctionData, erc20Abi, getAddress, parseEther, toHex, type Address } from 'viem';
 import type Anthropic from '@anthropic-ai/sdk';
-import { ENTROPY, USDC, evBps, goralAbi } from '@goral/core';
+import { USDC, VRF, goralAbi } from '@goral/core';
 import { ROOT, deployment, isLocalRpc, network, publicClient, rpcUrl } from './chain.ts';
-import { SetupRequired, binder, card, dep, feed, packCards, packs, priceHistory, verifyCard } from './reads.ts';
+import { EMOJI, SetupRequired, binder, card, circles, club, clubs, dep, equityFeeds, feed, gifts, leaderboards, packCards, packs, priceHistory, sellQuote, verifyCard } from './reads.ts';
+import { communityCoins, partnerStatus, stockRegistry } from './partners.ts';
+import { mountShare } from './share.ts';
 import { geoGate, ATTEST, blocked } from './geo.ts';
 import { mountPaymaster, paymasterReady } from './paymaster.ts';
 import { mountX402 } from './x402.ts';
 import { agentKey, facilitatorKey, relayKey } from './keys.ts';
 import { anthropicKey, runAgent, MODEL } from './agent.ts';
 import { builderCode } from './rip.ts';
-import { basename } from './names.ts';
+import { basename, resolveName } from './names.ts';
 
 export function createApp(opts: { selfUrl: () => string; keeper?: { address: string } | null }) {
   const app = new Hono();
@@ -36,7 +38,8 @@ export function createApp(opts: { selfUrl: () => string; keeper?: { address: str
     const block = await publicClient().getBlockNumber().catch(() => null);
     return c.json({
       ok: block != null, network: network(), chainId: 8453, rpc: isLocalRpc() ? `local fork (${rpcUrl()})` : rpcUrl().includes('mainnet.base.org') ? 'Base public RPC' : 'custom RPC', block: block?.toString() ?? null,
-      goral: d?.goral ?? null, deployBlock: d?.deployBlock ?? null, entropy: { contract: ENTROPY, provider: d?.entropyProvider ?? null, revealer: network() === 'fork' ? 'our own provider (fork)' : 'Pyth Fortuna' },
+      goral: d?.goral ?? null, circles: d?.circles ?? null, social: d?.social ?? null, renderer: d?.renderer ?? null, deployBlock: d?.deployBlock ?? null,
+      vrf: { coordinator: VRF.coordinator, keyHash: d?.vrf.keyHash ?? null, subId: d?.vrf.subId ?? null, fulfiller: d?.vrf.forkKey ? 'our own proving key on the real coordinator (fork only)' : 'Chainlink VRF nodes', docs: VRF.docs },
       builderCode: builderCode() ?? 'Setup required: BASE_BUILDER_CODE', builderCodeValue: builderCode(), paymaster: paymasterReady() ? 'CDP' : 'Setup required: CDP_API_KEY',
       agent: anthropicKey() ? { model: MODEL, wallet: agent.address } : 'Setup required: ANTHROPIC_API_KEY', x402: { relay: relay.address, facilitator: process.env.X402_FACILITATOR_URL ? 'hosted' : fac.address },
       keeper: opts.keeper?.address ?? null, attestHeader: ATTEST, blockedCountries: [...blocked()],
@@ -54,7 +57,25 @@ export function createApp(opts: { selfUrl: () => string; keeper?: { address: str
     const h = await priceHistory(c.req.param('stock').toUpperCase());
     return h ? c.json(h) : c.json({ error: `Unknown stock ${c.req.param('stock')}` }, 404);
   });
-  app.get('/api/feed', async (c) => c.json({ pulls: await feed(16) }));
+  const viewer = (v?: string) => (v && /^0x[0-9a-fA-F]{40}$/.test(v) ? getAddress(v) : undefined);
+  app.get('/api/feed', async (c) => c.json({ pulls: await feed(Number(c.req.query('limit') || 24), viewer(c.req.query('viewer'))), emoji: EMOJI }));
+  app.get('/api/leaderboards', async (c) => c.json(await leaderboards()));
+  app.get('/api/feeds', async (c) => c.json({ feeds: await equityFeeds(), docs: 'https://docs.chain.link/data-feeds/price-feeds/addresses?network=base' }));
+  app.get('/api/gifts/:address', async (c) => c.json(await gifts(getAddress(c.req.param('address')))));
+  app.get('/api/clubs', async (c) => c.json({ clubs: await clubs() }));
+  app.get('/api/club/:id', async (c) => {
+    const r = await club(Number(c.req.param('id')));
+    return r ? c.json(r) : c.json({ error: 'No such club' }, 404);
+  });
+  app.get('/api/circles', async (c) => c.json({ circles: await circles() }));
+  app.get('/api/sell/:id/quote', geoGate(), async (c) => c.json(await sellQuote(Number(c.req.param('id')), c.req.query('slippageBps') ? Number(c.req.query('slippageBps')) : undefined)));
+  app.get('/api/resolve/:name', async (c) => {
+    const a = await resolveName(c.req.param('name'));
+    return a ? c.json({ name: c.req.param('name'), address: a }) : c.json({ error: `${c.req.param('name')} has no address on Base` }, 404);
+  });
+  app.get('/api/partners', (c) => c.json({ partners: partnerStatus() }));
+  app.get('/api/partners/basestonk/:stock', async (c) => c.json(await communityCoins(c.req.param('stock'))));
+  app.get('/api/registry', async (c) => c.json(await stockRegistry()));
   app.get('/api/sets', async (c) => {
     const d = dep();
     const n = Number(await publicClient().readContract({ address: d.goral, abi: goralAbi, functionName: 'setCount' }));
@@ -73,6 +94,7 @@ export function createApp(opts: { selfUrl: () => string; keeper?: { address: str
   // Builder Code so the wallet's transaction carries it.
   app.post('/api/rip/check', geoGate(), async (c) => c.json({ ok: true, builderCode: builderCode(), goral: dep().goral, usdc: USDC }));
 
+  mountShare(app, opts.selfUrl);
   mountPaymaster(app);
   app.use('/x402/rip/*', geoGate()); // the gate runs before the 402 terms, so a blocked visitor is never asked to pay
   const x = mountX402(app, { relay, facilitatorKey: fac, agent, payTo: relay.address, priceUsd: Number(process.env.GORAL_PACK_USD || '1'), selfUrl: opts.selfUrl });
@@ -137,4 +159,3 @@ function geoGateReadsOk() {
   return async (_c: unknown, next: () => Promise<void>) => next();
 }
 
-export { evBps };

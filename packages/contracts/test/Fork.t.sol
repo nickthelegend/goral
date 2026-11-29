@@ -329,6 +329,15 @@ contract GoralForkTest is Test {
         goral.buyPack(nvdaSeries, alice.addr);
     }
 
+    function test_giftPack_unlockNow_expiresSixtyDaysAfterGiving() public {
+        vm.prank(alice.addr);
+        uint256 packId = goral.giftPack(nvdaSeries, bob.addr, 0);
+        assertEq(goral.pack(packId).unlockAt, block.timestamp, "0 means now");
+        vm.prank(alice.addr);
+        vm.expectRevert(abi.encodeWithSelector(Goral.Locked.selector, uint64(block.timestamp + 60 days)));
+        goral.reclaimGift(packId);
+    }
+
     function test_refundStuckGift_paysTheRecipient() public {
         vm.prank(alice.addr);
         uint256 packId = goral.giftPack(nvdaSeries, bob.addr, 0);
