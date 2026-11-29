@@ -1,30 +1,26 @@
-# Goral film: judgment of v2 (Nov 29 2026)
+# Goral film: judgment of v3 (Nov 29 2026)
 
-**File:** `film/renders/goral-film-v2.mp4`, 1:42, 1920×1080, H.264 + AAC, −14.2 LUFS. It is local, not in git; upload it
-to Loom or YouTube for the X post. The source is the HyperFrames project in [film/](../film), with
-[film/REVIEW.md](../film/REVIEW.md).
+**File:** `film/renders/goral-film-v3.mp4`: 2:01, 1920×1080, H.264 + AAC, −14.9 LUFS, 21 MB. It is local, not in git;
+upload it for the X post. Source: the HyperFrames project in [film/](../film), with [film/REVIEW.md](../film/REVIEW.md).
 
-## Score: 7.5 / 10
-I score against Nick's film rules and the review checklist, without rounding up.
+## Score: 8.5 / 10 (v2 was 7.5)
+Scored against Nick's film rules, without rounding up.
 
-| What Nick asks for | v2 | Score |
-|---|---|---|
-| The story first, in plain language | 0:00–0:14: a foil pack, "the prize is usually cardboard", the card flips to "real stock inside every card" | 9 |
-| The real product, live, showing the whole app | 0:14–1:35: the real app on a Base mainnet fork, recorded by a script (`scripts/film-capture.mjs`). There is a full-width desktop shot, then the phone shown whole, with no zoom past 1.0 | 8 |
-| Proof beats | The fork tag with its block; the published EV; the vault amounts (real fork deploy numbers); Flip re-deriving a card; the x402 e2e result | 8 |
-| Honesty | The NVIDIA pull was five Commons, and the film says so on screen ("$0.50 of NVDAc from $1. Those are the odds, on camera"). Nothing is staged. A real Tesla Epic 10× appears in the binder and is burned for its stock | 10 |
-| Voice | Local Chatterbox (bf_isabella), every line checked with whisper; two lines regenerated with phonetic spellings ("Pith") | 8 |
-| Music | A MusicGen bed made for this film (shared with no other entry), about 12 dB under the voice. **Measured, not heard** | 6 (unknown quality) |
-| Look | The app's own deep-space violet, Tilt Warp titles, generated pack and card art | 8.5 |
-| The WOW moment | The tear-to-buy and the Flip proof are strong; a rare pull lands only in the binder or burn beat, not in the reveal | 6.5 |
-| Sharpness | The phone footage is Playwright's 375-px screencast upscaled 2× (lanczos), so it is readable but soft next to the vector titles | 6.5 |
+| What Nick asks for | v3 | Score | v2 |
+|---|---|---|---|
+| Open on the live product | Frame one is the real landing. Its live card already shows the latest pull, a Legendary 25×, which works as a hook | 9 | 9 (story first) |
+| The real product, the whole app | Packs, odds, rip, Flip, sell, gift, Secret Santa, reactions, share card, leaderboards, agent: all real footage on a Base mainnet fork | 9 | 8 |
+| A rare pull in the reveal, honestly | Six NVIDIA packs ripped on camera, a counter on screen. Packs 2–5 at a labelled 4×; the sixth reveals a **Legendary 25×** at 1×. Pack 1's $0.70 is shown and said ("the honest part") | 10 | 6.5 |
+| Sharp phone footage | Chrome screencast at device pixels (750×1624), no upscale | 9 | 6.5 |
+| Proof beats | Flip re-checks card #29's VRF proof on screen (proof ✓, output = the coordinator's event, roll in range); the fork tag throughout; the share card drawn from the pull's on-chain record | 9 | 8 |
+| Gifting and meme-share beats | Gift to jesse.base.eth locked 3 days; Secret Santa join; a reaction; the Legendary's share card | 9 | absent |
+| Voice | Chatterbox (bf_isabella). Every line checked alone with whisper, then the whole mix: all lines understood over the music, except "The tear" heard as "Betair" | 8.5 | 8 |
+| Music | The MusicGen bed, high-passed at 45 Hz, sub shelved −7 dB, ducked under the voice: about 11.5 dB below the voice with no speech, more under it. **Measured, not listened to by a person.** | 7 | 6 |
+| Look | The app's stage black and cobalt, Gantari, ChatGPT stage and OG art, the new mark | 9 | 8.5 |
 
-## What gets it to 9
-1. **Mainnet footage.** Re-run `scripts/film-capture.mjs` against the hosted mainnet app, and cut in one Basescan view of
-   a real rip (the pack tx and Entropy's reveal). Needs Nick's deploy.
-2. **Sharper phone footage.** Record a 750 px CSS viewport with the page zoomed 2×, or Chrome's device-pixel
-   screencast, instead of upscaling 375 px.
-3. **A rare pull in the reveal,** without staging it: record several real rips and say on screen which pack it was and
-   how many were ripped. Never pass a rare pull off as typical.
-4. **Listen to the mix once** (a human ear); swap the MusicGen bed if it sounds thin.
-5. **Tap indicators** on the phone footage so viewers see where the finger goes.
+## What gets it to 9+
+1. **Mainnet footage:** re-run `scripts/film-capture.mjs` against the hosted mainnet app and cut in a Basescan view of a
+   real rip and its VRF fulfillment. Needs Nick's deploy.
+2. **A person listens to the mix once,** and swaps the MusicGen bed for a licensed or commissioned track if it sounds
+   thin.
+3. **One more voice take** of "The tear is the buy" so whisper hears "The tear".

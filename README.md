@@ -12,7 +12,7 @@ burn it and the stock is yours.
 |---|---|
 | ![Landing](docs/shots/14-landing-1440.jpg) | ![Packs](docs/shots/02-packs-375.jpg) ![Reveal](docs/shots/06-reveal-375.jpg) ![Gifts](docs/shots/11-santa-375.jpg) |
 
-**Video:** _the v3 film link goes here once it is posted on X tagging @buildonbase_ ([film/](film)).
+**Video:** the 2:01 v3 film is built ([film/](film), judged 8.5/10 in [docs/FILM-JUDGE.md](docs/FILM-JUDGE.md)): the live app on a Base mainnet fork, six real packs, the sixth a Legendary 25×. _Link goes here once it is posted on X tagging @buildonbase._
 
 ## Why it's different
 - **The prize is real stock.** A card holds B20 stock units sized from the Chainlink price and the token's on-chain share

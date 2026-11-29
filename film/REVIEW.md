@@ -1,33 +1,32 @@
-# REVIEW: Goral film v2
+# REVIEW: Goral film v3
 
 ## Creative calls
-- **Storyline:** a hook made of the generated NVIDIA foil pack, then the problem ("the prize is usually cardboard"),
-  the turn (the card flips to an Epic holding NVDA), then the real app on a fork beat by beat, then an end card. I did
-  not build the "ripStokx comparison" storyline or a "Grail chase" one: the first is a competitor read-out, and the
-  second would need a staged pull.
-- **The footage is all real:**
-  - the phone and desktop app recorded by `scripts/film-capture.mjs` on a base-anvil fork of Base mainnet (block
-    63,760,249);
-  - each beat's offset comes from `test-results/film/marks.json`.
-- **No staging:** the NVIDIA pack drew five Commons, and the copy says so. A real Tesla Epic 10× (card #9) appears in
-  the binder and is burned for its TSLAc.
+- **Product first:** the film opens on the live landing (Nick's film rules), not a story card. The landing's live card
+  already shows the latest pull, a Legendary 25×, and the film then earns it.
+- **The rare pull, unstaged:** `scripts/film-capture.mjs` kept ripping NVIDIA packs until one held a Super Rare or
+  better. Pack 6 drew a Legendary 25×. Packs 2–5 play at a labelled 4× with a pack counter, so the viewer sees every
+  pack.
+- **Proof on screen:** Flip on desktop for card #29 (the Legendary): the VRF proof verified, the output equal to the
+  coordinator's event, the roll in the Legendary range.
+- **The share beat** shows the share card for the same pull, drawn by the server's renderer (`renderShareCard`) from
+  pack 6's on-chain record (`marks-v3.json`, `ripLog`).
 
 ## Measured vs looked at
 - **Measured:**
-  - `hyperframes check`: ok, 0 errors;
-  - loudness −14.2 LUFS integrated;
-  - music-only stretch −29.5 dB, voice stretch −17.5 dB mean;
-  - every voice line transcribed with whisper (base.en) and matched to the script. Note that whisper hears "Goral" as
-    "Gural" in some lines.
-- **Looked at:** contact sheets of the render, the seam strips and the 360-px phone sheet.
-- **Not checked by ear:** the music and the mix.
+  - `hyperframes lint`: 0 errors.
+  - Loudness −14.9 LUFS integrated.
+  - Voice stretches about −18 dB RMS; music-only stretches −29.5 dB.
+  - Bed bands before and after EQ (`scripts/mix-bed.py`).
+  - Each voice line through whisper, then the whole mix through whisper.
+- **Looked at:** 19 snapshot frames across the film (contact sheets) and stills of the capture.
+- **Not checked by ear:** the music.
 
-## Weakest shot
-The NVIDIA reveal (0:44–0:56): the footage is soft (375 px upscaled), and five Commons is an honest but quiet payoff.
-With more time, record at 2× device pixels and rip several packs, saying on screen how many.
+## Fixed during review
+- **The bed stopped at 77 s.** Running the mixer as one ffmpeg graph truncated the ducked bed; it is now three steps.
+- **The phone showed the agent behind the share card:** the clip is shortened and the phone steps aside.
+- **The fork tag overlapped the full-frame desktop beats:** it now hides during them.
+- **The share card's headline ran under the card art:** it now wraps into two lines.
 
 ## Warnings kept on purpose
-- `timeline_track_too_dense` / `nested_media_start_basis_ambiguous`: one product scene holds 8 clips of the same
-  recording, cut at the beat marks; the media starts are local on purpose.
-- `container_overflow` / `panel_out_of_canvas` (info): the phone's glow and the space background bleed past their
-  boxes by design.
+- `nested_media_start_basis_ambiguous`: clip starts are local to the product composition by design.
+- `timeline_track_too_dense`: one composition holds the cut list.

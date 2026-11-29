@@ -20,22 +20,21 @@ dur = float(re.search(r'id="root"[^>]*data-duration="([\d.]+)"', html).group(1))
 voices = [(float(m.group(2)), m.group(1)) for m in re.finditer(r'<audio id="vo\d+"[^>]*?src="([^"]+)"[^>]*?data-start="([\d.]+)"', html)]
 assert voices, "no voice clips found in index.html"
 
-inputs = ["-i", str(FILM / "assets/music/bed-long.wav")]
+import tempfile
+tmp = Path(tempfile.mkdtemp(prefix="goral-mix-"))
+run = lambda *a: subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *a], check=True)
+# 1. the voice track at its film positions, on a full-length silent base
+inputs = ["-f", "lavfi", "-i", f"aevalsrc=0|0:d={dur}:s=48000"]
 for _, src in voices:
     inputs += ["-i", str(FILM / src)]
-parts = []
-for i, (start, _) in enumerate(voices, start=1):
-    ms = int(start * 1000)
-    parts.append(f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,adelay={ms}|{ms}[v{i}]")
-mix = "".join(f"[v{i}]" for i in range(1, len(voices) + 1))
-parts.append(f"{mix}amix=inputs={len(voices)}:normalize=0,apad,atrim=0:{dur}[vox]")
-parts.append("[0:a]aformat=sample_rates=48000:channel_layouts=stereo,highpass=f=45:poles=2,lowshelf=f=140:g=-7,equalizer=f=3000:t=q:w=1:g=2,atrim=0:" + str(dur) + "[eq]")
-parts.append("[vox]asplit=2[sc][vo]")
-parts.append("[eq][sc]sidechaincompress=threshold=0.02:ratio=6:attack=25:release=450:makeup=1[duck]")
-parts.append("[vo]anullsink")
+parts = [f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,adelay={int(start * 1000)}|{int(start * 1000)}[v{i}]" for i, (start, _) in enumerate(voices, start=1)]
+parts.append("[0:a]" + "".join(f"[v{i}]" for i in range(1, len(voices) + 1)) + f"amix=inputs={len(voices) + 1}:duration=first:normalize=0[vox]")
+run(*inputs, "-filter_complex", ";".join(parts), "-map", "[vox]", str(tmp / "vox.wav"))
+# 2. the bed, EQ'd and cut to the film's length
+run("-i", str(FILM / "assets/music/bed-long.wav"), "-af", f"aformat=sample_rates=48000:channel_layouts=stereo,highpass=f=45:poles=2,lowshelf=f=140:g=-7,equalizer=f=3000:t=q:w=1:g=2,apad,atrim=0:{dur}", str(tmp / "eq.wav"))
+# 3. ducked under the voice
 out = FILM / "assets/music/bed-mix.wav"
-subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(parts), "-map", "[duck]", "-c:a", "pcm_s16le", str(out)], check=True)
-
+run("-i", str(tmp / "eq.wav"), "-i", str(tmp / "vox.wav"), "-filter_complex", "[0:a][1:a]sidechaincompress=threshold=0.02:ratio=6:attack=25:release=450:makeup=1[d]", "-map", "[d]", "-c:a", "pcm_s16le", str(out))
 
 def band(path, f):
     r = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path), "-af", f + ",astats=metadata=0", "-f", "null", "-"], capture_output=True, text=True)
