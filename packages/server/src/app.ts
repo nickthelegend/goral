@@ -95,7 +95,9 @@ export function createApp(opts: { selfUrl: () => string; keeper?: { address: str
     if (network() !== 'fork' || !isLocalRpc()) return c.json({ error: 'The RPC proxy is only for a local fork; on mainnet your wallet uses its own RPC' }, 403);
     const body = await c.req.json<{ method: string } | { method: string }[]>();
     const calls = Array.isArray(body) ? body : [body];
-    if (calls.some((x) => !RPC_METHODS.has(x.method))) return c.json({ error: 'Method not allowed through the fork proxy' }, 403);
+    // a method outside the list gets a JSON-RPC "method not found", so clients (viem tries eth_fillTransaction) fall back
+    const bad = calls.find((x) => !RPC_METHODS.has(x.method));
+    if (bad) return c.json({ jsonrpc: '2.0', id: (bad as { id?: number }).id ?? null, error: { code: -32601, message: `${bad.method} is not served by the fork proxy` } });
     const r = await fetch(rpcUrl(), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     return c.body(await r.text(), r.status as 200, { 'content-type': 'application/json' });
   });

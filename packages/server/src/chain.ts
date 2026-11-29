@@ -44,7 +44,7 @@ export function deployment(): Deployment | null {
   return JSON.parse(readFileSync(p, 'utf8')) as Deployment;
 }
 
-const makePublic = () => createPublicClient({ chain: base, transport: http(rpcUrl(), { retryCount: 3 }), batch: { multicall: true } });
+const makePublic = () => createPublicClient({ chain: base, transport: http(rpcUrl(), { retryCount: 3, timeout: 120_000 }), batch: { multicall: true } });
 let pub: ReturnType<typeof makePublic> | undefined;
 export function publicClient(): ReturnType<typeof makePublic> {
   if (!pub) pub = makePublic();
@@ -52,5 +52,5 @@ export function publicClient(): ReturnType<typeof makePublic> {
 }
 
 export function walletClient(account: Account) {
-  return createWalletClient({ account, chain: base, transport: http(rpcUrl()) });
+  return createWalletClient({ account, chain: base, transport: http(rpcUrl(), { timeout: 120_000 }) });
 }

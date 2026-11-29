@@ -14,11 +14,11 @@
  *             ... --sweep-only --return <address>   sends revenue USDC, free stock and ETH back at the end.
  * Keys: data/deployer.key (0600, never printed). Copyright (c) 2026 Nivesh Gajengi. MIT License. */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { encodeFunctionData, erc20Abi, formatEther, formatUnits, getAddress, keccak256, parseAbi, parseEther, toHex, type Address, type Hex } from 'viem';
 import { ENTROPY, ENTROPY_DEFAULT_PROVIDER, SERIES, SETS, STOCKS, USDC, goralAbi, goralBytecode, stockByKey } from '@goral/core';
 import { ROOT, dataDir, deploymentPath, isLocalRpc, network, publicClient, rpcUrl, walletClient, type Deployment } from '../src/chain.ts';
-import { loadKey, relayKey } from '../src/keys.ts';
+import { agentKey, facilitatorKey, loadKey, relayKey } from '../src/keys.ts';
 import { kyberBuild, kyberRoute } from '../src/kyber.ts';
 
 const args = process.argv.slice(2);
@@ -30,8 +30,8 @@ const log = (...a: unknown[]) => console.log(...a);
 const USDC_HOLDER: Address = (process.env.GORAL_USDC_HOLDER as Address) || '0x4e65fE4DbA92790696d040ac24Aa414708F5c0AB';
 const entropyAbi = parseAbi(['function register(uint128 feeInWei, bytes32 commitment, bytes commitmentMetadata, uint64 chainLength, bytes uri)', 'function getProviderInfoV2(address) view returns ((uint128,uint128,bytes32,uint64,bytes,bytes,uint64,uint64,bytes32,uint64,uint64,address,uint32,uint8))']);
 
-async function send(label: string, to: Address, data: Hex, value = 0n, from = wallet) {
-  const hash = await from.sendTransaction({ to, data, value, chain: from.chain, account: from.account! });
+async function send(label: string, to: Address, data: Hex, value = 0n, from = wallet, gas?: bigint) {
+  const hash = await from.sendTransaction({ to, data, value, gas, chain: from.chain, account: from.account! });
   const r = await pub.waitForTransactionReceipt({ hash });
   if (r.status !== 'success') throw new Error(`${label} reverted: ${hash}`);
   log(`  ${label}: ${hash} (gas ${r.gasUsed})`);
@@ -96,9 +96,12 @@ async function fork() {
   await send('sponsor fund 0.05 ETH', goral, '0x', parseEther('0.05'));
   const relay = relayKey();
   await rpc('anvil_setBalance', [relay.address, toHex(parseEther('0.1'))]);
+  await rpc('anvil_setBalance', [facilitatorKey().address, toHex(parseEther('0.1'))]); // settles x402 payments
+  await send('agent wallet 10 USDC (x402 gifts)', USDC, encodeFunctionData({ abi: erc20Abi, functionName: 'transfer', args: [agentKey().address, 10_000_000n] }));
   await send('relay float 50 USDC', USDC, encodeFunctionData({ abi: erc20Abi, functionName: 'transfer', args: [relay.address, 50_000_000n] }));
 
   const out: Deployment = { network: 'fork', chainId: 8453, goral, deployBlock: Number(dr.blockNumber), owner: deployer.address, entropyProvider: provider.address, providerBase, providerChainFile: chainFile, series: d.series, sets: d.sets, deployedAt: new Date().toISOString(), txs };
+  mkdirSync(dirname(deploymentPath('fork')), { recursive: true });
   writeFileSync(deploymentPath('fork'), JSON.stringify(out, null, 2));
   log(`wrote ${deploymentPath('fork')}`);
 }
@@ -130,11 +133,22 @@ async function seed(goral: Address, series: typeof SERIES.fork, txs: Record<stri
 async function fillVault(goral: Address, keys: string[], perStock: bigint, txs: Record<string, string>) {
   for (const k of [...new Set(keys)]) {
     const s = stockByKey(k);
-    const route = await kyberRoute(USDC, s.token, perStock);
-    const built = await kyberBuild(route, deployer.address, 150);
+    let route!: Awaited<ReturnType<typeof kyberRoute>>;
+    let built!: Awaited<ReturnType<typeof kyberBuild>>;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        route = await kyberRoute(USDC, s.token, perStock);
+        built = await kyberBuild(route, deployer.address, 150);
+        break;
+      } catch (e) {
+        if (attempt >= 4) throw e;
+        log(`  KyberSwap ${k}: ${(e as Error).message}; re-quoting (${attempt}/3)`);
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+    }
     await send(`approve USDC → KyberSwap (${k})`, USDC, encodeFunctionData({ abi: erc20Abi, functionName: 'approve', args: [built.routerAddress, perStock] }));
     const before = await pub.readContract({ address: s.token, abi: erc20Abi, functionName: 'balanceOf', args: [deployer.address] });
-    const sw = await send(`buy ${k} on KyberSwap (${formatUnits(perStock, 6)} USDC, quoted $${Number(route.routeSummary.amountOutUsd).toFixed(2)} out)`, built.routerAddress, built.data);
+    const sw = await send(`buy ${k} on KyberSwap (${formatUnits(perStock, 6)} USDC, quoted $${Number(route.routeSummary.amountOutUsd).toFixed(2)} out)`, built.routerAddress, built.data, 0n, wallet, 3_000_000n);
     txs[`buy_${k}`] = sw.hash;
     const got = (await pub.readContract({ address: s.token, abi: erc20Abi, functionName: 'balanceOf', args: [deployer.address] })) - before;
     await send(`approve ${k} → Goral`, s.token, encodeFunctionData({ abi: erc20Abi, functionName: 'approve', args: [goral, got] }));
@@ -172,6 +186,7 @@ async function mainnet() {
   await fillVault(goral, stocks, BigInt(Math.round(seedUsd * 1e6)), txs);
   await send('sponsor fund', goral, '0x', 100n * fee);
   const out: Deployment = { network: 'mainnet', chainId: 8453, goral, deployBlock: Number(dr.blockNumber), owner: deployer.address, entropyProvider: ENTROPY_DEFAULT_PROVIDER, series: d.series, sets: d.sets, deployedAt: new Date().toISOString(), txs };
+  mkdirSync(dirname(deploymentPath('mainnet')), { recursive: true });
   writeFileSync(deploymentPath('mainnet'), JSON.stringify(out, null, 2));
   mkdirSync(resolve(ROOT, 'docs/proof'), { recursive: true });
   writeFileSync(resolve(ROOT, 'docs/proof/mainnet.json'), JSON.stringify({ ...out, basescan: Object.fromEntries(Object.entries(txs).map(([k, h]) => [k, `https://basescan.org/tx/${h}`])), contract: `https://basescan.org/address/${goral}` }, null, 2));
