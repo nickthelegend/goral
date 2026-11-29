@@ -13,7 +13,7 @@ export type Network = 'fork' | 'mainnet';
 export const network = (): Network => (process.env.GORAL_NETWORK === 'mainnet' ? 'mainnet' : 'fork');
 export const rpcUrl = () => process.env.GORAL_RPC || (network() === 'mainnet' ? 'https://mainnet.base.org' : 'http://127.0.0.1:8783');
 /** Fork-only helpers (funding a test wallet, our own Entropy provider) refuse anything but a local node. */
-export const isLocalRpc = () => /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\]|anvil)(:\d+)?(\/|$)/.test(rpcUrl());
+export const isLocalRpc = () => /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\]|anvil|chain)(:\d+)?(\/|$)/.test(rpcUrl()); // `chain` = the Docker fork service
 
 export const ROOT = resolve(import.meta.dirname, '../../..');
 export const dataDir = () => process.env.GORAL_DATA || resolve(ROOT, 'packages/server/data');

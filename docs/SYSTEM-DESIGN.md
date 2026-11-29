@@ -1,95 +1,100 @@
-# Goral: system design
+# Goral: system design (v2)
 
-Goral sells stock packs on Base. A buyer pays USDC; Pyth Entropy draws each card's rarity on chain against odds frozen
-when the series was created; each card is an ERC-721 backed 1:1 by Coinbase tokenized stock (B20) held in the Goral
-contract. Holders keep a card, trade it, or burn it to receive the stock.
+Goral sells stock packs on Base. A buyer pays USDC. **Chainlink VRF v2.5** draws each card's rarity against odds frozen
+when the series was created. Each card is an ERC-721 backed 1:1 by Coinbase tokenized stock (B20) held in the Goral
+contract and valued by **Chainlink's equity feeds**.
+
+Holders can keep a card, trade it, gift it (time-locked), sell it for USDC in one transaction, or burn it for the stock.
+They can also send sealed packs, run Secret Santa circles, and join clubs that gate on holdings.
 
 ## 1. Components
 
 | Component | Where | What it does |
 |---|---|---|
-| **Goral contract** | `packages/contracts/src/Goral.sol` (Solidity 0.8.28, OpenZeppelin 5.4) | The ERC-721 cards, pack sales, the stock vault and its solvency lock, the Entropy callback, redeem, sector sets, and refunds for stuck packs. Owner functions can set up and pause only: odds can't change. |
-| **Pyth Entropy v2** | `0x6E7D74FA7d5c90FEF9F0512987605a6d546181Bb` on Base | Commit–reveal randomness. Mainnet uses Pyth's default provider `0x52DeaA1c…6506`, revealed by Pyth's keeper (Fortuna). |
-| **Chainlink equity feeds** | e.g. NVDA `0x04689a41…8513` | Stock price at purchase. Feeds hold the last close over weekends; Goral accepts a price up to 4 days old (`maxPriceAge`). |
-| **Coinbase B20 stocks** | e.g. NVDAc `0xb200…108C` | What cards hold. 8 decimals, plus an on-chain `multiplier()` (shares per token) that Goral reads at purchase. |
-| **Server** | `packages/server` (Node, Hono, viem) | Read API (packs, binder, feed, flip any card), the geo/age gate, the x402 rip endpoint and facilitator, the Claude Haiku agent, the CDP paymaster proxy, Basenames, the fork's Entropy keeper, deploy and e2e. |
-| **Web** | `apps/web` (Vite, React 19, viem, @base-org/account) | Phone-first app: Packs, drag-to-tear Rip, Binder, Flip, Agent. Base Account on mainnet, a test wallet on the fork. |
-| **MCP** | `packages/mcp` | The same reads for any agent, plus `goral_rip` over x402 from the agent's own wallet (opt-in). |
-| **Core** | `packages/core` | Shared addresses, odds tables, the off-chain draw, the ERC-8021 Builder Code helpers, the ABI. |
+| **Goral** | `packages/contracts/src/Goral.sol` (0.8.28, OZ 5.4, 24.4 KB) | The cards; pack sales and the stock vault with its five-Grail lock; the VRF request and `rawFulfillRandomWords`; sealed and time-locked gifts (`giftPack`, `ripGift`, `regift`, `cancelSealed`, `reclaimGift`); card gifts; `sellCard` through an allowlisted router; redeem; sector sets; holder-gated series (`seriesGate`, `cardsOfStock`); stuck refunds. The owner can set up and pause. It can't change odds, the VRF coordinator, or stock owed to cards. |
+| **GoralCircles** | `GoralCircles.sol` (no owner) | Secret Santa. It buys one sealed pack per member through `giftPack`, asks VRF for a word, deals one cycle (Sattolo), and re-gifts each pack. With fewer than three members it cancels and refunds. |
+| **GoralSocial** | `GoralSocial.sol` | Clubs (open, invite-only, or gated on holding a stock's card, with `dropNonHolder`) and one on-chain reaction per wallet per pack. |
+| **GoralRenderer** | `GoralRenderer.sol` | `tokenURI` JSON (kept out of Goral for the code-size limit). |
+| **Chainlink VRFCoordinatorV2_5** | `0xd5D517aB…F634` on Base | Verifies a VRF proof, charges Goral's native subscription and calls back. Mainnet uses Chainlink's 2 gwei lane. |
+| **Chainlink equity feeds** | NVDA and TSLA 24/7 feeds; SPCX and AAPL 24/5 | Prices at purchase and live card values. Goral accepts a price up to 4 days old (`maxPriceAge`). |
+| **Coinbase B20 stocks** | NVDAc, TSLAc, SPCXc, AAPLc | What cards hold. 8 decimals, plus `multiplier()` (shares per token). |
+| **KyberSwap aggregator** | router `0x6131…37b5` | Restocks the vault (USDC → stock) and handles instant sells (stock → USDC, built with Goral as sender and recipient). |
+| **Server** | `packages/server` (Node, Hono, viem) | Read API from an event indexer; the geo and age gate; the fork VRF keeper; sell quotes; share cards (sharp) and mini-app meta; partners (BaseStonk, Coinbase registry); x402 and its facilitator; the Claude Haiku agent; the paymaster proxy; Basenames; deploy and e2e. |
+| **Web** | `apps/web` (Vite, React 19) | Kuroko's landing system with a cobalt accent. Packs, rip, binder, gifts, Secret Santa, clubs, community, leaderboards, Flip, agent. A bottom tab bar on phones. Base Account on mainnet, a test wallet on the fork, the Farcaster / Base App mini-app SDK. |
+| **MCP** | `packages/mcp` | The reads for any agent, plus `goral_rip` over x402 (opt-in, with a daily cap). |
+| **Core** | `packages/core` | Addresses (cited), odds tables, the off-chain draw, VRF math (prove and verify), Builder Codes, ABIs. |
 
-## 2. Data flow: one rip
+## 2. One rip
 
 ```
 wallet ──approve(price, exact)──► USDC
-wallet ──buyPack(series, to, userRandom) + Builder Code suffix, value = Entropy fee──► Goral
-   Goral: read Chainlink price + B20 multiplier → unitsPerX = (price/cards) / (price per token)
-          lock = unitsPerX × topMultiplier × cards  (refuse if the free reserve can't cover it: "sold out")
-          take USDC, requestV2 on Entropy (fee from msg.value, or from Goral's sponsor fund when msg.value = 0)
-   Entropy: emits Requested(provider, Goral, seq, userContribution)
-provider keeper ──revealWithCallback(provider, seq, userContribution, revelation)──► Entropy
-   Entropy: random = keccak(userContribution ‖ revelation ‖ 0); calls Goral._entropyCallback
-   Goral: for each slot s: roll = keccak(random, s) mod 1e6 → rarity by the frozen weights;
-          units = unitsPerX × multiplier[rarity]; mint the card; release the unused lock
-web ──GET /api/pack/:id/cards──► server ──► the reveal animation
+wallet ──buyPack(series, to) + Builder Code──► Goral
+  Goral: Chainlink price + B20 multiplier → unitsPerX; lock = unitsPerX × top multiplier × cards (else SoldOut)
+         take USDC; coordinator.requestRandomWords(keyHash, subId, 3 confirmations, 1.5M gas, 1 word, native)
+  Coordinator: preSeed = keccak(keyHash, Goral, subId, nonce); requestId = keccak(keyHash, preSeed); commitment stored
+Chainlink node (fork: our keeper) ──fulfillRandomWords(proof, commitment)──► Coordinator
+  Coordinator: seed = keccak(preSeed ‖ blockhash(request block)); VRF.sol verifies the proof for the registered key;
+               output = keccak(3, γ); word = keccak(output, 0); charges the subscription; calls Goral
+  Goral: slot s: roll = keccak(word, s) mod 1e6 → rarity by frozen weights; units = unitsPerX × multiplier; mint; release lock
 ```
 
-**Flip any card** (`GET /api/card/:id/verify`, the Flip tab, `goral_verify_card`): reads Entropy's Requested and
-Revealed events for the pack, recomputes `random`, rolls the slot, walks the series' weights and compares the result
-with the card on chain. It doesn't trust the server's own state: every input comes from Entropy's events and the
-contract's frozen odds.
+**Flip** (`GET /api/card/:id/verify`):
+1. Reads `RandomWordsRequested` from the draw transaction and the request block's hash.
+2. Decodes the proof from the fulfillment transaction and checks it off chain: `u = c·pk + s·G`, `v = c·γ + s·H`,
+   `c = hash(H, pk, γ, u, v)`.
+3. Recomputes the output and compares it with the coordinator's `RandomWordsFulfilled`.
+4. Recomputes the word, the roll and the rarity, and compares them with the card.
+
+**On the fork.** Chainlink's nodes don't watch a fork, so the deploy registers a fork-only proving key on the real
+coordinator (as its owner Safe, fork only) and the server's keeper fulfills with real proofs (`core/src/vrf.ts`). The
+coordinator verifies them exactly as it does on mainnet. The contract fork tests do the same through ffi, and a forged
+proof is rejected (`test_attack_forgedProofRejectedByCoordinator`).
 
 ## 3. Money and solvency
+- **Every card is fully backed.** `committed[stock]` = live cards' units + every unopened pack's lock (sealed, drawing,
+  Secret Santa). The owner can withdraw only `balance − committed` and USDC beyond `pendingUsdc`.
+- **Five-Grail lock.** A pack (sealed or not) sells only if the free reserve covers every card at the top rarity, so the
+  top prize is bounded by the vault, not by hope. A small mainnet vault starts on Starter odds (25× top).
+- **Instant sell.** `sellCard` burns the card, sets the router allowance to exactly its units, calls the allowlisted
+  router, checks that at most those units left and that at least `minUsdcOut` arrived, then pays the holder. Anything
+  unspent returns to the free reserve.
+- **Gifts.** The USDC and the lock are taken at `giftPack`. `reclaimGift` is open to the giver 60 days after unlock, and
+  "unlock now" counts from the moment the gift was given. A stuck rip refunds whoever the pack belongs to.
+- **Holder perks.** Holders-only series use the same multipliers with more weight above Common: EV 97.05% against
+  92.13%. Treasury revenue funds the difference.
+- **Revenue and restock.** Pack USDC stays in Goral. The treasury withdraws it, buys stock on KyberSwap and calls
+  `restock`; anyone can restock.
 
-- **Cards are always fully backed.** `committed[stock]` = every live card's units + every open pack's lock. Owner
-  withdrawals can only take `balance − committed` (`withdrawFreeStock`) and USDC beyond `pendingUsdc`
-  (`withdrawUsdc`). Tested: `test_attack_ownerCannotTakeBackedStockOrPendingUsdc`, `test_manyPacks_stayFullyBacked`.
-- **The five-Grail lock.** A pack sells only if the free reserve covers every card in it drawing the top rarity. That
-  makes the vault size, not hope, the limit on the top prize. A small mainnet vault therefore starts on the Starter
-  odds (25× top) and the 1,000× Foil series opens only once the vault covers it.
-- **Revenue and restock.** Pack USDC stays in the contract. The treasury withdraws it, buys stock on KyberSwap's best
-  route (Aerodrome, Uniswap and others; `packages/server/src/kyber.ts`) and calls `restock`. Anyone can restock.
-- **EV is published.** `expectedValueBps(series)` = Σ weight × multiplier / 1e6. Foil: 92.13%; Starter: 92.07%.
-- **Stuck packs.** No reveal within `stuckAfter` (1 day): `refundStuck` returns the USDC and releases the lock.
-
-## 4. Base integrations
-
-| Integration | How | State |
-|---|---|---|
-| Builder Codes (ERC-8021) | Every transaction's calldata ends with the suffix (`withSuffix`), read back in the e2e | Built. The real code is **Setup required** (`BASE_BUILDER_CODE` from base.dev); the fork uses a labelled test code. |
-| Base Account | `@base-org/account` provider, `wallet_sendCalls` batches (approve + buyPack in one confirmation) | Built (mainnet path). |
-| Paymaster (ERC-7677, CDP) | `/api/paymaster` proxies only calls to USDC and Goral | **Setup required** (`CDP_API_KEY`). |
-| x402 | `GET /x402/rip/:series?to=` sells a pack for USDC on Base; a local facilitator settles with EIP-3009; the agent and the MCP pay it | Built and run on the fork. |
-| Basenames | The feed and binder show `.base.eth` names, checked both ways | Built. |
-| Pyth Entropy | Randomness | Built. |
-| Chainlink | Prices | Built. |
+## 4. Data
+The server indexes Goral, GoralCircles and GoralSocial events incrementally, reading the head uncached. That index feeds
+the binder, gifts inbox, feed with reactions, leaderboards, club binders and circles. Every row comes from an event:
+nothing is stored off chain. Prices come from Chainlink and are cached for 30 s. Share cards are rendered from the same
+data.
 
 ## 5. Failure modes
 
 | Failure | What happens |
 |---|---|
-| Entropy never reveals | The pack stays "drawing"; after 24 h `refundStuck` returns the USDC. The web says so. |
-| Chainlink feed stale (> 4 days) | `buyPack` reverts `StalePrice`; the web shows the error. No pack sells at a stale price. |
-| Vault short of stock | `quote().canBuy` is false; the pack shows "Sold out: restocking"; `buyPack` reverts `SoldOut(free, needed)`. |
-| Callback runs out of gas | Entropy records the failed callback; anyone can retry `revealWithCallback`. Gas limit 1,000,000 covers 5 mints (the e2e measures it). |
-| Server down | Cards, redeem and sets are plain contract calls; any wallet or Basescan can call them. Flip any card can be redone with `packages/core/src/draw.ts`. |
-| US or blocked-country visitor | 451 on every rip route, before the x402 terms. Reads stay open. |
-| Anthropic key missing or rejected | The agent says "Setup required"; nothing else depends on it. |
-| CDP key missing | The paymaster proxy says "Setup required"; wallets pay their own gas (or Goral's sponsor fund pays the Entropy fee). |
+| VRF never answers | The pack stays "drawing". After 24 h, `refundStuck` returns the price to the pack's recipient. A Secret Santa deal: `cancelStuck` refunds every member. |
+| A forged or replayed fulfillment | The coordinator rejects the proof. Goral accepts callbacks only from the immutable coordinator, and only for an open request. |
+| Chainlink feed stale (> 4 days) | `buyPack` and `giftPack` revert with `StalePrice`. The UI says sales pause until the feed updates. |
+| Vault short of stock | `canBuy` is false, the shelf shows "Restocking", and `buyPack` reverts with `SoldOut(free, needed)`. |
+| Bad sell route or price moved | `sellCard` reverts (`SlippageExceeded`, `OverSpent` or the router's own check). The card is untouched. |
+| Server down | Every action is a plain contract call any wallet can make. Flip can be redone with `core/src/vrf.ts` and `draw.ts`. |
+| US or blocked-country visitor | Every rip and sell route returns 451, before the x402 terms. Reads stay open. |
+| Missing keys (Anthropic, CDP, Builder Code, Farcaster association, Bankr, o1) | Each shows "Setup required". Nothing is faked. |
 
 ## 6. Scaling path
-
-- **Reads:** the binder walks `ownerOf` over all card ids (fine for thousands). Next: an indexer (Ponder or a
-  Postgres table fed by `CardMinted`/`Transfer`/`Redeemed`), behind the same API.
-- **Keeper:** on mainnet Pyth's Fortuna reveals; the fork keeper exists only because Fortuna doesn't watch forks.
-- **Server:** stateless apart from `data/` keys and the in-memory x402 log; scale horizontally behind Cloudflare
-  (which also supplies `cf-ipcountry` for the geo gate); move the x402 log to Postgres.
-- **Vault:** a restock bot that buys stock with pack revenue when `packsCovered` falls under a threshold, with
-  KyberSwap's quote checked against Chainlink before sending.
-- **More stocks:** 435 Coinbase tokenized stocks exist (registry, Nov 29 2026); KyberSwap routed 10 USDC into 116 of
-  them that day (`docs/research/`). Adding a stock is `addStock` + `createSeries`.
+- **Indexer.** The in-memory index rebuilds from the deploy block at start. Next: Postgres fed by the same events.
+- **Vault.** A restock bot that buys stock with revenue when `packsCovered` drops, checking KyberSwap's quote against
+  Chainlink before it sends.
+- **More stocks.** 13 Chainlink equity feeds exist on Base. Adding a stock is `addStock` + `createSeries`.
 
 ## 7. Docker
+`docker compose up -d --build` runs three services:
+- `chain`: base-anvil forking Base mainnet;
+- `deploy`: one shot, idempotent;
+- `server`: API, web, agent, x402 and the VRF keeper.
 
-`docker compose up -d --build` runs `chain` (base-anvil forking Base mainnet), `deploy` (one shot, idempotent) and
-`server` (API + web + agent + x402 + keeper). The fork keeps chain id 8453 so USDC's EIP-3009 domain matches (x402);
-all fork keys are generated for the fork and hold nothing on Base.
+The fork keeps chain id 8453 so USDC's EIP-3009 domain matches. Every fork key, including the VRF proving key, is
+generated for the fork and holds nothing on Base.

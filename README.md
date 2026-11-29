@@ -1,44 +1,55 @@
 # Goral · rip a pack, pull real stock
 
-**Stock packs on Base.** You rip a foil pack for $1 of USDC. Pyth Entropy draws every card on chain, against odds frozen
-when the series was created. Each card is an NFT **backed 1:1 by real Coinbase tokenized stock** (NVDAc, TSLAc, SPCXc,
-AAPLc). Rarity is simply how much stock is inside. Hold the card, trade it, or burn it and the stock is yours.
+**Stock packs on Base.** Rip a foil pack for $1 of USDC. **Chainlink VRF v2.5** draws every card on Base against odds
+frozen when the series was created. Each card is an NFT **backed 1:1 by real Coinbase tokenized stock** (NVDAc, TSLAc,
+SPCXc, AAPLc), valued by **Chainlink's equity price feeds**. Rarity is how much stock is inside. Keep the card, **sell it
+for USDC in one tap**, **gift it sealed or time-locked**, deal it in a **Secret Santa**, collect it with your **club**, or
+burn it and the stock is yours.
 
-*Goral* (גורל) is Hebrew for "lot" or "fate", as in drawing lots, and it is also a small mountain goat (our mascot).
+*Goral* (גורל) is Hebrew for "lot" or "fate", as in drawing lots. It is also a small mountain goat (our mascot).
 
 | | |
 |---|---|
-| ![Packs](docs/shots/11-packs-1440.jpg) | ![Rip](docs/shots/03-tear-375.jpg) ![Reveal](docs/shots/05-reveal-375.jpg) |
+| ![Landing](docs/shots/14-landing-1440.jpg) | ![Packs](docs/shots/02-packs-375.jpg) ![Reveal](docs/shots/06-reveal-375.jpg) ![Gifts](docs/shots/11-santa-375.jpg) |
 
-**Video:** the 1:42 demo film is built ([film/](film), judged in [docs/FILM-JUDGE.md](docs/FILM-JUDGE.md)): story first, then the real app on a Base mainnet fork. _Link goes here once it is posted on X tagging @buildonbase._
+**Video:** _the v3 film link goes here once it is posted on X tagging @buildonbase_ ([film/](film)).
 
 ## Why it's different
-- **The prize is real stock, not cardboard.** A card holds B20 stock units, sized from the Chainlink price and the token's
-  on-chain share `multiplier()` at purchase. Burn it with `redeem` and those units move to you.
-- **The odds can't move.** Each series stores its weights and multipliers with an `oddsHash`, and there is no setter.
-  The expected value is published on chain: Foil **92.13%** per card. The app, the agent and [LEGAL.md](docs/LEGAL.md)
-  all say plainly that you get back less than you pay on average.
-- **Provably backed.** A pack sells only while the vault holds enough stock for **every card in it to be the top
-  rarity**. The owner can only withdraw what no card is owed.
-- **Provably fair.** The Flip tab re-derives any card from Pyth Entropy's own `Requested` and `Revealed` events:
-  1. random = keccak(user ‖ provider ‖ 0);
-  2. roll = keccak(random, slot) mod 1,000,000;
-  3. the roll walks the frozen weights.
-- **Agents welcome.** A Claude Haiku guide with every tool call shown; an MCP server; and x402 rips, where an agent with
-  only USDC pays one HTTP call and gets a pack.
+- **The prize is real stock.** A card holds B20 stock units sized from the Chainlink price and the token's on-chain share
+  `multiplier()` at purchase. `redeem` sends them to you; `sellCard` burns the card and swaps its stock to USDC through
+  KyberSwap in the same transaction, paying at least the minimum you were quoted.
+- **Nobody can swap the dice.** Randomness comes from Chainlink's `VRFCoordinatorV2_5` on Base
+  ([`0xd5D5…F634`](https://basescan.org/address/0xd5D517aBE5cF79B7e95eC98dB0f0277788aFF634)), fixed as an immutable in
+  the contract. The coordinator verifies a VRF proof before Goral sees a number. **Flip** re-checks that proof from public
+  data with the same math as `VRF.sol`, then the word, the roll and the rarity.
+- **The odds can't move.** Each series stores its weights and multipliers under an `oddsHash` with no setter. EV is
+  published on chain: Foil **92.13%** per card. On average you get back less than you pay, and the app says so.
+- **Provably backed.** A pack sells only while the vault can pay **every card in it at the top rarity**. The owner can
+  only withdraw stock no card is owed.
+- **Gifts that refund cleanly.** A sealed pack for a Basename, locked until a date; only they can rip it. Never ripped?
+  60 days after unlocking the giver reclaims every cent. Cards can be sent time-locked too.
+- **Secret Santa.** Everyone in a circle chips in one sealed pack; VRF deals one cycle (Sattolo's shuffle), so nobody
+  gets their own. Fewer than three join: everyone is refunded.
+- **Holder clubs with a real perk.** A holders' club admits only wallets holding a card of its stock, checked on chain
+  (`cardsOfStock`). Holding also unlocks **holders-only packs** with a better published EV (97.05%). Sell your last card
+  and anyone can drop you; the perk closes.
+- **Memes and community.** Every pull is a post with on-chain reactions, a 1200×630 meme card for X, Farcaster and the
+  Base App (mini-app embed), leaderboards, and shared club binders.
+- **Agents.** A Claude Haiku guide with every tool call shown, which only ever prepares a Rip, Sell or Gift for your
+  wallet; an MCP server; and x402 rips, where an agent with only USDC buys a pack in one HTTP call.
 
 ## How it works
-1. **Packs:** NVIDIA, Tesla, SpaceX and Apple foil packs, with the live Chainlink price, the odds, the EV, and how many
-   packs the vault covers.
-2. **Rip:** drag along the tear strip. That is the buy: an exact USDC approve plus `buyPack`, with the Builder Code
-   suffix. Pyth Entropy reveals, the callback mints the cards, and they come out one by one.
-3. **Binder:** cards valued at the live price; sector sets (Musk-verse, Silicon Valley, Full Binder) add 10–15% more
-   stock to each card; burn for the stock.
-4. **Flip:** any card's draw, redone from public data.
-5. **Agent:** asks before you rip. "What are the odds of a Grail?" calls `list_packs` and `pack_odds`, and a request to
-   rip puts a Rip button in the chat.
+1. **Packs:** NVIDIA, Tesla, SpaceX and Apple foil packs, plus NVIDIA and Tesla Holders packs. Each shows the live
+   Chainlink price and its last 60 rounds, the odds, the EV, and how many packs the vault covers.
+2. **Rip:** drag the tear strip. That is the buy: an exact USDC approve, then `buyPack`, carrying the Builder Code. Goral
+   asks Chainlink VRF for a word (its subscription pays, so you need only USDC). After 3 confirmations the coordinator
+   verifies the proof and calls Goral, which mints the cards.
+3. **Binder:** cards valued at the live Chainlink price; sector sets add 10–15% more stock; sell, gift, burn or flip.
+4. **Gifts:** the inbox, sealed and time-locked sends to a Basename, Secret Santa circles.
+5. **Clubs and community:** shared binders, holder gates, reactions, leaderboards, share cards.
+6. **Flip:** any card's draw, redone from public data.
 
-Odds per card (Foil series, $1 for 5 cards):
+Odds per card (Foil, $1 for 5 cards):
 
 | Rarity | Common | Uncommon | Rare | Super Rare | Epic | Legendary | Mythic | **Grail** |
 |---|---|---|---|---|---|---|---|---|
@@ -46,70 +57,78 @@ Odds per card (Foil series, $1 for 5 cards):
 | Multiplier | 0.5× | 1× | 2× | 5× | 10× | 25× | 100× | **1,000×** |
 
 ## Deployments
-| Contract | Base mainnet | Fork (rehearsal) |
+| Contract | Base mainnet | Base mainnet fork (e2e) |
 |---|---|---|
-| Goral (Base mainnet) | **Not deployed yet.** Waits for Nick's funds and go ([docs/MAINNET.md](docs/MAINNET.md)) | `0x400533cB52d9dA46C9ad6ee4b7C2A52ac5ca3486` on a base-anvil fork ([proof](docs/proof/fork-e2e.json)) |
+| Goral | **Not deployed yet.** Waits for Nick's funds and go ([docs/MAINNET.md](docs/MAINNET.md)) | see [docs/proof/fork-e2e.json](docs/proof/fork-e2e.json) |
+| GoralCircles, GoralSocial, GoralRenderer | not yet | deployed with Goral by `scripts/deploy.ts` |
 
-Contracts Goral calls, all on Base mainnet:
+What Goral uses on Base mainnet, each checked on chain:
 
-| What | Address |
-|---|---|
-| USDC (Circle) | [0x8335…2913](https://basescan.org/address/0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913) |
-| Pyth Entropy v2 | [0x6E7D…81Bb](https://basescan.org/address/0x6E7D74FA7d5c90FEF9F0512987605a6d546181Bb); default provider [0x52De…6506](https://basescan.org/address/0x52DeaA1c84233F7bb8C8A45baeDE41091c616506) |
-| NVDAc / Chainlink NVDA | [0xb200…108C](https://basescan.org/address/0xb20000000000000000000078ee7ce2fE4908108C) / [0x0468…8513](https://basescan.org/address/0x04689a41629776563E6822F76f2e57D148d28513) |
-| TSLAc / Chainlink TSLA | [0xb200…0cD0](https://basescan.org/address/0xb2000000000000000000001e800a7f5189430cD0) / [0xFaf8…DCb4](https://basescan.org/address/0xFaf869185383a24F8cb00e27BdA6b63B9905DCb4) |
-| SPCXc / Chainlink SPCX | [0xb200…CBd5](https://basescan.org/address/0xb2000000000000000000007b9fcbd005511aCBd5) / [0x6A63…Fa68](https://basescan.org/address/0x6A634B235903C4ad6376892180d6fF8612e3Fa68) |
-| AAPLc / Chainlink AAPL | [0xb200…d1fb](https://basescan.org/address/0xb200000000000000000000C2e324d24d7eEcd1fb) / [0x787f…F988](https://basescan.org/address/0x787f13dEa48Db0897CbCDD985de77809D837F988) |
-| KyberSwap router (vault restock) | [0x6131…37b5](https://basescan.org/address/0x6131B5fae19EA4f9D964eAc0408E4408b66337b5) |
+| What | Address | Source |
+|---|---|---|
+| Chainlink VRFCoordinatorV2_5 | [0xd5D5…F634](https://basescan.org/address/0xd5D517aBE5cF79B7e95eC98dB0f0277788aFF634) | [docs.chain.link/vrf/v2-5/supported-networks](https://docs.chain.link/vrf/v2-5/supported-networks) (BASE Mainnet) |
+| VRF key hash, 2 gwei lane (mainnet) | `0x00b81b5a830cb0a4009fbd8904de511e28631e62ce5ad231373d3cdad373ccab` | same; `s_provingKeys` = (true, 2 gwei) |
+| VRF key hash, 30 gwei lane | `0xdc2f87677b01473c763cb0aee938ed3341512f6057324a584e5944e786144d70` | same |
+| USDC (Circle) | [0x8335…2913](https://basescan.org/address/0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913) | |
+| NVDAc / Chainlink "Coinbase NVDA (24/7)" | [0xb200…108C](https://basescan.org/address/0xb20000000000000000000078ee7ce2fE4908108C) / [0x48D9…f944](https://basescan.org/address/0x48D9731AF6cc55b879FE76a4Bd1A6c2C0bDaf944) | [Chainlink feeds, network=base](https://docs.chain.link/data-feeds/price-feeds/addresses?network=base) |
+| TSLAc / Chainlink "Coinbase TSLA (24/7)" | [0xb200…0cD0](https://basescan.org/address/0xb2000000000000000000001e800a7f5189430cD0) / [0xa5Cc…5e96](https://basescan.org/address/0xa5Ccd0315346b9A8A1D0AFEcD7Cc4e820e405e96) | same |
+| SPCXc / Chainlink "Coinbase SPCX" | [0xb200…CBd5](https://basescan.org/address/0xb2000000000000000000007b9fcbd005511aCBd5) / [0x6A63…Fa68](https://basescan.org/address/0x6A634B235903C4ad6376892180d6fF8612e3Fa68) | same |
+| AAPLc / Chainlink "Coinbase AAPL" | [0xb200…d1fb](https://basescan.org/address/0xb200000000000000000000C2e324d24d7eEcd1fb) / [0x787f…F988](https://basescan.org/address/0x787f13dEa48Db0897CbCDD985de77809D837F988) | same |
+| KyberSwap aggregator router (restock, instant sell) | [0x6131…37b5](https://basescan.org/address/0x6131B5fae19EA4f9D964eAc0408E4408b66337b5) | |
 
-The stock universe: Coinbase's registry (api.coinbase.com/v1/tokenized-stocks) lists **435** tokenized stocks on Nov 29
-2026. KyberSwap routed a 10 USDC buy into **116** of them that day; 20 lookups errored. Data is in
-[docs/research](docs/research).
+All 13 Chainlink equity feeds on Base are listed in `packages/core/src/config.ts` and read live on the landing page.
+A series can price from any of them; the 24/5 ones hold their last price outside US market hours, so a stale feed (over 4
+days) pauses sales rather than guessing.
 
-## Base, done properly
+**Why not Pyth Entropy any more?** v1 used it. Chainlink VRF does the same job with a proof the coordinator checks on chain,
+and with one randomness source there is nothing to choose between, so Entropy added nothing and was removed.
+
+## Base and the Stocks Maxxing partners
 | | How | State |
 |---|---|---|
-| Builder Codes (ERC-8021) | the suffix on every rip, approve, redeem and claim; read back from calldata in the e2e | built; the real code is **Setup required** (`BASE_BUILDER_CODE`) |
-| Base Account | `@base-org/account`, `wallet_sendCalls`: approve + buyPack in one confirmation | built (mainnet path) |
-| Paymaster (ERC-7677, CDP) | `/api/paymaster` sponsors only USDC and Goral calls | built; **Setup required** (`CDP_API_KEY`) |
-| x402 | `GET /x402/rip/:series?to=` sells a pack for USDC; local facilitator, EIP-3009 settlement | built, run on the fork |
-| Basenames | names in the pull feed and the binder, checked both ways | built |
-| Chainlink, Pyth Entropy, Coinbase B20 stocks, KyberSwap / Aerodrome | prices, randomness, the prize, restock | built |
+| Builder Codes (ERC-8021) | suffix on every write, read back from calldata in the e2e | built; the real code is **Setup required** (`BASE_BUILDER_CODE`) |
+| Base Account | `@base-org/account`, `wallet_sendCalls` batches | built (mainnet path) |
+| Paymaster (ERC-7677, CDP) | `/api/paymaster` sponsors only Goral, Circles, Social and USDC calls | built; **Setup required** (`CDP_API_KEY`) |
+| Base App / Farcaster mini app | `fc:miniapp` embeds on every share page, `/.well-known/farcaster.json`, `sdk.actions.ready()`, `composeCast` | built; account association **Setup required** (`FARCASTER_ACCOUNT_ASSOCIATION`) |
+| x402 | `GET /x402/rip/:series?to=`; local facilitator, EIP-3009 | built, run on the fork |
+| Basenames | names everywhere; gifts and cards to `name.base.eth` (forward-resolved, checked) | built |
+| Coinbase Tokenized Stocks API | the registry behind the stock list (435 stocks) | live, no key |
+| **BaseStonk** (partner, all tracks) | each stock's community coins on every pack and club page; "launch your club's coin" | live, no key |
+| **Bankr**, **o1 Exchange** (partners) | agent / launch APIs need keys | **Setup required** (`BANKR_API_KEY`, `O1_API_KEY`) |
+| Stonks Exchange, Feel.cash, Clanker, Hydropump, Sento | their prizes need a real token launched on their launchpads with mainnet volume | not integrated: a business decision for Nick |
 
 ## Tests
-**59 / 59** on Nov 29 2026, every chain test on a fork of Base mainnet. See [TESTING.md](TESTING.md).
+Every chain test runs on a fork of Base mainnet against the real contracts, including Chainlink's coordinator (fulfilled
+with real VRF proofs for a fork-registered key). See [TESTING.md](TESTING.md).
 
 | Suite | Pass |
 |---|---|
-| Contracts (base-forge, Base fork) | 22 / 22 |
-| Core | 4 / 4 |
+| Contracts (base-forge, Base fork, VRF proofs over ffi) | 32 / 32 |
+| Core (odds, Builder Codes, VRF math) | 8 / 8 |
 | Server units | 7 / 7 |
-| Fork end to end (server, keeper, x402, MCP, Claude Haiku, Chainlink history) | 18 / 18 |
-| UI tour, phone + desktop | 8 / 8 |
+| Fork end to end ([proof](docs/proof/fork-e2e.json)) | 28 / 28 |
+| UI tour, 375 px and 1440 px ([shots](docs/shots)) | 14 / 14 |
 
 ## Run it
 ```bash
 pnpm install
 cd packages/contracts && ~/.foundry/bin/base-forge build && cd ../.. && pnpm abi
-scripts/fork-up.sh                       # base-anvil fork on :8783 + deploy (takes the machine's chain lock)
-cd packages/server && GORAL_RPC=http://127.0.0.1:8783 npx tsx src/main.ts   # API + web + keeper on :8780
-cd apps/web && npx vite build            # the web app the server serves
-scripts/fork-down.sh                     # stop the fork, release the lock
+sh scripts/e2e-session.sh                # fresh fork, deploy, server, e2e, everything stopped
+scripts/fork-up.sh                       # or: a fork on :8783 + deploy (takes the machine's chain lock)
+cd packages/server && GORAL_RPC=http://127.0.0.1:8783 npx tsx src/main.ts   # API + web + VRF keeper on :8780
+scripts/fork-down.sh
 ```
-Or the whole stack in Docker: `docker compose up -d --build` ([docs/SYSTEM-DESIGN.md](docs/SYSTEM-DESIGN.md)).
-
-MCP: `GORAL_URL=http://127.0.0.1:8780 npx tsx packages/mcp/src/main.ts`. Its tools are `goral_packs`, `goral_odds`,
-`goral_binder`, `goral_verify_card`, `goral_recent_pulls`, and `goral_rip` (x402, opt-in, with a daily cap).
+Or in Docker: `docker compose up -d --build` ([docs/SYSTEM-DESIGN.md](docs/SYSTEM-DESIGN.md)).
 
 ## Layout
-`packages/contracts` (Goral.sol, Foundry) · `packages/core` · `packages/server` (API, agent, x402, keeper, deploy, e2e)
-· `packages/mcp` · `apps/web` · `assets` (ChatGPT-generated art, [CREDITS](assets/CREDITS.md)) · `docs`
+`packages/contracts` (Goral, GoralCircles, GoralSocial, GoralRenderer) · `packages/core` (config, odds, VRF math) ·
+`packages/server` (API, indexer, VRF keeper, agent, x402, share cards, partners, deploy, e2e) · `packages/mcp` ·
+`apps/web` · `assets` ([CREDITS](assets/CREDITS.md), [ART](docs/ART.md)) · `docs` · `film`
 
 ## Legal
-18+ only. Not for US persons, nor anywhere paid random packs are restricted ([docs/LEGAL.md](docs/LEGAL.md)).
-
-Cards hold Coinbase tokenized stock, which gives economic exposure only, with no shareholder rights. Goral is not
-affiliated with or endorsed by Coinbase, Base, Pyth or any company whose stock appears; logos only identify the stock.
+18+ only. Not for US persons, nor anywhere paid random packs are restricted ([docs/LEGAL.md](docs/LEGAL.md)). Cards hold
+Coinbase tokenized stock: economic exposure only, no shareholder rights. Not affiliated with or endorsed by Coinbase, Base,
+Chainlink, BaseStonk or any company whose stock appears; logos only identify the stock.
 
 ## License
 MIT © 2026 Nivesh Gajengi

@@ -2,9 +2,9 @@
 #
 #   docker compose up -d --build
 #
-#   chain   Base's anvil forking Base mainnet (real USDC, B20 stocks, Chainlink, Pyth Entropy)        127.0.0.1:8783
-#   deploy  one shot: registers our own Entropy provider, deploys Goral, fills the vault via KyberSwap routes
-#   server  API + web + x402 + Claude Haiku agent + the fork's Entropy keeper                            127.0.0.1:8780
+#   chain   Base's anvil forking Base mainnet (real USDC, B20 stocks, Chainlink feeds and VRF)        127.0.0.1:8783
+#   deploy  one shot: registers a fork-only VRF key on Chainlink's coordinator, deploys the four contracts, fills the vault
+#   server  API + web + x402 + Claude Haiku agent + the fork's VRF keeper                                127.0.0.1:8780
 #
 # Base mainnet: docker compose -f docker-compose.yml -f docker-compose.mainnet.yml up -d server
 # (no chain or deploy; the server reads deployments/mainnet.json and its keys from ./data). Steps: docs/MAINNET.md.

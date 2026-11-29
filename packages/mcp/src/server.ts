@@ -61,6 +61,28 @@ export function createMcp(opts: { url?: string; fetchImpl?: typeof fetch } = {})
     try { return text(await get('/api/feed')); } catch (e) { return fail(e); }
   });
 
+  mcp.registerTool('goral_leaderboards', { description: 'Top pulls by multiplier, top binders by live Chainlink value, most packs ripped and most-reacted pulls, all from on-chain events.', inputSchema: {} }, async () => {
+    try { return text(await get('/api/leaderboards')); } catch (e) { return fail(e); }
+  });
+
+  mcp.registerTool('goral_gifts', { description: "Sealed packs and time-locked cards waiting for a wallet, and what it has sent (with unlock times).", inputSchema: { address: z.string() } }, async ({ address }) => {
+    try {
+      if (!isAddress(address)) throw new Error('Not an address');
+      return text(await get(`/api/gifts/${getAddress(address)}`));
+    } catch (e) { return fail(e); }
+  });
+
+  mcp.registerTool('goral_sell_quote', { description: "What a card would sell for in USDC right now: KyberSwap's quote for its stock and the minimum Goral.sellCard would enforce. Read-only; the holder signs the sale.", inputSchema: { card_id: z.number().int().positive() } }, async ({ card_id }) => {
+    try {
+      const r = await f(`${url}/api/sell/${card_id}/quote`, { headers: { 'x-goral-attest': 'adult-not-us-allowed' } });
+      const b = (await r.json().catch(() => ({}))) as { error?: string; router?: string; data?: string };
+      if (!r.ok) throw new Error(b.error || `HTTP ${r.status}`);
+      const { data: _calldata, ...rest } = b;
+      void _calldata;
+      return text(rest);
+    } catch (e) { return fail(e); }
+  });
+
   mcp.registerTool('goral_rip', { description: "Rip one pack, paid in USDC over x402 from THIS agent's own wallet (GORAL_MCP_KEY_FILE). Cards go to `to` (default: the agent's wallet). Requires GORAL_MCP_ALLOW_RIP=1, an 18+/not-US/allowed operator, and stays under GORAL_MCP_DAILY_USD.", inputSchema: { series: z.number().int().nonnegative(), to: z.string().optional() } }, async ({ series, to }) => {
     try {
       const keyFile = process.env.GORAL_MCP_KEY_FILE;

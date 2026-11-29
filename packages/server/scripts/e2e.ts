@@ -260,7 +260,7 @@ async function main() {
     const packs = await client.callTool({ name: 'goral_packs', arguments: {} });
     const v = await client.callTool({ name: 'goral_verify_card', arguments: { card_id: first.cards[3]!.id } });
     const vt = JSON.parse((v.content as { text: string }[])[0]!.text) as { match: boolean };
-    assert(!packs.isError && vt.match, 'mcp failed');
+    assert(!packs.isError && vt.match && tools.tools.length >= 9, "mcp failed");
     await client.close();
     return { detail: `${tools.tools.length} tools (${tools.tools.map((t) => t.name).join(', ')}); verify match ${vt.match}` };
   });

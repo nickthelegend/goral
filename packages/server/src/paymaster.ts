@@ -1,6 +1,6 @@
 /* Gas sponsorship for Base Account users (ERC-7677 paymaster web service on Coinbase Developer Platform).
  * The web app sends wallet_sendCalls with capabilities.paymasterService.url = <server>/api/paymaster. This proxy only
- * sponsors calls to USDC (approve) and the Goral contract (buyPack, redeem, claimSet, transfers), then forwards to
+ * sponsors calls to USDC (approve), Goral (buys, gifts, sells, redeems, sets), GoralCircles and GoralSocial, then forwards to
  * CDP with CDP_API_KEY. Without the key it answers "Setup required" and the wallet pays its own gas.
  * Adapted from Orak Base. Copyright (c) 2026 Nivesh Gajengi. MIT License. */
 import type { Hono } from 'hono';
@@ -31,7 +31,8 @@ export function mountPaymaster(app: Hono) {
     } catch {
       return fail(400, -32602, 'The user operation is not a Base Account execute / executeBatch call');
     }
-    const allowed = [getAddress(USDC), ...(deployment() ? [getAddress(deployment()!.goral)] : [])];
+    const d = deployment();
+    const allowed = [getAddress(USDC), ...(d ? [d.goral, d.circles, d.social].filter(Boolean).map((a) => getAddress(a)) : [])];
     const outside = targets.filter((t) => !allowed.includes(t));
     if (!targets.length || outside.length) return fail(400, -32602, `Goral sponsors gas only for its own calls; not for ${outside.join(', ') || 'an empty call'}`);
     if (!paymasterReady()) return fail(503, -32000, 'Setup required: CDP_API_KEY is not set, so gas is not sponsored. The wallet pays its own gas.');
