@@ -1,0 +1,27 @@
+{
+  "name": "@goral/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "dev": "tsx watch src/main.ts",
+    "deploy": "tsx scripts/deploy.ts",
+    "e2e": "tsx scripts/e2e.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.12.0",
+    "@goral/core": "workspace:*",
+    "@hono/node-server": "^1.19.0",
+    "@x402/core": "2.30.0",
+    "@x402/evm": "2.30.0",
+    "@x402/fetch": "2.30.0",
+    "@x402/hono": "2.30.0",
+    "hono": "^4.10.0",
+    "viem": "2.53.1"
+  },
+  "devDependencies": { "@types/node": "^24.0.0", "tsx": "^4.20.0", "typescript": "^5.9.3", "vitest": "^4.0.0" }
+}

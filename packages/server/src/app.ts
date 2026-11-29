@@ -1,0 +1,134 @@
+/* Goral's HTTP server: the API the web app, the MCP server and other agents use.
+ * Copyright (c) 2026 Nivesh Gajengi. MIT License. */
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { streamSSE } from 'hono/streaming';
+import { serveStatic } from '@hono/node-server/serve-static';
+import { encodeFunctionData, erc20Abi, getAddress, parseEther, toHex, type Address } from 'viem';
+import type Anthropic from '@anthropic-ai/sdk';
+import { ENTROPY, USDC, evBps, goralAbi } from '@goral/core';
+import { ROOT, deployment, isLocalRpc, network, publicClient, rpcUrl } from './chain.ts';
+import { SetupRequired, binder, card, dep, feed, packCards, packs, verifyCard } from './reads.ts';
+import { geoGate, ATTEST, blocked } from './geo.ts';
+import { mountPaymaster, paymasterReady } from './paymaster.ts';
+import { mountX402 } from './x402.ts';
+import { agentKey, facilitatorKey, relayKey } from './keys.ts';
+import { anthropicKey, runAgent, MODEL } from './agent.ts';
+import { builderCode } from './rip.ts';
+import { basename } from './names.ts';
+
+export function createApp(opts: { selfUrl: () => string; keeper?: { address: string } | null }) {
+  const app = new Hono();
+  app.use('/api/*', cors());
+  app.onError((e, c) => {
+    if (e instanceof SetupRequired) return c.json({ error: e.message, code: 'setup_required' }, 503);
+    return c.json({ error: e.message.split('\n')[0] }, 500);
+  });
+
+  const relay = relayKey();
+  const agent = agentKey();
+  const fac = facilitatorKey();
+
+  app.get('/api/health', async (c) => {
+    const d = deployment();
+    const block = await publicClient().getBlockNumber().catch(() => null);
+    return c.json({
+      ok: block != null, network: network(), chainId: 8453, rpc: isLocalRpc() ? `local fork (${rpcUrl()})` : rpcUrl().includes('mainnet.base.org') ? 'Base public RPC' : 'custom RPC', block: block?.toString() ?? null,
+      goral: d?.goral ?? null, deployBlock: d?.deployBlock ?? null, entropy: { contract: ENTROPY, provider: d?.entropyProvider ?? null, revealer: network() === 'fork' ? 'our own provider (fork)' : 'Pyth Fortuna' },
+      builderCode: builderCode() ?? 'Setup required: BASE_BUILDER_CODE', builderCodeValue: builderCode(), paymaster: paymasterReady() ? 'CDP' : 'Setup required: CDP_API_KEY',
+      agent: anthropicKey() ? { model: MODEL, wallet: agent.address } : 'Setup required: ANTHROPIC_API_KEY', x402: { relay: relay.address, facilitator: process.env.X402_FACILITATOR_URL ? 'hosted' : fac.address },
+      keeper: opts.keeper?.address ?? null, attestHeader: ATTEST, blockedCountries: [...blocked()],
+    });
+  });
+
+  app.get('/api/packs', async (c) => c.json({ packs: await packs() }));
+  app.get('/api/binder/:address', async (c) => c.json(await binder(getAddress(c.req.param('address')))));
+  app.get('/api/card/:id', async (c) => {
+    const r = await card(Number(c.req.param('id')));
+    return r ? c.json(r) : c.json({ error: 'No such card (or it was redeemed for its stock)' }, 404);
+  });
+  app.get('/api/card/:id/verify', async (c) => c.json(await verifyCard(Number(c.req.param('id')))));
+  app.get('/api/feed', async (c) => c.json({ pulls: await feed(16) }));
+  app.get('/api/sets', async (c) => {
+    const d = dep();
+    const n = Number(await publicClient().readContract({ address: d.goral, abi: goralAbi, functionName: 'setCount' }));
+    const sets = [];
+    for (let i = 0; i < n; i++) sets.push({ id: i, ...((await publicClient().readContract({ address: d.goral, abi: goralAbi, functionName: 'setDef', args: [i] })) as object) });
+    return c.json({ sets: JSON.parse(JSON.stringify(sets, (_k, v) => (typeof v === 'bigint' ? v.toString() : v))) });
+  });
+  app.get('/api/name/:address', async (c) => c.json(await basename(getAddress(c.req.param('address')))));
+  app.get('/api/pack/:id/cards', async (c) => c.json(await packCards(Number(c.req.param('id')))));
+  app.get('/api/pack/:id', async (c) => {
+    const p = await publicClient().readContract({ address: dep().goral, abi: goralAbi, functionName: 'pack', args: [BigInt(c.req.param('id'))] });
+    return c.json(JSON.parse(JSON.stringify(p, (_k, v) => (typeof v === 'bigint' ? v.toString() : v))));
+  });
+
+  // Rips need the US / gambling gate. The browser signs buyPack itself; this route checks the gate and hands back the
+  // Builder Code so the wallet's transaction carries it.
+  app.post('/api/rip/check', geoGate(), async (c) => c.json({ ok: true, builderCode: builderCode(), goral: dep().goral, usdc: USDC }));
+
+  mountPaymaster(app);
+  app.use('/x402/rip/*', geoGate()); // the gate runs before the 402 terms, so a blocked visitor is never asked to pay
+  const x = mountX402(app, { relay, facilitatorKey: fac, agent, payTo: relay.address, priceUsd: Number(process.env.GORAL_PACK_USD || '1'), selfUrl: opts.selfUrl });
+
+  app.post('/api/chat', geoGateReadsOk(), async (c) => {
+    const body = await c.req.json<{ messages: Anthropic.MessageParam[]; address?: string }>();
+    const user = body.address && /^0x[0-9a-fA-F]{40}$/.test(body.address) ? getAddress(body.address) : null;
+    return streamSSE(c, async (s) => {
+      await runAgent({
+        messages: body.messages.slice(-16), user,
+        gift: async (series, to) => {
+          const g = c.req.header('x-goral-attest') === ATTEST;
+          if (!g) throw new Error('Confirm you are 18+, not a US person and allowed to buy packs before the agent can gift one');
+          return x.giftPack(series, to);
+        },
+        onEvent: (e) => void s.writeSSE({ event: e.type, data: JSON.stringify(e) }),
+      });
+    });
+  });
+
+  // ---------------------------------------------------------------- fork only: the browser's test wallet talks to the fork
+  const RPC_METHODS = new Set(['eth_chainId', 'eth_blockNumber', 'eth_call', 'eth_estimateGas', 'eth_gasPrice', 'eth_maxPriorityFeePerGas', 'eth_feeHistory', 'eth_getBlockByNumber', 'eth_getTransactionCount', 'eth_getTransactionReceipt', 'eth_getTransactionByHash', 'eth_sendRawTransaction', 'eth_getBalance', 'eth_getLogs', 'eth_getCode']);
+  app.post('/api/rpc', async (c) => {
+    if (network() !== 'fork' || !isLocalRpc()) return c.json({ error: 'The RPC proxy is only for a local fork; on mainnet your wallet uses its own RPC' }, 403);
+    const body = await c.req.json<{ method: string } | { method: string }[]>();
+    const calls = Array.isArray(body) ? body : [body];
+    if (calls.some((x) => !RPC_METHODS.has(x.method))) return c.json({ error: 'Method not allowed through the fork proxy' }, 403);
+    const r = await fetch(rpcUrl(), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    return c.body(await r.text(), r.status as 200, { 'content-type': 'application/json' });
+  });
+
+  // ---------------------------------------------------------------- fork only: a test wallet with ETH and USDC
+  app.post('/api/fork/fund', async (c) => {
+    if (network() !== 'fork' || !isLocalRpc()) return c.json({ error: 'Only on a local fork' }, 403);
+    const { address } = await c.req.json<{ address: string }>();
+    const to = getAddress(address);
+    const pub = publicClient();
+    const holder = (process.env.GORAL_USDC_HOLDER as Address) || '0x4e65fE4DbA92790696d040ac24Aa414708F5c0AB';
+    await pub.request({ method: 'anvil_setBalance' as never, params: [to, toHex(parseEther('0.05'))] as never });
+    await pub.request({ method: 'anvil_impersonateAccount' as never, params: [holder] as never });
+    await pub.request({ method: 'anvil_setBalance' as never, params: [holder, toHex(parseEther('1'))] as never });
+    const hash = (await pub.request({ method: 'eth_sendTransaction' as never, params: [{ from: holder, to: USDC, data: encodeFunctionData({ abi: erc20Abi, functionName: 'transfer', args: [to, 25_000_000n] }) }] as never })) as `0x${string}`;
+    await pub.waitForTransactionReceipt({ hash });
+    await pub.request({ method: 'anvil_stopImpersonatingAccount' as never, params: [holder] as never });
+    return c.json({ ok: true, eth: '0.05', usdc: '25', usdcTx: hash, note: 'Fork only: ETH set with anvil_setBalance, USDC moved from a real holder by impersonation.' });
+  });
+
+  // ---------------------------------------------------------------- the web app and the art
+  const web = resolve(ROOT, 'apps/web/dist');
+  app.use('/art/*', serveStatic({ root: resolve(ROOT, 'assets'), rewriteRequestPath: (p) => p.replace(/^\/art/, '') }));
+  if (existsSync(web)) {
+    app.use('/*', serveStatic({ root: web }));
+    app.get('*', (c) => c.html(readFileSync(resolve(web, 'index.html'), 'utf8')));
+  }
+  return app;
+}
+
+/** Chat is readable everywhere; only the gift tool is gated (checked inside). */
+function geoGateReadsOk() {
+  return async (_c: unknown, next: () => Promise<void>) => next();
+}
+
+export { evBps };
