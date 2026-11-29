@@ -9,7 +9,7 @@ Judged on Base Stocks Maxxing's own terms.
 | Criterion | Score | Why |
 |---|---|---|
 | **Product quality** | **8.5** | See the breakdown below. |
-| **Fit to the track** (Meme & Community) | **8** | "Giftable stock collectibles" is Base's own example idea, and sets make collector clubs around tokenized stocks. Track availability is a team problem, not a product one (see [NICK.md](NICK.md)). |
+| **Fit to the track** (Meme & Community) | **8** | "Giftable stock collectibles" is Base's own example idea, and sets make collector clubs around tokenized stocks. It goes in under a different team from Clashy Base (see [NICK.md](NICK.md)). |
 | **Base integration** | **8** | Builder Codes on every call, read back in the e2e; Base Account batches; a paymaster proxy; x402 rips; Basenames; B20 stocks; Chainlink; Pyth Entropy on Base. The real Builder Code and the CDP key are still Setup required. |
 | **Innovation** | **8** | Gacha exists (ripStokx, Courtyard, FWA), but packs whose prize is real tokenized stock, under a five-Grail solvency lock and an on-chain EV, are new on Base. |
 | **Traction** | **1** | Nothing is on mainnet, so no real wallets have used it yet. |

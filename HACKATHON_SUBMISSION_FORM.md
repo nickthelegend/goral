@@ -2,25 +2,27 @@
 
 Deadline: **Dec 12 2026, 23:59 UTC** (Quest Page FAQ and Official Rules §2; the "Dec 5" on the application form is stale).
 
-**Track: decide first.** One submission per track per team (§5), and the team's three tracks are already used:
-Clashy = Meme & Community, Orak Base = Agentic, Noren = Programmable. Goral fits **Meme & Community Economies** best
-("giftable stock collectibles" is one of Base's example ideas there). See [docs/NICK.md](docs/NICK.md).
+**Track: Meme & Community Economies.** Nick decided on Nov 29 to enter Goral as well as Clashy Base, so Goral must be
+submitted by a **different team** from Clashy Base: Rules §5, "each Entrant or Team may submit one (1) Submission per
+Track". Which team, and the risk of one person sitting on both teams, are in [docs/NICK.md](docs/NICK.md).
 
 Fields marked **NICK** need his input. Bracketed parts get filled after mainnet.
 
 | Field | Answer |
 |---|---|
 | Project name | Goral |
-| Full name / email / X handle | **NICK** |
+| Team name | **NICK** (a team other than Clashy Base's) |
+| Team Representative: full name / email / X handle | **NICK** (Rules §4: "Each Team must name one member as its representative") |
+| Team members (up to five, each an eligible Entrant 18+) | **NICK** |
 | Describe your project in 1-2 sentences | Goral sells foil stock packs on Base: rip one for $1 of USDC, Pyth Entropy draws the cards on chain, and every card is an NFT backed 1:1 by real Coinbase tokenized stock (NVDAc, TSLAc, SPCXc, AAPLc), so the rarest pulls hold the most stock. The odds are frozen on chain, the expected value is published, and anyone can re-derive any card from Pyth's own events. |
 | Current stage | Prototype on a Base mainnet fork. [Live on Base mainnet once funded] |
 | Does your project have a token? | No |
 | Entry type | Build New |
-| Intended Base track | Meme and Community Economies (alternative: Programmable Stock Markets) |
+| Intended Base track | Meme and Community Economies |
 | Launch partners | Bankr (no integration yet); BaseStonk (no integration yet) |
 | Product or demo URL | **NICK**: [hosted URL], https://github.com/nickthelegend/goral |
 | X post with the demo video (tags @buildonbase) | **NICK**: [link] |
-| Track(s) | as above |
+| Track(s) | Meme and Community Economies only (one project, one track) |
 
 ## What was built during the Quest Period (Nov 5 – Dec 12 2026)
 Everything. The repository's first commit is Nov 29 2026.
