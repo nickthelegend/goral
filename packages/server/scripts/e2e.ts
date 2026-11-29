@@ -217,6 +217,8 @@ async function main() {
     const r = await fetch(`${URL_}/api/share/${first.packId}.png`);
     const buf = Buffer.from(await r.arrayBuffer());
     assert(r.status === 200 && r.headers.get('content-type') === 'image/png' && buf.readUInt32BE(16) === 1200 && buf.readUInt32BE(20) === 630, `png ${r.status}`);
+    mkdirSync(resolve(ROOT, 'docs/proof'), { recursive: true });
+    writeFileSync(resolve(ROOT, `docs/proof/share-card-pack-${first.packId}.png`), buf);
     const page = await (await fetch(`${URL_}/share/${first.packId}`)).text();
     assert(page.includes('og:image') && page.includes('fc:miniapp') && page.includes('launch_miniapp'), 'share tags');
     const m = (await get('/.well-known/farcaster.json')).body as { miniapp?: { requiredChains: string[] } };

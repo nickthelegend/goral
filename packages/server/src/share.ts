@@ -34,7 +34,9 @@ export async function shareCard(packId: number): Promise<Buffer> {
   const price = pc.priceUsd ?? 1;
   const ratio = total / price;
   const col = RCOL[best.rarity]!;
-  const headline = best.rarity >= 4 ? `${RARITY[best.rarity]} ${best.mult}× ${best.stock}` : ratio >= 1 ? `${ratio.toFixed(1)}× my money back` : `${best.rarity === 0 ? 'Five' : 'A'} ${RARITY[best.rarity]}${best.rarity === 0 ? 's' : ''}. Brutal.`;
+  // two short lines that fit left of the card art (x < 760)
+  const allCommon = pc.cards.every((c) => c.rarity === 0);
+  const [h1, h2] = best.rarity >= 4 ? [`${RARITY[best.rarity]}`, `${best.mult}× ${best.stock}`] : ratio >= 1 ? [`${ratio.toFixed(1)}×`, 'my money back'] : allCommon ? [`${pc.cards.length} Commons.`, 'Brutal.'] : [`A ${RARITY[best.rarity]}`, `${best.mult}× ${best.stock}`];
   const sub = `$${total.toFixed(2)} of real ${best.stock} stock from a $${price.toFixed(2)} pack`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
   <defs>
@@ -45,10 +47,11 @@ export async function shareCard(packId: number): Promise<Buffer> {
   <rect width="1200" height="630" fill="url(#spot)"/>
   <rect y="430" width="1200" height="200" fill="url(#floor)"/>
   <text x="72" y="104" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="26" font-weight="700" letter-spacing="5" fill="${col}">GORAL · PACK #${packId}</text>
-  <text x="72" y="214" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="78" font-weight="700" fill="#f3f0e9">${esc(headline)}</text>
-  <text x="72" y="276" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="32" fill="#a69f94">${esc(sub)}</text>
-  ${pc.cards.map((c, i) => `<rect x="${72 + i * 64}" y="318" width="52" height="72" rx="8" fill="${RCOL[c.rarity]}" fill-opacity="${c.rarity === best.rarity ? 1 : 0.35}"/><text x="${98 + i * 64}" y="362" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#0e0d0c">${c.mult}×</text>`).join('')}
-  <text x="72" y="470" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="28" fill="#f3f0e9">pulled by ${esc(who)}</text>
+  <text x="72" y="196" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="76" font-weight="700" fill="#f3f0e9">${esc(h1)}</text>
+  <text x="72" y="276" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="76" font-weight="700" fill="${col}">${esc(h2)}</text>
+  <text x="72" y="330" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="28" fill="#a69f94">${esc(sub)}</text>
+  ${pc.cards.map((c, i) => `<rect x="${72 + i * 64}" y="364" width="52" height="72" rx="8" fill="${RCOL[c.rarity]}" fill-opacity="${c.rarity === best.rarity ? 1 : 0.35}"/><text x="${98 + i * 64}" y="408" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#0e0d0c">${c.mult}×</text>`).join('')}
+  <text x="72" y="490" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="28" fill="#f3f0e9">pulled by ${esc(who)}</text>
   <text x="72" y="560" font-family="Menlo, monospace" font-size="20" fill="#8b847a">Drawn by Chainlink VRF on Base${network() === 'fork' ? ' (mainnet fork)' : ''} · priced by Chainlink · every card backed 1:1</text>
 </svg>`;
   const base = sharp(Buffer.from(svg)).png();

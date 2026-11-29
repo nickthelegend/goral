@@ -1,0 +1,157 @@
+{
+  "phone": {
+    "packs": 16.02,
+    "wallet": 22.52,
+    "odds": 33.52,
+    "rip": 37.56,
+    "nvda-tear": 39.2,
+    "nvda-statement": 40.74,
+    "nvda-drawing": 43.44,
+    "nvda-reveal": 51.25,
+    "nvda-card2": 53.71,
+    "nvda-card3": 55.74,
+    "nvda-card4": 57.78,
+    "nvda-card5": 59.79,
+    "nvda-total": 61.81,
+    "firstPack": 1,
+    "more": 64.81,
+    "nvda2-tear": 65.63,
+    "nvda2-drawing": 66.65,
+    "nvda2-reveal": 70.44,
+    "nvda2-total": 71.38,
+    "nvda3-tear": 73.19,
+    "nvda3-drawing": 74.2,
+    "nvda3-reveal": 78,
+    "nvda3-total": 78.92,
+    "nvda4-tear": 80.74,
+    "nvda4-drawing": 81.77,
+    "nvda4-reveal": 85.56,
+    "nvda4-rare": 85.56,
+    "nvda4-card2": 89.57,
+    "nvda4-card3": 91.59,
+    "nvda4-card4": 93.6,
+    "nvda4-card5": 95.62,
+    "nvda4-total": 97.65,
+    "nvda5-tear": 101.5,
+    "nvda5-drawing": 102.51,
+    "nvda5-reveal": 106.32,
+    "nvda5-total": 107.24,
+    "nvda6-tear": 109.05,
+    "nvda6-drawing": 110.06,
+    "nvda6-reveal": 113.85,
+    "nvda6-rare": 121.95,
+    "nvda6-card2": 117.92,
+    "nvda6-card3": 119.93,
+    "nvda6-card4": 121.95,
+    "nvda6-card5": 126.19,
+    "nvda6-total": 128.22,
+    "rarePack": 6,
+    "rarePackId": 6,
+    "packsRipped": 6,
+    "more-end": 131.22,
+    "binder": 132.31,
+    "sell": 135.94,
+    "sell-quote": 136.77,
+    "sold": 146.71,
+    "gift": 149.81,
+    "gift-sent": 153.12,
+    "santa": 156.15,
+    "santa-in": 157.72,
+    "feed": 161.3,
+    "reacted": 161.39,
+    "agent": 164.7,
+    "agent-answer": 168.51,
+    "agent-gift": 180.75
+  },
+  "desktop": {
+    "landing": 1.72,
+    "landing-scroll": 7.76,
+    "fair": 10.86,
+    "feeds": 18.23,
+    "flipCard": 29,
+    "flip": 19.4,
+    "flip-verdict": 19.56,
+    "flip-roll": 26.07,
+    "leaderboards": 30.47
+  },
+  "ripLog": [
+    {
+      "label": "nvda",
+      "packId": 1,
+      "best": 1,
+      "cards": [
+        "Uncommon 1x",
+        "Common 0.5x",
+        "Common 0.5x",
+        "Uncommon 1x",
+        "Common 0.5x"
+      ],
+      "totalUsd": 0.6999960096650236
+    },
+    {
+      "label": "nvda2",
+      "packId": 2,
+      "best": 1,
+      "cards": [
+        "Uncommon 1x",
+        "Common 0.5x",
+        "Common 0.5x",
+        "Common 0.5x",
+        "Common 0.5x"
+      ],
+      "totalUsd": 0.5999954975546309
+    },
+    {
+      "label": "nvda3",
+      "packId": 3,
+      "best": 1,
+      "cards": [
+        "Common 0.5x",
+        "Common 0.5x",
+        "Uncommon 1x",
+        "Uncommon 1x",
+        "Common 0.5x"
+      ],
+      "totalUsd": 0.6999960096650236
+    },
+    {
+      "label": "nvda4",
+      "packId": 4,
+      "best": 2,
+      "cards": [
+        "Rare 2x",
+        "Common 0.5x",
+        "Common 0.5x",
+        "Common 0.5x",
+        "Uncommon 1x"
+      ],
+      "totalUsd": 0.899995518864264
+    },
+    {
+      "label": "nvda5",
+      "packId": 5,
+      "best": 1,
+      "cards": [
+        "Common 0.5x",
+        "Uncommon 1x",
+        "Common 0.5x",
+        "Uncommon 1x",
+        "Common 0.5x"
+      ],
+      "totalUsd": 0.6999960096650236
+    },
+    {
+      "label": "nvda6",
+      "packId": 6,
+      "best": 5,
+      "cards": [
+        "Rare 2x",
+        "Common 0.5x",
+        "Common 0.5x",
+        "Legendary 25x",
+        "Uncommon 1x"
+      ],
+      "totalUsd": 5.799984251756425
+    }
+  ]
+}

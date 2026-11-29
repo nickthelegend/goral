@@ -1,86 +1,114 @@
 <template>
   <style>
-    @font-face { font-family: 'Tilt Warp'; src: url('assets/fonts/TiltWarp-400.woff2') format('woff2'); font-weight: 400; }
-    @font-face { font-family: 'Nunito Sans'; src: url('assets/fonts/NunitoSans-600.woff2') format('woff2'); font-weight: 600; }
-    @font-face { font-family: 'Nunito Sans'; src: url('assets/fonts/NunitoSans-900.woff2') format('woff2'); font-weight: 900; }
-    #root { position: absolute; inset: 0; overflow: hidden; background: #0a0420; font-family: 'Nunito Sans'; color: #f3eeff; }
-    #pr-bg { position: absolute; inset: 0; background: radial-gradient(55% 60% at 75% 45%, rgba(157, 75, 255, 0.32), transparent 70%), radial-gradient(40% 50% at 10% 90%, rgba(31, 229, 224, 0.14), transparent 70%), url('assets/art/space-wide.webp') center / cover; }
-    #pr-desk { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; }
-    #pr-desk video { position: absolute; left: 0; top: 0; width: 1920px; height: 1200px; object-fit: cover; object-position: top; }
-    #pr-phone { position: absolute; left: 1250px; top: 32px; width: 486px; height: 1016px; border-radius: 58px; padding: 12px; background: linear-gradient(160deg, #2b2050, #120a2c); box-shadow: 0 40px 90px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(196, 176, 255, 0.25), 0 0 80px rgba(157, 75, 255, 0.35); }
-    #pr-screen { position: absolute; left: 12px; top: 12px; width: 462px; height: 992px; border-radius: 46px; overflow: hidden; background: #0a0420; }
+    @font-face { font-family: 'Gantari'; src: url('assets/fonts/Gantari-400.woff2') format('woff2'); font-weight: 400; }
+    @font-face { font-family: 'Gantari'; src: url('assets/fonts/Gantari-500.woff2') format('woff2'); font-weight: 500; }
+    @font-face { font-family: 'Gantari'; src: url('assets/fonts/Gantari-600.woff2') format('woff2'); font-weight: 600; }
+    @font-face { font-family: 'Fira Mono'; src: url('assets/fonts/Fira-Mono-400.woff2') format('woff2'); font-weight: 400; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #0e0d0c; font-family: 'Gantari'; color: #f3f0e9; }
+    #pr-bg { position: absolute; inset: 0; background: #0e0d0c url('assets/art/stage.webp') center top / cover no-repeat; }
+    .desk { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0e0d0c; opacity: 0; }
+    .desk video { position: absolute; left: 0; top: 0; width: 1920px; height: 1200px; object-fit: cover; object-position: top; }
+    #pr-phone { opacity: 0; position: absolute; left: 1262px; top: 34px; width: 486px; height: 1012px; border-radius: 60px; padding: 12px; background: linear-gradient(160deg, #2a2723, #121110); box-shadow: 0 50px 100px rgba(0, 0, 0, 0.7), 0 0 0 2px rgba(243, 240, 233, 0.08), 0 0 120px rgba(47, 107, 255, 0.28); }
+    #pr-screen { position: absolute; left: 12px; top: 12px; width: 462px; height: 988px; border-radius: 48px; overflow: hidden; background: #0e0d0c; }
     #pr-screen video { position: absolute; left: 0; top: 0; width: 462px; height: 1000px; object-fit: cover; object-position: top; }
-    .pr-copy { position: absolute; left: 150px; top: 330px; width: 1060px; }
-    .pr-copy .eb { font-weight: 900; font-size: 28px; letter-spacing: 5px; text-transform: uppercase; color: #1fe5e0; }
-    .pr-copy h2 { font-family: 'Tilt Warp'; font-weight: 400; font-size: 96px; line-height: 1; letter-spacing: -2px; margin-top: 18px; }
-    .pr-copy p { font-weight: 600; font-size: 38px; line-height: 1.35; color: #c9bfe6; margin-top: 26px; max-width: 900px; }
-    .pr-copy p b { color: #f3eeff; font-weight: 900; }
-    .grad { background: linear-gradient(95deg, #1fe5e0, #c9b5ff 45%, #ff6ad5 75%, #ffc65e); -webkit-background-clip: text; background-clip: text; color: transparent; }
-    #pr-tag { position: absolute; left: 150px; bottom: 64px; font-weight: 600; font-size: 28px; color: #c9bfe6; }
-    #pr-tag b { color: #ffc65e; font-weight: 900; }
-    #pr-vault { position: absolute; left: 150px; top: 170px; width: 1620px; }
-    #pr-vault h2 { font-family: 'Tilt Warp'; font-weight: 400; font-size: 110px; letter-spacing: -2px; }
-    #pr-vault p { font-weight: 600; font-size: 38px; color: #c9bfe6; margin-top: 20px; }
-    .vrow { display: flex; align-items: center; gap: 28px; margin-top: 34px; }
-    .vrow img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; }
-    .vrow .amt { font-family: 'Tilt Warp'; font-size: 58px; width: 520px; }
-    .vrow .bar { height: 22px; border-radius: 11px; background: linear-gradient(90deg, #1fe5e0, #9d4bff, #ff6ad5); box-shadow: 0 0 24px rgba(31, 229, 224, 0.5); }
-    #pr-x402 { position: absolute; left: 150px; top: 760px; width: 960px; padding: 26px 30px; border-radius: 26px; background: rgba(31, 229, 224, 0.1); box-shadow: inset 0 0 0 2px rgba(31, 229, 224, 0.45); font-weight: 600; font-size: 31px; line-height: 1.35; }
-    #pr-x402 b { color: #1fe5e0; font-weight: 900; }
+    .copy { position: absolute; left: 150px; top: 300px; width: 1000px; }
+    .copy .eb { font-family: 'Fira Mono'; font-size: 24px; letter-spacing: 6px; text-transform: uppercase; color: #8fb0ff; }
+    .copy h2 { font-weight: 500; font-size: 104px; line-height: 0.98; letter-spacing: -4px; margin-top: 22px; }
+    .copy h2 em { font-style: normal; color: #5a8bff; }
+    .copy h2 .gold { color: #ffb547; }
+    .copy p { font-size: 36px; line-height: 1.4; color: #a69f94; margin-top: 28px; max-width: 900px; }
+    .copy p b { color: #f3f0e9; font-weight: 500; }
+    .speed { position: absolute; left: 150px; top: 230px; padding: 10px 20px; border-radius: 999px; background: rgba(47, 107, 255, 0.18); box-shadow: inset 0 0 0 2px rgba(90, 139, 255, 0.6); font-family: 'Fira Mono'; font-size: 24px; color: #cfdcff; }
+    .counter { position: absolute; left: 150px; top: 720px; display: flex; gap: 14px; }
+    .counter span { width: 64px; height: 88px; border-radius: 12px; display: grid; place-items: center; font-family: 'Fira Mono'; font-size: 26px; color: #77706a; background: #181614; box-shadow: inset 0 0 0 2px #2d2925; }
+    .counter span.on { color: #0e0d0c; background: #f3f0e9; }
+    .counter span.gold { color: #0e0d0c; background: #ffb547; box-shadow: 0 0 40px rgba(255, 181, 71, 0.6); }
+    .dtag { position: absolute; right: 40px; bottom: 40px; padding: 12px 20px; border-radius: 14px; background: rgba(14, 13, 12, 0.82); font-family: 'Fira Mono'; font-size: 22px; color: #f3f0e9; box-shadow: inset 0 0 0 1px #2d2925; }
+    .dtag b { color: #5a8bff; font-weight: 400; }
+    #pr-share { position: absolute; left: 360px; top: 150px; width: 1200px; }
+    #pr-share img { width: 1200px; border-radius: 24px; box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(243, 240, 233, 0.1); }
+    #pr-share .cap { font-family: 'Fira Mono'; font-size: 22px; color: #a69f94; margin-top: 18px; }
+    #pr-tag { position: absolute; left: 150px; bottom: 52px; font-family: 'Fira Mono'; font-size: 22px; color: #77706a; }
+    #pr-tag b { color: #a69f94; font-weight: 400; }
   </style>
   <div id="root" data-composition-id="product" data-width="1920" data-height="1080">
-    <div id="pr-bg" class="clip" data-start="0" data-duration="81"></div>
+    <div id="pr-bg" class="clip" data-start="0" data-duration="115.15"></div>
 
-    <div id="pr-desk"><video id="v0" class="clip" src="assets/footage/desktop.mp4" muted playsinline data-start="0" data-duration="6.2" data-media-start="1.3" data-track-index="1"></video></div>
+    <!-- desktop beats, full frame -->
+    <div id="d1" class="desk"><video id="vd1" src="assets/footage/desktop.mp4" muted playsinline data-start="0" data-duration="6" data-media-start="1.7" data-track-index="1"></video><div class="dtag"><b>●</b> live · the landing</div></div>
+    <div id="d2" class="desk"><video id="vd2" src="assets/footage/desktop.mp4" muted playsinline data-start="60.85" data-duration="11" data-media-start="19.3" data-track-index="1"></video><div class="dtag"><b>Flip</b> · card #29, the Legendary, re-derived from its VRF proof</div></div>
+    <div id="d3" class="desk"><video id="vd3" src="assets/footage/desktop.mp4" muted playsinline data-start="98.45" data-duration="3.7" data-media-start="30.4" data-track-index="1"></video><div class="dtag"><b>Leaderboards</b> · from on-chain events</div></div>
+
+    <!-- the phone -->
     <div id="pr-phone">
       <div id="pr-screen">
-        <video id="v1" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="6" data-duration="3" data-media-start="6.4" data-track-index="1"></video>
-        <video id="v2" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="9" data-duration="10.6" data-media-start="10.6" data-playback-rate="0.45" data-track-index="1"></video>
-        <video id="v3" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="19.6" data-duration="23" data-media-start="15.4" data-track-index="1"></video>
-        <video id="v4" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="47.8" data-duration="5.2" data-media-start="59.4" data-track-index="1"></video>
-        <video id="v5" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="53" data-duration="5" data-media-start="64.5" data-track-index="1"></video>
-        <video id="v6" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="58" data-duration="8" data-media-start="71" data-track-index="1"></video>
-        <video id="v7" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="66" data-duration="15" data-media-start="78.2" data-track-index="1"></video>
+        <video id="p02" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="6" data-duration="6.2" data-media-start="16.2" data-track-index="2"></video>
+        <video id="p03" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="12.2" data-duration="3.8" data-media-start="33.6" data-track-index="2"></video>
+        <video id="p04" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="16" data-duration="6" data-media-start="39" data-track-index="2"></video>
+        <video id="p05" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="22" data-duration="2.6" data-media-start="43.6" data-track-index="2"></video>
+        <video id="p06" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="24.6" data-duration="5.2" data-media-start="50.9" data-track-index="2"></video>
+        <video id="p07" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="29.8" data-duration="3.4" data-media-start="61.6" data-track-index="2"></video>
+        <video id="p08" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="33.2" data-duration="11.05" data-media-start="64.8" data-playback-rate="4" data-track-index="2"></video>
+        <video id="p09" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="44.25" data-duration="2.2" data-media-start="108.9" data-track-index="2"></video>
+        <video id="p10" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="46.45" data-duration="4.4" data-media-start="113.6" data-track-index="2"></video>
+        <video id="p11" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="50.85" data-duration="2" data-media-start="117.8" data-playback-rate="2" data-track-index="2"></video>
+        <video id="p12" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="52.85" data-duration="4.6" data-media-start="121.8" data-track-index="2"></video>
+        <video id="p13" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="57.45" data-duration="3.4" data-media-start="128" data-track-index="2"></video>
+        <video id="p15" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="71.85" data-duration="4.4" data-media-start="136.6" data-track-index="2"></video>
+        <video id="p16" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="76.25" data-duration="3.2" data-media-start="146.4" data-track-index="2"></video>
+        <video id="p17" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="79.45" data-duration="6.4" data-media-start="149.8" data-track-index="2"></video>
+        <video id="p18" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="85.85" data-duration="5.2" data-media-start="156.1" data-track-index="2"></video>
+        <video id="p19" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="91.05" data-duration="3.4" data-media-start="161.2" data-track-index="2"></video>
+        <video id="p22" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="102.15" data-duration="9" data-media-start="164.6" data-track-index="2"></video>
+        <video id="p23" class="clip" src="assets/footage/phone.mp4" muted playsinline data-start="111.15" data-duration="4" data-media-start="180.6" data-track-index="2"></video>
       </div>
     </div>
 
-    <div id="c1" class="pr-copy clip" data-start="6.2" data-duration="2.8"><div class="eb">Stock packs on Base</div><h2>Four foil <span class="grad">packs.</span></h2><p>NVIDIA, Tesla, SpaceX and Apple. <b>$1 of USDC</b> each, on Base.</p></div>
-    <div id="c2" class="pr-copy clip" data-start="9.2" data-duration="10.2"><div class="eb">What's inside</div><h2>Odds frozen <span class="grad">on chain.</span></h2><p>Expected value <b>92.13% per card</b>, published by the contract. Most cards are Common. We say so.</p></div>
-    <div id="c3" class="pr-copy clip" data-start="19.8" data-duration="6"><div class="eb">Rip</div><h2>The tear <span class="grad">is the buy.</span></h2><p>An exact 1 USDC approve, then <b>buyPack</b>, then a <b>Pyth Entropy</b> request.</p></div>
-    <div id="c4" class="pr-copy clip" data-start="26" data-duration="4.2"><div class="eb">Pyth Entropy</div><h2>Drawn <span class="grad">on chain.</span></h2><p>The reveal calls back into Goral, which mints the cards.</p></div>
-    <div id="c5" class="pr-copy clip" data-start="30.4" data-duration="12"><div class="eb">A real pull, not staged</div><h2>Real stock <span class="grad">inside.</span></h2><p>Every card is an NFT holding <b>NVDAc</b>; rarity is how much. This pack drew five Commons: <b>$0.50 of NVDAc from $1</b>. Those are the odds, on camera.</p></div>
+    <!-- copy beside the phone -->
+    <div id="c1" class="copy clip" data-start="6.2" data-duration="9.6"><div class="eb">Stock packs on Base</div><h2>Four foil<br /><em>packs.</em></h2><p>NVIDIA, Tesla, SpaceX, Apple. <b>$1 of USDC</b> each. Expected value <b>92.13% per card</b>, published by the contract.</p></div>
+    <div id="c2" class="copy clip" data-start="16.2" data-duration="13.4"><div class="eb">Rip</div><h2>The tear<br /><em>is the buy.</em></h2><p>USDC only. <b>Chainlink VRF v2.5</b> draws every card; the coordinator verifies a proof before Goral sees a number.</p></div>
+    <div id="c3" class="copy clip" data-start="30" data-duration="3.2"><div class="eb">Pack 1 of 6 · a real pull</div><h2>$0.70<br /><em>from $1.</em></h2><p>Mostly Commons. <b>Those are the odds, on camera.</b></p></div>
+    <div id="c4" class="copy clip" data-start="33.4" data-duration="10.85"><div class="eb">Packs 2 to 5 of 6</div><h2>We kept<br /><em>ripping.</em></h2><p>Every pack real, shown at 4× speed. <b>None staged, none skipped.</b></p></div>
+    <div id="sp1" class="speed clip" data-start="33.4" data-duration="10.85">4× speed</div>
+    <div id="cnt" class="counter clip" data-start="33.4" data-duration="27.45"><span id="k1" class="on">1</span><span id="k2">2</span><span id="k3">3</span><span id="k4">4</span><span id="k5">5</span><span id="k6">6</span></div>
+    <div id="c5" class="copy clip" data-start="44.45" data-duration="16.4"><div class="eb">Pack 6 of 6 · a real pull</div><h2>A <span class="gold">Legendary</span><br /><em>25×.</em></h2><p>1 in 1,000 per card. <b>$5.80 of NVDAc</b> from a $1 pack.</p></div>
+    <div id="sp2" class="speed clip" data-start="50.85" data-duration="2">2× speed</div>
+    <div id="c6" class="copy clip" data-start="72.05" data-duration="7.4"><div class="eb">Sell</div><h2>Cash out<br /><em>in one tap.</em></h2><p>Burn and swap through <b>KyberSwap</b> in one transaction, at a minimum the contract enforces.</p></div>
+    <div id="c7" class="copy clip" data-start="79.65" data-duration="11.4"><div class="eb">Gifts</div><h2>Real stock,<br /><em>gift-wrapped.</em></h2><p>A sealed pack to any <b>Basename</b>, locked until a date. Or a <b>Secret Santa</b> dealt by Chainlink VRF.</p></div>
+    <div id="c8" class="copy clip" data-start="91.25" data-duration="3.2"><div class="eb">Community</div><h2>Every pull<br /><em>is a post.</em></h2><p>Reactions on chain, a meme card for every pull, leaderboards.</p></div>
+    <div id="pr-share" class="clip" data-start="94.45" data-duration="4"><img src="assets/art/share-card.png" alt="" /><div class="cap" data-var-text="shareCap">Share card, rendered by the server for a real pull (pack #4, fork e2e run)</div></div>
+    <div id="c9" class="copy clip" data-start="102.35" data-duration="12.8"><div class="eb">Agent · Claude Haiku</div><h2>Ask before<br /><em>you rip.</em></h2><p>Every tool call on screen. It only prepares a Rip, Sell or Gift; <b>you sign.</b></p></div>
 
-    <div id="pr-vault" class="clip" data-start="42.6" data-duration="5.2">
-      <h2>Provably <span class="grad">backed.</span></h2>
-      <p>A pack sells only while the vault can pay a Grail on every card in it.</p>
-      <div class="vrow" id="vr1"><img src="assets/art/NVDA.png" alt="" /><span class="amt">23.46 NVDAc</span><span class="bar" style="width: 640px"></span></div>
-      <div class="vrow" id="vr2"><img src="assets/art/TSLA.png" alt="" /><span class="amt">8.76 TSLAc</span><span class="bar" style="width: 640px"></span></div>
-      <div class="vrow" id="vr3"><img src="assets/art/SPCX.png" alt="" /><span class="amt">26.40 SPCXc</span><span class="bar" style="width: 640px"></span></div>
-      <div class="vrow" id="vr4"><img src="assets/art/AAPL.png" alt="" /><span class="amt">9.75 AAPLc</span><span class="bar" style="width: 640px"></span></div>
-    </div>
-
-    <div id="c6" class="pr-copy clip" data-start="48" data-duration="5"><div class="eb">Binder</div><h2>Collect <span class="grad">the set.</span></h2><p>Musk-verse: every Tesla and SpaceX card in it gets <b>+10% more stock</b>.</p></div>
-    <div id="c7" class="pr-copy clip" data-start="53.2" data-duration="4.8"><div class="eb">Redeem</div><h2>Burn it. <span class="grad">Keep the stock.</span></h2><p>This Epic 10× card's <b>TSLAc</b> goes straight to the wallet.</p></div>
-    <div id="c8" class="pr-copy clip" data-start="58.2" data-duration="7.8"><div class="eb">Provably fair</div><h2>Don't trust it. <span class="grad">Redo it.</span></h2><p>Any card, re-derived from <b>Pyth Entropy's own events</b> and the frozen odds.</p></div>
-    <div id="c9" class="pr-copy clip" data-start="66.2" data-duration="14.8"><div class="eb">Agent · Claude Haiku</div><h2>Ask before <span class="grad">you rip.</span></h2><p>Every tool call on screen. It tells you the odds, then puts a <b>Rip</b> button in the chat.</p></div>
-    <div id="pr-x402" class="clip" data-start="75" data-duration="6"><b>x402:</b> a wallet holding only USDC and 0 ETH paid 1 USDC over HTTP and got a pack. Fork e2e step 13 ✓</div>
-
-    <div id="pr-tag" class="clip" data-start="6.2" data-duration="74.8">The real app on a <b>Base mainnet fork</b> (block 63,760,249). No real money moved.</div>
+    <div id="pr-tag" class="clip" data-start="6" data-duration="109.15">The real app on a <b>Base mainnet fork</b> · Chainlink's real coordinator and feeds · no real money moved</div>
   </div>
   <script>
+    gsap.set('#pr-phone', { x: 160 }); // initial offset, outside the timeline
     const tl = gsap.timeline({ paused: true });
-    tl.fromTo('#pr-desk', { scale: 1.06, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: 'power3.out' }, 0);
-    tl.to('#pr-desk', { opacity: 0, scale: 0.96, duration: 0.45, ease: 'power2.in' }, 5.75);
-    tl.fromTo('#pr-phone', { x: 180, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6, ease: 'power3.out' }, 5.9);
+    // the phone slides in after the landing, steps aside for desktop beats
+    tl.to('#pr-phone', { opacity: 1, x: 0, duration: 0.6, ease: 'power3.out' }, 5.9);
+    tl.to('#pr-phone', { opacity: 0, x: 140, duration: 0.35, ease: 'power2.in' }, 60.5);
+    tl.to('#pr-phone', { opacity: 1, x: 0, duration: 0.5, ease: 'power3.out' }, 71.85);
+    tl.to('#pr-phone', { opacity: 0, duration: 0.3 }, 94.3); // the share card takes the stage, then the desktop leaderboard
+    tl.to('#pr-phone', { opacity: 1, duration: 0.4 }, 102.15);
+    // the fork tag sits under the phone beats only
+    tl.to('#pr-tag', { opacity: 0, duration: 0.3 }, 60.5);
+    tl.to('#pr-tag', { opacity: 1, duration: 0.3 }, 71.85);
+    tl.to('#pr-tag', { opacity: 0, duration: 0.3 }, 94.3);
+    tl.to('#pr-tag', { opacity: 1, duration: 0.3 }, 102.15);
     const rise = (id, t) => tl.fromTo(id, { opacity: 0, y: 36 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, t);
-    rise('#c1', 6.2); rise('#c2', 9.2); rise('#c3', 19.8); rise('#c4', 26); rise('#c5', 30.4); rise('#c6', 48); rise('#c7', 53.2); rise('#c8', 58.2); rise('#c9', 66.2);
-    // the vault beat: the phone steps aside
-    tl.to('#pr-phone', { opacity: 0, x: 120, duration: 0.4, ease: 'power2.in' }, 42.2);
-    rise('#pr-vault', 42.7);
-    tl.fromTo('#pr-vault', { scale: 1 }, { scale: 1.04, transformOrigin: '0% 50%', duration: 4.6, ease: 'sine.inOut' }, 43.1);
-    ['#vr1', '#vr2', '#vr3', '#vr4'].forEach((id, i) => tl.fromTo(`${id} .bar`, { scaleX: 0 }, { scaleX: 1, transformOrigin: '0 50%', duration: 0.6, ease: 'power3.out' }, 43.2 + i * 0.25));
-    tl.fromTo('#pr-phone', { opacity: 0, x: 120 }, { opacity: 1, x: 0, duration: 0.5, ease: 'power3.out', immediateRender: false }, 47.6);
-    rise('#pr-x402', 75);
+    rise('#c1', 6.2); rise('#c2', 16.2); rise('#c3', 30); rise('#c4', 33.4); rise('#c5', 44.45); rise('#c6', 72.05); rise('#c7', 79.65); rise('#c8', 91.25); rise('#c9', 102.35);
+    tl.fromTo('#pr-share', { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 0.5, ease: 'power3.out' }, 94.45);
+    // the pack counter: one cell per real pack, the sixth turns gold on the Legendary
+    // each pack's real tear time in the capture, mapped through the 4x montage (media 64.8 s → film 33.2 s)
+    [[2, 33.41], [3, 35.3], [4, 37.19], [5, 42.38], [6, 44.25]].forEach(([k, t]) => tl.to(`#k${k}`, { backgroundColor: '#f3f0e9', color: '#0e0d0c', duration: 0.2 }, t));
+    tl.to('#k6', { backgroundColor: '#ffb547', boxShadow: '0 0 40px rgba(255,181,71,0.6)', duration: 0.3 }, 52.85);
+    // desktop beats: the wrappers only fade; each video is timed on its own
+    tl.fromTo('#d1', { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0);
+    tl.to('#d1', { opacity: 0, duration: 0.35 }, 5.65);
+    tl.fromTo('#d2', { opacity: 0 }, { opacity: 1, duration: 0.4 }, 60.85);
+    tl.to('#d2', { opacity: 0, duration: 0.3 }, 71.55);
+    tl.fromTo('#d3', { opacity: 0 }, { opacity: 1, duration: 0.3 }, 98.45);
+    tl.to('#d3', { opacity: 0, duration: 0.3 }, 101.85);
     window.__timelines['product'] = tl;
   </script>
 </template>
