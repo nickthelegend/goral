@@ -1,5 +1,27 @@
 # Goral asset credits
 
+## v3 (Nov 29 2026): Kotoba-style 3D objects and mascot options
+Generated with ChatGPT (OpenAI image model) on 2026-11-29 in Nick's Chrome, following [docs/ART.md](../docs/ART.md). Each
+object prompt ended with: "Glossy 3D object render in a soft clay-toy style with a polished vitreous-enamel finish, like a
+premium designer vinyl toy: smooth rounded forms, warm marigold gold #ffb03b enamel, cream #f7efe6 enamel details, a thin
+espresso-black #1d1a17 rolled rim on the edges, a soft warm peach rim light, soft studio lighting, crisp glossy
+reflections, rounded bevelled edges, gentle chunky toy proportions, centred single object seen at a slight three-quarter
+angle, transparent background (no background, no ground shadow), square 1024x1024, no face, no eyes, no text, no
+letters, no numbers, no logos." Converted locally to 640 px WebP (cwebp q84).
+
+| File | Subject |
+|---|---|
+| `3d/goral-3d-pack.webp` | a sealed booster pack, crimped cream seams, a tear-strip |
+| `3d/goral-3d-pack2.webp` | an opened pack, three holographic gold cards fanning out |
+| `3d/goral-3d-card.webp` | a foil trading card with an embossed rising stock chart |
+| `3d/goral-3d-capsule.webp` | a gacha capsule, a foil card glowing in its glass dome |
+| `3d/goral-3d-coin.webp` | a ticker coin with a rising zigzag arrow |
+| `3d/goral-3d-dice.webp` | a soft-cornered die mid-roll (Chainlink VRF) |
+| `3d/goral-3d-vault.webp` | a vault safe with three coins |
+| `3d/goral-3d-gift.webp` | a gift box, lid lifted, warm light inside |
+| `3d/goral-3d-megaphone.webp` | a megaphone with sound waves, a heart and a star |
+| `mascot/options/goral-mascot-{a-goral,b-capsule,c-pack,d-dice}.webp` | four mascot options with the same material plus a face: "two small glossy espresso oval eyes with a white glint and a small wide open happy grin". Not used in the product until Nick picks one |
+
 ## v2 (Nov 29 2026): the premium set
 Generated with ChatGPT (OpenAI image model) on 2026-11-29 for Goral, in Nick's Chrome, following [docs/ART.md](../docs/ART.md).
 Each prompt began with "Create an image:" and ended with the shared style line:
