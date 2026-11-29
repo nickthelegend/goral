@@ -1,0 +1,9 @@
+# Base mainnet overrides: no fork, no deploy job. Run the deploy once from a shell (docs/MAINNET.md), then:
+#   docker compose -f docker-compose.yml -f docker-compose.mainnet.yml up -d server
+services:
+  server:
+    depends_on: !reset {}
+    environment:
+      GORAL_NETWORK: mainnet
+      GORAL_RPC: ${GORAL_RPC:-https://mainnet.base.org}
+      GORAL_REQUIRE_COUNTRY: "1"

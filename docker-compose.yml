@@ -1,0 +1,61 @@
+# Goral, every service in Docker (docs/SYSTEM-DESIGN.md). One command brings up the local stack on a fork of Base mainnet:
+#
+#   docker compose up -d --build
+#
+#   chain   Base's anvil forking Base mainnet (real USDC, B20 stocks, Chainlink, Pyth Entropy)        127.0.0.1:8781
+#   deploy  one shot: registers our own Entropy provider, deploys Goral, fills the vault via KyberSwap routes
+#   server  API + web + x402 + Claude Haiku agent + the fork's Entropy keeper                            127.0.0.1:8780
+#
+# Base mainnet: docker compose -f docker-compose.yml -f docker-compose.mainnet.yml up -d server
+# (no chain or deploy; the server reads deployments/mainnet.json and its keys from ./data). Steps: docs/MAINNET.md.
+name: goral
+
+services:
+  chain:
+    build: { context: ., dockerfile: docker/fork/Dockerfile }
+    image: goral-fork
+    environment:
+      BASE_RPC_URL: ${BASE_RPC_URL:-https://mainnet.base.org}
+    ports: ["127.0.0.1:8781:8781"]
+    healthcheck:
+      test: ["CMD", "cast", "block-number", "--rpc-url", "http://127.0.0.1:8781"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+    restart: unless-stopped
+    mem_limit: 2g
+
+  deploy:
+    build: .
+    image: goral-server
+    depends_on: { chain: { condition: service_healthy } }
+    environment:
+      GORAL_NETWORK: fork
+      GORAL_RPC: http://chain:8781
+      GORAL_DATA: /app/data
+      GORAL_FORK_SEED_USD: ${GORAL_FORK_SEED_USD:-3500}
+      GORAL_IMAGE_BASE: ${GORAL_PUBLIC_URL:-http://127.0.0.1:8780}/art
+    command: ["pnpm", "--filter", "@goral/server", "run", "goral-deploy"]
+    volumes: ["./deployments:/app/deployments", "./data:/app/data"]
+    restart: "no"
+    mem_limit: 768m
+
+  server:
+    image: goral-server
+    depends_on:
+      deploy: { condition: service_completed_successfully }
+    environment:
+      GORAL_NETWORK: ${GORAL_NETWORK:-fork}
+      GORAL_RPC: ${GORAL_RPC:-http://chain:8781}
+      GORAL_DATA: /app/data
+      GORAL_PUBLIC_URL: ${GORAL_PUBLIC_URL:-http://127.0.0.1:8780}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      BASE_BUILDER_CODE: ${BASE_BUILDER_CODE:-}
+      CDP_API_KEY: ${CDP_API_KEY:-}
+      X402_FACILITATOR_URL: ${X402_FACILITATOR_URL:-}
+      GORAL_BLOCKED_COUNTRIES: ${GORAL_BLOCKED_COUNTRIES:-}
+      GORAL_REQUIRE_COUNTRY: ${GORAL_REQUIRE_COUNTRY:-0}
+    ports: ["127.0.0.1:8780:8780"]
+    volumes: ["./deployments:/app/deployments", "./data:/app/data"]
+    restart: unless-stopped
+    mem_limit: 768m

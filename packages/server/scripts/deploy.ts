@@ -50,6 +50,11 @@ async function main() {
 
 async function fork() {
   log(`Goral fork deploy on ${rpcUrl()} (block ${await pub.getBlockNumber()})`);
+  if (existsSync(deploymentPath('fork')) && !args.includes('--fresh')) {
+    const prev = JSON.parse(readFileSync(deploymentPath('fork'), 'utf8')) as Deployment;
+    const code = await pub.getCode({ address: prev.goral }).catch(() => undefined);
+    if (code && code !== '0x') return log(`Goral already deployed on this fork at ${prev.goral}; pass --fresh to redeploy`);
+  }
   const txs: Record<string, string> = {};
   await rpc('anvil_setBalance', [deployer.address, toHex(parseEther('5'))]);
 

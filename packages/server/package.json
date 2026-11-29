@@ -7,10 +7,10 @@
   "scripts": {
     "start": "tsx src/main.ts",
     "dev": "tsx watch src/main.ts",
-    "deploy": "tsx scripts/deploy.ts",
     "e2e": "tsx scripts/e2e.ts",
     "test": "vitest run",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "goral-deploy": "tsx scripts/deploy.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.12.0",
