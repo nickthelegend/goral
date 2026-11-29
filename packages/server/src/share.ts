@@ -26,12 +26,22 @@ async function art(rel: string, w: number, h: number) {
 export async function shareCard(packId: number): Promise<Buffer> {
   const pc = await packCards(packId);
   if (pc.state !== 2 || !pc.cards.length) throw new Error(`Pack #${packId} has not been opened yet`);
-  const best = [...pc.cards].sort((a, b) => b.rarity - a.rarity)[0]!;
   const ix = await index();
   const to = ix.packs.get(packId)!.to;
   const who = (await basename(to).catch(() => null))?.name ?? `${to.slice(0, 6)}…${to.slice(-4)}`;
-  const total = pc.totalUsd ?? 0;
-  const price = pc.priceUsd ?? 1;
+  return renderShareCard({ packId, cards: pc.cards, totalUsd: pc.totalUsd ?? 0, priceUsd: pc.priceUsd ?? 1, who, fork: network() === 'fork' });
+}
+
+export interface ShareData { packId: number; cards: { rarity: number; mult: number; stock: string }[]; totalUsd: number; priceUsd: number; who: string; fork: boolean }
+
+/** Draws the card from a pull's on-chain record (pure: the same data always gives the same PNG). */
+export async function renderShareCard(d: ShareData): Promise<Buffer> {
+  const pc = { cards: d.cards };
+  const packId = d.packId;
+  const who = d.who;
+  const best = [...d.cards].sort((a, b) => b.rarity - a.rarity)[0]!;
+  const total = d.totalUsd;
+  const price = d.priceUsd;
   const ratio = total / price;
   const col = RCOL[best.rarity]!;
   // two short lines that fit left of the card art (x < 760)
@@ -52,7 +62,7 @@ export async function shareCard(packId: number): Promise<Buffer> {
   <text x="72" y="330" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="28" fill="#a69f94">${esc(sub)}</text>
   ${pc.cards.map((c, i) => `<rect x="${72 + i * 64}" y="364" width="52" height="72" rx="8" fill="${RCOL[c.rarity]}" fill-opacity="${c.rarity === best.rarity ? 1 : 0.35}"/><text x="${98 + i * 64}" y="408" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#0e0d0c">${c.mult}×</text>`).join('')}
   <text x="72" y="490" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="28" fill="#f3f0e9">pulled by ${esc(who)}</text>
-  <text x="72" y="560" font-family="Menlo, monospace" font-size="20" fill="#8b847a">Drawn by Chainlink VRF on Base${network() === 'fork' ? ' (mainnet fork)' : ''} · priced by Chainlink · every card backed 1:1</text>
+  <text x="72" y="560" font-family="Menlo, monospace" font-size="20" fill="#8b847a">Drawn by Chainlink VRF on Base${d.fork ? ' (mainnet fork)' : ''} · priced by Chainlink · every card backed 1:1</text>
 </svg>`;
   const base = sharp(Buffer.from(svg)).png();
   const layers: sharp.OverlayOptions[] = [];
