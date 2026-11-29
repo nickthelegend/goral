@@ -31,7 +31,8 @@ export function CardView({ c, size = 'md', flipped = true, onClick, glow = true 
         <span className="card-back">
           <span className="back-mark">G</span>
         </span>
-        <span className="card-front">
+        <span className={`card-front ${frame ? 'framed' : ''}`}>
+          {frame && <span className="window" />}
           <span className="holo" />
           {frame && <img className="frame" src={`/art/frames/r${c.rarity}.webp`} alt="" draggable={false} />}
           <span className="card-top">
@@ -43,9 +44,9 @@ export function CardView({ c, size = 'md', flipped = true, onClick, glow = true 
           </span>
           <span className="card-bot">
             <span className="mult">{formatMult(c.mult)}×</span>
-            {c.valueUsd != null && <span className="val">{usd(c.valueUsd, 2)}</span>}
             {c.units != null && <span className="units">{c.units.toFixed(c.units < 0.01 ? 6 : 4)} {c.stock}c</span>}
           </span>
+          {c.valueUsd != null && <span className="plate">{usd(c.valueUsd, 2)}</span>}
           {c.id != null && <span className="cid">#{c.id}</span>}
         </span>
       </span>
