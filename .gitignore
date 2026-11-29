@@ -10,3 +10,6 @@ test-results/
 .next/
 .turbo/
 deployments/fork.json
+film/.hyperframes/
+film/renders/
+film/node_modules/

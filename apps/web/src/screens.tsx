@@ -1,5 +1,5 @@
 /* Goral web: Packs, Binder and Flip. Copyright (c) 2026 Nivesh Gajengi. MIT License. */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { encodeFunctionData, getAddress, type Hex } from 'viem';
 import { goralAbi, withSuffix } from '@goral/core';
 import { api, chance, short, usd, RARITY_COLORS, type Binder, type Card, type Pack, type Pull, type SetDef, type Verify } from './api.ts';
@@ -11,6 +11,7 @@ import { CardView, Empty, ErrorNote, PackView, Sheet, Tx, formatMult } from './u
 export function Packs({ packs, err, onRip, pulls, network }: { packs: Pack[] | null; err: unknown; onRip: (p: Pack) => void; pulls: Pull[]; network: string }) {
   const [odds, setOdds] = useState<Pack | null>(null);
   const [sel, setSel] = useState(0);
+  const swipe = useRef<number | null>(null);
   if (err) return <div className="page"><ErrorNote e={err} /></div>;
   if (!packs) return <div className="page"><div className="skeleton hero-sk" /><div className="skeleton row-sk" /></div>;
   if (!packs.length) return <div className="page"><Empty title="No packs yet" body="No series is live on this network." /></div>;
@@ -24,12 +25,29 @@ export function Packs({ packs, err, onRip, pulls, network }: { packs: Pack[] | n
           <h1>Rip a pack.<br /><span className="grad">Pull real stock.</span></h1>
           <p>Every card holds Coinbase tokenized stock. Hold it, trade it, or burn it for the shares' tokens. Odds are frozen on chain and anyone can re-derive any card.</p>
         </div>
-        <div className="shelf" role="listbox" aria-label="Packs" style={{ ['--off' as string]: (packs.length - 1) / 2 - sel }}>
-          {packs.map((x, i) => (
-            <button key={x.id} role="option" aria-selected={i === sel} className={`shelf-item ${i === sel ? 'on' : ''}`} onClick={() => setSel(i)}>
-              <PackView stock={x.stock.key} name={x.name} color={x.stock.color} tilt={(i - sel) * 6} />
-            </button>
-          ))}
+        <div className="shelf-wrap">
+          <div
+            className="shelf" role="listbox" aria-label="Packs" style={{ ['--off' as string]: (packs.length - 1) / 2 - sel }}
+            onPointerDown={(e) => { swipe.current = e.clientX; }}
+            onPointerUp={(e) => {
+              const dx = swipe.current == null ? 0 : e.clientX - swipe.current;
+              swipe.current = null;
+              if (Math.abs(dx) > 40) setSel((s) => Math.max(0, Math.min(packs.length - 1, s + (dx < 0 ? 1 : -1))));
+            }}
+          >
+            {packs.map((x, i) => (
+              <button key={x.id} role="option" aria-selected={i === sel} className={`shelf-item ${i === sel ? 'on' : ''}`} onClick={() => setSel(i)}>
+                <PackView stock={x.stock.key} name={x.name} color={x.stock.color} tilt={(i - sel) * 6} />
+              </button>
+            ))}
+          </div>
+          <div className="dots" role="tablist" aria-label="Choose a pack">
+            {packs.map((x, i) => (
+              <button key={x.id} role="tab" aria-selected={i === sel} aria-label={x.name} className={i === sel ? 'on' : ''} onClick={() => setSel(i)}>
+                <img src={`/art/logos/${x.stock.key}.png`} alt="" />
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 

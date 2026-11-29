@@ -135,22 +135,23 @@ async function seed(goral: Address, series: typeof SERIES.fork, txs: Record<stri
 async function fillVault(goral: Address, keys: string[], perStock: bigint, txs: Record<string, string>) {
   for (const k of [...new Set(keys)]) {
     const s = stockByKey(k);
-    let route!: Awaited<ReturnType<typeof kyberRoute>>;
-    let built!: Awaited<ReturnType<typeof kyberBuild>>;
+    const before = await pub.readContract({ address: s.token, abi: erc20Abi, functionName: 'balanceOf', args: [deployer.address] });
+    let sw!: Awaited<ReturnType<typeof send>>;
+    // a route quoted at mainnet's head can go stale against the fork (or a block later on mainnet): re-quote, retry
     for (let attempt = 1; ; attempt++) {
       try {
-        route = await kyberRoute(USDC, s.token, perStock);
-        built = await kyberBuild(route, deployer.address, 150);
+        const route = await kyberRoute(USDC, s.token, perStock);
+        const built = await kyberBuild(route, deployer.address, 150);
+        const allowance = await pub.readContract({ address: USDC, abi: erc20Abi, functionName: 'allowance', args: [deployer.address, built.routerAddress] });
+        if (allowance < perStock) await send(`approve USDC → KyberSwap (${k})`, USDC, encodeFunctionData({ abi: erc20Abi, functionName: 'approve', args: [built.routerAddress, perStock] }));
+        sw = await send(`buy ${k} on KyberSwap (${formatUnits(perStock, 6)} USDC, quoted $${Number(route.routeSummary.amountOutUsd).toFixed(2)} out)`, built.routerAddress, built.data, 0n, wallet, 3_000_000n);
         break;
       } catch (e) {
         if (attempt >= 4) throw e;
-        log(`  KyberSwap ${k}: ${(e as Error).message}; re-quoting (${attempt}/3)`);
+        log(`  KyberSwap ${k}: ${(e as Error).message.split('\n')[0]}; re-quoting (${attempt}/3)`);
         await new Promise((r) => setTimeout(r, 2000));
       }
     }
-    await send(`approve USDC → KyberSwap (${k})`, USDC, encodeFunctionData({ abi: erc20Abi, functionName: 'approve', args: [built.routerAddress, perStock] }));
-    const before = await pub.readContract({ address: s.token, abi: erc20Abi, functionName: 'balanceOf', args: [deployer.address] });
-    const sw = await send(`buy ${k} on KyberSwap (${formatUnits(perStock, 6)} USDC, quoted $${Number(route.routeSummary.amountOutUsd).toFixed(2)} out)`, built.routerAddress, built.data, 0n, wallet, 3_000_000n);
     txs[`buy_${k}`] = sw.hash;
     const got = (await pub.readContract({ address: s.token, abi: erc20Abi, functionName: 'balanceOf', args: [deployer.address] })) - before;
     await send(`approve ${k} → Goral`, s.token, encodeFunctionData({ abi: erc20Abi, functionName: 'approve', args: [goral, got] }));
