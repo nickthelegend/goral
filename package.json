@@ -5,7 +5,7 @@
   "packageManager": "pnpm@10.29.2",
   "scripts": {
     "abi": "node scripts/gen-abi.mjs",
-    "test:contracts": "cd packages/contracts && ~/.foundry/bin/base-forge test",
+    "test:contracts": "sh scripts/test-contracts.sh",
     "test": "pnpm -r --if-present test",
     "typecheck": "pnpm -r --if-present typecheck",
     "build": "pnpm -r --if-present build"
