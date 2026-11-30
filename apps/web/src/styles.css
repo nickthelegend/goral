@@ -98,7 +98,10 @@ img{display:block;max-width:100%}
   .tabbar a svg{width:22px;height:22px}
   .tabbar a.on{color:#fff;background:rgba(255,240,225,.1)}
   .tabbar a.on svg{color:var(--gold)}
-  main.app{padding-bottom:calc(var(--tab) + 40px + env(safe-area-inset-bottom))}
+  /* every app screen clears the floating bar: its height + its gap from the edge (or the safe area) + breathing room */
+  :root{--tab-space:calc(var(--tab) + max(14px,env(safe-area-inset-bottom)) + 24px)}
+  html{scroll-padding-bottom:var(--tab-space)}
+  main.app{padding-bottom:var(--tab-space)}
 }
 
 /* ---------------------------------------------------------------- stage (dark spotlit sections) */
@@ -538,3 +541,12 @@ main.app{min-height:calc(100vh - 64px)}
 .md-li{display:block;padding-left:14px;position:relative}
 .md-li::before{content:'';position:absolute;left:2px;top:.6em;width:5px;height:5px;border-radius:50%;background:var(--gold)}
 .msg.bot b{color:#fff}
+@media (max-width:560px){
+  /* phones: a shorter pack shelf, so price, top pull and EV sit above the bar on first view */
+  .carousel{height:min(80vw,330px)}
+  .carousel .slot img,.carousel .slot .pack-art{width:min(230px,52vw)}
+  .shelf{padding:4px 0 16px}
+  .buybox{padding:20px}
+  .buybox h2{font-size:30px}
+}
+@media (max-width:1023px){.floating-err{bottom:var(--tab-space)}}
