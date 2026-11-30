@@ -45,10 +45,12 @@ burn it and the stock is yours.
   wallet; an MCP server; and x402 rips, where an agent with only USDC buys a pack in one HTTP call.
 
 ## Look
-Goral uses Kotoba's design system (Urbanist + Space Mono, near-black and cream, 22px cards, a huge editorial headline
-with floating glossy 3D objects and a torn-paper edge) with one Goral accent, marigold gold, so price ticks keep red for
-a loss. The 3D objects were generated with ChatGPT ([docs/ART.md](docs/ART.md), [CREDITS](assets/CREDITS.md)); the
-landing's objects drift with the pointer and the scroll (Motion), and stay still under `prefers-reduced-motion`.
+Goral runs on Seter's night system: aubergine-black surfaces, one lavender accent, white pill buttons, Urbanist + Space
+Mono, and an aubergine hero with one italic word. Gold appears only for an Epic-or-better pull and a verified VRF proof.
+The art is glossy purple crystal, generated with ChatGPT ([docs/ART.md](docs/ART.md), [CREDITS](assets/CREDITS.md)). The
+hero's crystal objects drift with the pointer and the scroll, lavender light leaks through the pack as you tear it, and
+the foil shimmers while VRF draws (Motion). All of it stays still under `prefers-reduced-motion`. On phones the floating
+tab bar is icons only, each with an accessible name.
 
 ## How it works
 1. **Packs:** NVIDIA, Tesla, SpaceX and Apple foil packs, plus NVIDIA and Tesla Holders packs. Each shows the live
