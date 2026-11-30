@@ -1,11 +1,11 @@
 {
-  "ranAt": "2026-11-29T21:02:35.050Z",
+  "ranAt": "2026-11-30T17:18:56.310Z",
   "network": "base-anvil fork of Base mainnet",
-  "forkHead": 63977561,
+  "forkHead": 64342777,
   "goral": "0xF239C1A7571FD5837EA994D9545ED756Cc02A4aD",
   "circles": "0xdFBa5a610a6A3828Bdf68bE0ebF9D8058d140Bc2",
   "social": "0xa1229e78D63A29bD8CCe266218a8DD52f8412F5e",
-  "user": "0x5695D3b78bA4567269F1E93c138E856651B669d5",
+  "user": "0x4064971D1b565c3b05651B5b55dae65dd0e5f6F5",
   "passed": 28,
   "total": 28,
   "rows": [
@@ -13,7 +13,7 @@
       "n": 1,
       "step": "Server healthy on a Base fork; Goral, Circles and Social deployed; VRF on Chainlink's coordinator",
       "ok": true,
-      "detail": "Goral 0xF239C1A7571FD5837EA994D9545ED756Cc02A4aD, fork block 63977482, VRF 0xd5D517aBE5cF79B7e95eC98dB0f0277788aFF634 sub 242933083188…, our own proving key on the real coordinator (fork only)"
+      "detail": "Goral 0xF239C1A7571FD5837EA994D9545ED756Cc02A4aD, fork block 64342699, VRF 0xd5D517aBE5cF79B7e95eC98dB0f0277788aFF634 sub 222309041349…, our own proving key on the real coordinator (fork only)"
     },
     {
       "n": 2,
@@ -25,13 +25,13 @@
       "n": 3,
       "step": "Chainlink: every equity feed on Base read live, and each pack stock's last rounds",
       "ok": true,
-      "detail": "13 feeds (NVDA $152.18, TSLA $401.04, GOOGL $280.27, SPCX $132.31, AAPL $358.33, …); NVDA 60 rounds"
+      "detail": "13 feeds (NVDA $151.92, TSLA $406.54, GOOGL $291.48, SPCX $135.57, AAPL $353.13, …); NVDA 60 rounds"
     },
     {
       "n": 4,
       "step": "Fork faucet funds four fresh wallets (ETH set, USDC moved from a real holder)",
       "ok": true,
-      "detail": "user 0x5695D3b78bA4567269F1E93c138E856651B669d5 has 25 USDC"
+      "detail": "user 0x4064971D1b565c3b05651B5b55dae65dd0e5f6F5 has 25 USDC"
     },
     {
       "n": 5,
@@ -43,23 +43,23 @@
       "n": 6,
       "step": "Rip NVIDIA: USDC only, a real VRF request, the keeper's proof verified by the coordinator, five cards minted",
       "ok": true,
-      "detail": "pack 4, request 629451512371…: #6 r1, #7 r4, #8 r0, #9 r0, #10 r0; ETH spent only on gas (0.000434)",
+      "detail": "pack 4, request 878725200243…: #6 r0, #7 r0, #8 r0, #9 r0, #10 r0; ETH spent only on gas (0.000434)",
       "txs": [
-        "0x1a35d3c58ff1138003e779bd993e75cf22bf335b731d3c48027b859b141607d4",
-        "0x44c72f6103dd064ce21ee81baa862b25ce96a747caa2603d394dfe05fd086202"
+        "0x8f01d7f1740215c67b404b3bd37e9fcc9ff08875529bf44714be9be76ceea913",
+        "0x0709bcef8d03120c92a91d614df11bacb058ba732a5991d9e46613ea0d0d19e8"
       ]
     },
     {
       "n": 7,
       "step": "The buy carries the Base Builder Code (ERC-8021), read back from the tx input",
       "ok": true,
-      "detail": "codes [\"bc_goral_fork\"] in 0x1a35d3c58ff1138003e779bd993e75cf22bf335b731d3c48027b859b141607d4"
+      "detail": "codes [\"bc_goral_fork\"] in 0x8f01d7f1740215c67b404b3bd37e9fcc9ff08875529bf44714be9be76ceea913"
     },
     {
       "n": 8,
       "step": "Flip: each card's VRF proof re-checked off chain, then word → roll → rarity; all match",
       "ok": true,
-      "detail": "proof ok; #6 roll 800147 → Uncommon; #7 roll 989785 → Epic; #8 roll 704908 → Common; #9 roll 39990 → Common; #10 roll 261997 → Common"
+      "detail": "proof ok; #6 roll 384902 → Common; #7 roll 320847 → Common; #8 roll 387372 → Common; #9 roll 413750 → Common; #10 roll 30330 → Common"
     },
     {
       "n": 9,
@@ -67,45 +67,45 @@
       "ok": true,
       "detail": "Tesla pack 5, SpaceX pack 6",
       "txs": [
-        "0x82ed3cac9eb96b102e2cee5ee671b7fe24e477ec15682fb2feeae05071bb6e80",
-        "0x0502d3e65a9203e4b2d5f87f94a3d42eab919e8416add04bb777adcd289397d5"
+        "0x617dcc9862c41fb74e55649db882a2d285e2f13293e0110ece6de9b068038954",
+        "0x5103b71c188578fa04073eca05d13d9bff9604b40feda843c7346c78e425286d"
       ]
     },
     {
       "n": 10,
       "step": "Claim the Musk-verse set: each card gains 10% more stock from the free reserve",
       "ok": true,
-      "detail": "TSLA #11 24935→27428, SPCX #16 302326→332558 units",
+      "detail": "TSLA #11 24598→27057, SPCX #16 73759→81134 units",
       "txs": [
-        "0xce70aa47eaf141c6d4090b53ac5b7feb30fc5a246c68422646f8b6183d6639f5"
+        "0x76cd2e0097a75b27016b00bd8ad758cce23f8d85dbd55601bafc5942d15300ad"
       ]
     },
     {
       "n": 11,
       "step": "Redeem: burning a card sends its NVDAc to the holder",
       "ok": true,
-      "detail": "card #6 burned, user received 0.00131354 NVDAc",
+      "detail": "card #6 burned, user received 0.00065788 NVDAc",
       "txs": [
-        "0xdfeda30bd4849b3f30d7529918e49f26a67e888816604d85938673450f4044eb"
+        "0x336cfd0852a545ce2232c1cd1ef4d07382353a6be94a07df42ddaf7e6c232510"
       ]
     },
     {
       "n": 12,
       "step": "Instant sell: a card's stock swapped to USDC through KyberSwap in one call, at least the quoted minimum",
       "ok": true,
-      "detail": "card #8: quoted $0.0995, minimum $0.0945, received $0.0995 USDC",
+      "detail": "card #8: quoted $0.1000, minimum $0.0950, received $0.0998 USDC",
       "txs": [
-        "0x97ca2edc7a4b830ec5a8db3d9d226efd9fc2107be6c9a189619648e54c8ee923"
+        "0xef66fc4a0e8264c95c777b809e16574ccbab3fb0f2a216a0e7ae148f0153892e"
       ]
     },
     {
       "n": 13,
       "step": "Trade: a card sent to a friend; the friend redeems it; the old holder cannot",
       "ok": true,
-      "detail": "card #7 → 0x4DaB7De2cD2A9A0f14b4CA75322C43dBe73455b5, redeemed by the friend",
+      "detail": "card #7 → 0x80d7Cc31CE96DA1b183B826718ee751A04d32DB5, redeemed by the friend",
       "txs": [
-        "0x338476ebb2c1cd24f7b887805da274d6ae36d26b681e67faf7c27451ed1af37f",
-        "0x1da2fd4bc941ad52adbe30f93f078bf668b5489375ec14ab0c0fb2b1e8110818"
+        "0x9de1c09c0cdc97a0203e18599d3437584ff7285389f95c316e8688b12ddf2f07",
+        "0xacdeab1e93d4841836345bcd4ba00ee7e150ebfc0c499e3fc6ff0c2950da38fb"
       ]
     },
     {
@@ -120,21 +120,21 @@
       "ok": true,
       "detail": "pack 4: 🔥 1, 🐐 1; 4 top pulls, 2 binders ranked",
       "txs": [
-        "0xfb375961d4d77640cc867c6cb8c11610e81cb61f0d5a61c2093897ac7c764acb",
-        "0xf6918550a146a5909e020b0bbba818d68925c1e2e7eab6ecacddcefdc9f6c49f"
+        "0xebf76969ae4701327a8da50e04a4473ecb7d0f87dd258f24f31e7bf2d19488c9",
+        "0x4eefa5480e73d50d653885733234aa7722f740fae5e1b73c6805cc2d6c0f27c6"
       ]
     },
     {
       "n": 16,
       "step": "Share: the pull as a 1200x630 meme card, a share page with OG and Farcaster mini-app tags, the manifest",
       "ok": true,
-      "detail": "PNG 293402 bytes 1200x630; share page with og:image + fc:miniapp; manifest for eip155:8453"
+      "detail": "PNG 186560 bytes 1200x630; share page with og:image + fc:miniapp; manifest for eip155:8453"
     },
     {
       "n": 17,
       "step": "Partners: BaseStonk community coins for each stock and the Coinbase tokenized-stock registry, live",
       "ok": true,
-      "detail": "BaseStonk coins: NVDA 204, TSLA 41, SPCX 95, AAPL 51; Coinbase registry 435 stocks, all four of Goral's listed"
+      "detail": "BaseStonk coins: NVDA 205, TSLA 41, SPCX 95, AAPL 51; Coinbase registry 435 stocks, all four of Goral's listed"
     },
     {
       "n": 18,
@@ -146,10 +146,10 @@
       "n": 19,
       "step": "x402: an agent wallet with only USDC (no ETH) pays and rips an Apple pack",
       "ok": true,
-      "detail": "pack 7 bought by the relay for 0x4c9bd7581b9327dd05264737A483bB3D61F8CFb8; 5 cards; USDC settled",
+      "detail": "pack 7 bought by the relay for 0x5A09CBDE8b437236136Bb34D1D2D34Eb9458FCD8; 5 cards; USDC settled",
       "txs": [
-        "0x0f06c57923660f9ab0377c86af351172547d0c7819730ab6eeaacbfb458bd00a",
-        "0x8eec0d48d73a153d5bef225a8bd5c70e6e23a62549f7d3e9fe8a35e9b3350074"
+        "0xe7993a7895662ad2405b9c6cffa47a9c011a0fd41a00eb0c71bccaa1d8ec3900",
+        "0x99d49837f6833efaa8daa1c86c5c1a3b3b5c21b955b63be127f11742aa477ad8"
       ]
     },
     {
@@ -162,7 +162,7 @@
       "n": 21,
       "step": "Agent: Claude Haiku answers an odds question with visible tool calls",
       "ok": true,
-      "detail": "tools [list_packs, pack_odds]; said: The NVIDIA Foil pack (series 0) has a **Grail (1000x, $200 per card) at 1 in 50,000 per card**. Each pack has 5 cards, so the chance of at least one Grail is ab"
+      "detail": "tools [list_packs, pack_odds, pack_odds]; said: There are two NVIDIA packs, and both have the same Grail odds: 1 in 50,000 per card. - **NVIDIA Foil (series 0):** Grail pays 1000x, worth $200. Expected value "
     },
     {
       "n": 22,
@@ -176,19 +176,19 @@
       "ok": true,
       "detail": "club 1: carol joined with card #9, ripped holders' pack 8 (3 cards), sold 4 cards, dropped by a third wallet; shared binder 11 cards",
       "txs": [
-        "0x83423ef980afe240626e366802fdc2390b2aa915c3f625c51fb885d4aa4b797b",
-        "0x9d1ed52965854478e1087efd74f86753e53318a42cee3aeb96f0418d47490231",
-        "0xf71e2c631c4f06c781b44ffc8fe6e5133133e3e1faf1242e361b81b087eb1852"
+        "0xadb773ef02e3f38e55b59d6ef607e21a59365ccd815496fd9b1c439c1c465e69",
+        "0x28101c96b95454707b0c74fdd6be1b420bb7f8c8456567ce74eb27cee7686ab4",
+        "0xa095f7733eb2839a70a713df400a8df738b0474100e2138d7ce5bbda3f46b8e7"
       ]
     },
     {
       "n": 24,
       "step": "Gift a sealed pack, locked two minutes: the friend can't rip early, can after, and owns the cards",
       "ok": true,
-      "detail": "pack 9 from 0x5695D3… to 0x4DaB7D…: locked → ripped after unlock, 5 cards to the friend",
+      "detail": "pack 9 from 0x406497… to 0x80d7Cc…: locked → ripped after unlock, 5 cards to the friend",
       "txs": [
-        "0x9df3f8afa5b4f6c7aedd9d8e508ab502e5025b43d37c39ea052413d1257983b7",
-        "0x7a9ab1328d20358e74fc683c0311780db7a63b6d664f8dc0aeba548fda11d03e"
+        "0x9be739a4f3ab640a3deb8a9f34673b64adaaffa2ee78864e7941aaac18e50743",
+        "0xfe05fbbcd3e27c9745c646175660d196c694208182053c370e1b5e2e1de5fdf3"
       ]
     },
     {
@@ -197,26 +197,26 @@
       "ok": true,
       "detail": "TSLA card #12 held by Goral, then claimed by the friend",
       "txs": [
-        "0x52b374e486a520afec33769b44d8479ad71e20596646925835ae0886fb4b1c52",
-        "0x2206db68e69756bbb87c6b9d649bd7553ded2c45a94c89c45b1c4c819e9a4dc4"
+        "0xc7af91c5f194a7cb20d1a8abeeecff827fdc24f0adb40c19b4438e4a1ffde00a",
+        "0x284971e38c0a8a8237b8c410f406fcdb2615f38f7c0a13a84df87390de7ac7b4"
       ]
     },
     {
       "n": 26,
       "step": "Secret Santa: three wallets join, Chainlink VRF deals one cycle, nobody gets their own pack, a receiver rips",
       "ok": true,
-      "detail": "circle 1: 0x4DaB→0x5695, 0x9003→0x4DaB, 0x5695→0x9003; the user ripped pack 11 (5 cards)",
+      "detail": "circle 1: 0x80d7→0x4064, 0xEEAC→0x80d7, 0x4064→0xEEAC; the user ripped pack 11 (5 cards)",
       "txs": [
-        "0xb615edf52596b0bbb1e89de0f4a464fe43271007a56fc3c65b111481e5ddd1a1",
-        "0xd0f1001dfe8cacdd1b77dbdba8256d0d643c35c1d603c5e40159eedcc4face24",
-        "0xc959cd9c1d2ca56f598862c81da0f8cd357c8e8e074daaded9eaed7ac52b8efb"
+        "0xad79efacc8018197de95eba5106f2a5928dc9e9991a15675be1ab89fd31b9fcc",
+        "0x3c18ce8ac204aa94f9b31f9eb37c5d3e7133a4afecd4720fbc440f221c27d3b4",
+        "0xdb2727415adf8b857960059fe091f9afbbe904b6b12e89aa553f67314f5eabf0"
       ]
     },
     {
       "n": 27,
       "step": "Solvency: for every stock the vault holds at least what cards and open packs are owed",
       "ok": true,
-      "detail": "NVDA 22.9883 ≥ 13.1400; TSLA 8.6915 ≥ 0.0025; SPCX 26.1472 ≥ 15.1317; AAPL 9.7350 ≥ 0.0022"
+      "detail": "NVDA 23.0197 ≥ 13.1610; TSLA 8.5614 ≥ 0.0030; SPCX 25.7318 ≥ 14.7616; AAPL 9.8800 ≥ 0.0025"
     },
     {
       "n": 28,
@@ -224,8 +224,8 @@
       "ok": true,
       "detail": "pack 13: $1.00 back to the giver; the recipient's rip now reverts",
       "txs": [
-        "0xed3dce4c052c5b74510e808d71af80b9d756e40829231ec1ae62f68f10caedc9",
-        "0x1fbcbfa49c9c295f17962c896df91daeea3d53269b124fd5535658c294e5fb4f"
+        "0xa6d7f264cd7fc17a923d1efb87cc2b7f9b58e69dbd64124683fc11be0bab01fd",
+        "0x9a31887bb13d352a3a6f4795b059037ef7cd3e77774027b67df5a1087acee4fc"
       ]
     }
   ]
