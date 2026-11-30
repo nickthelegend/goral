@@ -6,6 +6,7 @@ import { useRef } from 'react';
 import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react';
 import { RARITY_COLORS, api, plural, usd, who } from './api.ts';
 import { CardView, ErrorNote, Obj, PackArt, Skel, Wordmark, logoSrc, useLive } from './ui.tsx';
+import { DropClock } from './collect.tsx';
 import type { Ctx } from './App.tsx';
 
 /** One floating object: drifts with the pointer (depth) and the scroll (speed). Static under reduced motion. */
@@ -22,7 +23,6 @@ function Float({ name, depth, speed, className, mx, my, scroll }: { name: string
   );
 }
 
-import { DropClock } from './collect.tsx';
 
 export function Landing({ ctx }: { ctx: Ctx }) {
   const feed = useLive(() => api.feed(), [], 15000);

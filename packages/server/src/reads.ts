@@ -160,7 +160,14 @@ export async function binder(owner: Address) {
   const badges = d.badges ? await Promise.all([0, 1, 2].map((tier) => publicClient().readContract({
     address: d.badges!, abi: badgesAbi, functionName: 'earned', args: [o, tier],
   }))) : null;
-  return { badges, owner: o, goral: d.goral, cards: cards.map((c, i) => ({ ...c, setUsed: setUsed[i] })), totalUsd: cards.reduce((a, c) => a + (c.valueUsd ?? 0), 0), name: (await basename(o).catch(() => null))?.name ?? null };
+  const ix = await index();
+  const pending = [...ix.packs.values()].filter((p) => p.inputs && p.to === o && p.state === 1);
+  const timeout = pending.length ? await read<bigint>('stuckAfter') : 0n;
+  const pendingTrades = await Promise.all(pending.map(async (trade) => {
+    const block = await publicClient().getBlock({ blockNumber: BigInt(trade.boughtBlock) });
+    return { id: trade.id, unlockAt: Number(block.timestamp + timeout) };
+  }));
+  return { badges, pendingTrades, owner: o, goral: d.goral, cards: cards.map((c, i) => ({ ...c, setUsed: setUsed[i] })), totalUsd: cards.reduce((a, c) => a + (c.valueUsd ?? 0), 0), name: (await basename(o).catch(() => null))?.name ?? null };
 }
 
 export async function market() {

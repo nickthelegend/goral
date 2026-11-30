@@ -107,3 +107,6 @@ export const tradeIdOf = (receipt: TransactionReceipt) => {
 
 export const claimBadge = (h: Health, tier: number, card: number) =>
   call(h.badges!, encodeFunctionData({ abi: badgesAbi, functionName: 'claim', args: [tier, BigInt(card)] }));
+
+export const recoverTrade = (h: Health, id: number) =>
+  call(h.goral!, encodeFunctionData({ abi: goralAbi, functionName: 'refundStuck', args: [BigInt(id)] }));

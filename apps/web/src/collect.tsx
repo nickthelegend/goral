@@ -4,7 +4,7 @@ import { formatUnits } from 'viem';
 import { api, RARITY, RARITY_COLORS, type Pack } from './api.ts';
 import type { Ctx } from './App.tsx';
 import { CardView, Empty, ErrorNote, Obj, Skel, useLive } from './ui.tsx';
-import { buyListingCalls, cancelListing, tradeCall, tradeIdOf, waitCards } from './tx.ts';
+import { buyListingCalls, cancelListing, recoverTrade, tradeCall, tradeIdOf, waitCards } from './tx.ts';
 
 export function DropClock({ drop, name }: { drop: NonNullable<Pack['drop']>; name?: string }) {
   const [wallTime, setWallTime] = useState(Date.now);
@@ -83,6 +83,15 @@ export function TradePage({ ctx }: { ctx: Ctx }) {
     <p>Burn five cards of one rarity for one card a tier higher. Each input has a 20% chance to supply its stock and series.</p></div><Obj name="dice" size={80} /></header>
     <div className="row collection-links"><a className="btn line" href="#binder">Binder</a><a className="btn line" href="#market">Card market</a></div>
     <ErrorNote err={err || ctx.binderErr} />
+    {ctx.binder?.pendingTrades.map((p) => <div className="panel" key={p.id}>
+      <b>Trade #{p.id} · Awaiting VRF</b>
+      <p className="fine">Your original cards can be recovered after {new Date(p.unlockAt * 1000).toLocaleString()} if the draw is still pending.</p>
+      {Date.now() >= p.unlockAt * 1000 && <button className="btn line" disabled={busy} onClick={async () => {
+        setBusy(true); setErr(null);
+        try { await ctx.wallet!.send([await recoverTrade(ctx.health!, p.id)]); ctx.refresh(); setStatus('Original cards restored.'); }
+        catch (e) { setErr(e); } finally { setBusy(false); }
+      }}>Recover five cards</button>}
+    </div>)}
     {status && <p role="status" className="note">{status}</p>}
     {result && <p role="status" className="note ok">Drew card #{result}. <a href={`#flip/${result}`}>Verify the trade on Flip →</a></p>}
     {!ctx.wallet ? <Empty art="card" title="Choose cards from your binder" action={<button className="btn accent" onClick={ctx.connect}>Connect a wallet</button>} /> :

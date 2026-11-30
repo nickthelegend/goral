@@ -15,7 +15,7 @@ export interface Card {
   seriesName: string; seriesId: number; mintedTx: string; gone: 'redeemed' | 'sold' | 'traded' | null;
   gift?: { from: string; to: string; unlockAt: number; state: string } | null;
 }
-export interface Binder { badges: boolean[] | null; owner: string; cards: Card[]; totalUsd: number; name: string | null }
+export interface Binder { pendingTrades: { id: number; unlockAt: number }[]; badges: boolean[] | null; owner: string; cards: Card[]; totalUsd: number; name: string | null }
 export interface PackCards { packId: number; state: number; requestId: string | null; random?: string; openTx?: string; priceUsd?: number; totalUsd?: number; to?: string; cards: { id: number; slot: number; rarity: number; rarityName: string; mult: number; stock: string; units: number; valueUsd: number }[] }
 export interface Health {
   ok: boolean; network: 'fork' | 'mainnet'; block: string | null; goral: string | null; circles: string | null; social: string | null;
