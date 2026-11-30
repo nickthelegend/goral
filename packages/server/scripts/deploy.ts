@@ -18,7 +18,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { encodeFunctionData, erc20Abi, formatEther, formatUnits, getAddress, parseEther, toHex, type Address, type Hex } from 'viem';
-import { KYBER_ROUTER, SERIES, SETS, STOCKS, USDC, VRF, circlesAbi, circlesBytecode, goralAbi, goralBytecode, keyHashOf, publicKeyOf, rendererAbi, rendererBytecode, socialAbi, socialBytecode, stockByKey, vrfCoordinatorAbi, HOLDER_SERIES } from '@goral/core';
+import { KYBER_ROUTER, SERIES, SETS, STOCKS, USDC, VRF, badgesAbi, badgesBytecode, marketAbi, marketBytecode, circlesAbi, circlesBytecode, goralAbi, goralBytecode, keyHashOf, publicKeyOf, rendererAbi, rendererBytecode, socialAbi, socialBytecode, stockByKey, vrfCoordinatorAbi, HOLDER_SERIES } from '@goral/core';
 import { ROOT, dataDir, deploymentPath, isLocalRpc, network, publicClient, rpcUrl, walletClient, type Deployment } from '../src/chain.ts';
 import { agentKey, facilitatorKey, loadKey, relayKey } from '../src/keys.ts';
 import { kyberBuild, kyberRoute } from '../src/kyber.ts';
@@ -85,6 +85,7 @@ async function fork() {
   const dr = c.receipt;
   const d = await seed(goral, SERIES.fork, txs);
   await holderSeries(goral, txs);
+  await createDrop(goral, SERIES.fork[0]!, txs);
 
   // 3. USDC for the vault buys, from a holder (fork only)
   const perStock = BigInt(Math.round(Number(process.env.GORAL_FORK_SEED_USD || '3500') * 1e6));
@@ -104,7 +105,7 @@ async function fork() {
   await send('agent wallet 10 USDC (x402 gifts)', USDC, encodeFunctionData({ abi: erc20Abi, functionName: 'transfer', args: [agentKey().address, 10_000_000n] }));
   await send('relay float 50 USDC', USDC, encodeFunctionData({ abi: erc20Abi, functionName: 'transfer', args: [relay.address, 50_000_000n] }));
 
-  const out: Deployment = { network: 'fork', chainId: 8453, goral, circles: c.circles, social: c.social, renderer: c.renderer, deployBlock: Number(dr.blockNumber), owner: deployer.address, vrf: { coordinator: VRF.coordinator, keyHash, subId: subId.toString(), forkKey: true }, series: d.series, sets: d.sets, deployedAt: new Date().toISOString(), txs };
+  const out: Deployment = { network: 'fork', chainId: 8453, goral, circles: c.circles, social: c.social, renderer: c.renderer, market: c.market, badges: c.badges, deployBlock: Number(dr.blockNumber), owner: deployer.address, vrf: { coordinator: VRF.coordinator, keyHash, subId: subId.toString(), forkKey: true }, series: d.series, sets: d.sets, deployedAt: new Date().toISOString(), txs };
   mkdirSync(dirname(deploymentPath('fork')), { recursive: true });
   writeFileSync(deploymentPath('fork'), JSON.stringify(out, null, 2));
   log(`wrote ${deploymentPath('fork')}`);
@@ -164,12 +165,24 @@ async function deployAll(keyHash: Hex, subId: bigint, imageBase: string, txs: Re
   txs.deploy = txs.deploy_Goral!;
   const renderer = (await dep('GoralRenderer', rendererAbi as never, rendererBytecode, [g.address, imageBase])).address;
   const circles = (await dep('GoralCircles', circlesAbi as never, circlesBytecode, [g.address, VRF.coordinator, keyHash, subId, true])).address;
+  const badges = (await dep('GoralBadges', badgesAbi as never, badgesBytecode, [g.address])).address;
+  const market = (await dep('GoralMarket', marketAbi as never, marketBytecode, [g.address])).address;
   const social = (await dep('GoralSocial', socialAbi as never, socialBytecode, [g.address])).address;
   await send('setRenderer', g.address, encodeFunctionData({ abi: goralAbi, functionName: 'setRenderer', args: [renderer] }));
   txs.addConsumerGoral = (await send('VRF addConsumer Goral', VRF.coordinator, encodeFunctionData({ abi: vrfCoordinatorAbi, functionName: 'addConsumer', args: [subId, g.address] }))).hash;
   txs.addConsumerCircles = (await send('VRF addConsumer GoralCircles', VRF.coordinator, encodeFunctionData({ abi: vrfCoordinatorAbi, functionName: 'addConsumer', args: [subId, circles] }))).hash;
   txs.sellRouter = (await send('setSellRouter KyberSwap', g.address, encodeFunctionData({ abi: goralAbi, functionName: 'setSellRouter', args: [KYBER_ROUTER, true] }))).hash;
-  return { goral: g.address, receipt: g.receipt, renderer, circles, social };
+  return { goral: g.address, receipt: g.receipt, badges, market, renderer, circles, social };
+}
+
+async function createDrop(goral: Address, series: typeof SERIES.fork[number], txs: Record<string, string>) {
+  const start = (await pub.getBlock()).timestamp;
+  txs.drop = (await send('create limited drop', goral, encodeFunctionData({
+    abi: goralAbi, functionName: 'createDrop', args: [
+      STOCKS.findIndex((s) => s.key === series.stock), series.cards, BigInt(Math.round(series.priceUsd * 1e6)),
+      series.odds.weights as never, series.odds.multBps as never, `${series.stock} First Edition`, start, start + 7n * 86400n, 100,
+    ],
+  }))).hash;
 }
 
 /** The holder perk: holders-only series with better published odds (Goral.setSeriesGate). */
@@ -239,8 +252,9 @@ async function mainnet() {
   const goral = c.goral;
   const dr = c.receipt;
   const d = await seed(goral, series, txs);
+  await createDrop(goral, series[0]!, txs);
   await fillVault(goral, stocks, BigInt(Math.round(seedUsd * 1e6)), txs);
-  const out: Deployment = { network: 'mainnet', chainId: 8453, goral, circles: c.circles, social: c.social, renderer: c.renderer, deployBlock: Number(dr.blockNumber), owner: deployer.address, vrf: { coordinator: VRF.coordinator, keyHash: VRF.keyHash2gwei, subId: subId.toString(), forkKey: false }, series: d.series, sets: d.sets, deployedAt: new Date().toISOString(), txs };
+  const out: Deployment = { network: 'mainnet', chainId: 8453, goral, circles: c.circles, social: c.social, renderer: c.renderer, market: c.market, badges: c.badges, deployBlock: Number(dr.blockNumber), owner: deployer.address, vrf: { coordinator: VRF.coordinator, keyHash: VRF.keyHash2gwei, subId: subId.toString(), forkKey: false }, series: d.series, sets: d.sets, deployedAt: new Date().toISOString(), txs };
   mkdirSync(dirname(deploymentPath('mainnet')), { recursive: true });
   writeFileSync(deploymentPath('mainnet'), JSON.stringify(out, null, 2));
   mkdirSync(resolve(ROOT, 'docs/proof'), { recursive: true });

@@ -25,6 +25,8 @@ export interface Deployment {
   circles: Address;
   social: Address;
   renderer: Address;
+  badges?: Address;
+  market?: Address;
   deployBlock: number;
   owner: Address;
   /** Chainlink VRF v2.5: on the fork, forkKey = our own proving key registered on the real coordinator */

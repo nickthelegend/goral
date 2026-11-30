@@ -53,7 +53,11 @@ export function FlipPage({ ctx, id }: { ctx: Ctx; id?: number }) {
               <div className="kv"><span className="k">Random word</span><span className="v">keccak(output, 0) = {v.recomputedRandom} {v.recomputedRandom === v.storedRandom ? '✓ = Goral\'s stored word' : '✗'}</span></div>
               <div className="kv"><span className="k">Slot {v.slot + 1} roll</span><span className="v">keccak(word, {v.slot}) mod 1,000,000 = {v.roll.toLocaleString('en-US')}</span></div>
             </div>
-            <div className="roll-bar" aria-hidden="true">
+            {v.trade ? <div className="proof trade-proof">
+              <h3>Trade-up draw</h3>
+              <p>Each input covers {v.trade.weight.toLocaleString()} rolls ({v.trade.weight / 10000}%). The selected card supplies the stock and series. Its rarity rises one tier.</p>
+              {v.trade.inputs.map((id, i) => <div className="kv" key={id}><span>Card #{id}{id === v.trade!.selected ? ' · selected' : ''}</span><span>{(i*v.trade!.weight).toLocaleString()} – {((i+1)*v.trade!.weight-1).toLocaleString()}</span></div>)}
+            </div> : <><div className="roll-bar" aria-hidden="true">
               {v.table.map((t, i) => <span key={t.name} style={{ width: `${((t.to - t.from + 1) / 1e6) * 100}%`, minWidth: 2, background: RARITY_COLORS[i] }} />)}
               <i style={{ left: `${(v.roll / 1e6) * 100}%` }} />
             </div>
@@ -63,7 +67,7 @@ export function FlipPage({ ctx, id }: { ctx: Ctx; id?: number }) {
                 <tr key={t.name} style={i === v.derived.rarity ? { background: 'var(--accent-soft)', fontWeight: 600 } : undefined}><td><span className="dotc" style={{ background: RARITY_COLORS[i] }} />{t.name}</td><td className="mono">{t.from.toLocaleString('en-US')} – {t.to.toLocaleString('en-US')}</td><td className="r">{t.mult}</td></tr>
               ))}</tbody>
             </table>
-            <p className="fine" style={{ marginTop: 10 }}>Odds hash {v.oddsHash}, fixed when "{v.series}" was created.</p>
+            <p className="fine" style={{ marginTop: 10 }}>Odds hash {v.oddsHash}, fixed when "{v.series}" was created.</p></>}
           </section>
         </div>
       )}

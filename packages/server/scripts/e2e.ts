@@ -114,8 +114,8 @@ async function main() {
     return { detail: `Goral ${goral}, fork block ${h.block}, VRF ${h.vrf.coordinator} sub ${h.vrf.subId.slice(0, 12)}…, ${h.vrf.fulfiller}` };
   });
   await step('Packs: four Foil series at EV 92.13% and two holders-only perks at 97.05%, all covered by the vault', async () => {
-    const p = (await get('/api/packs')).body.packs as { name: string; evBps: number; holdersOnly: string | null; reserve: { canBuy: boolean; packsCovered: number }; stock: { priceUsd: number } }[];
-    const pub4 = p.filter((x) => !x.holdersOnly);
+    const p = (await get('/api/packs')).body.packs as { name: string; evBps: number; drop?: unknown; holdersOnly: string | null; reserve: { canBuy: boolean; packsCovered: number }; stock: { priceUsd: number } }[];
+    const pub4 = p.filter((x) => !x.holdersOnly && !x.drop);
     const perks = p.filter((x) => x.holdersOnly);
     assert(pub4.length === 4 && pub4.every((x) => x.evBps === 9213 && x.reserve.canBuy && x.stock.priceUsd > 0), JSON.stringify(pub4.map((x) => [x.name, x.evBps, x.reserve])));
     assert(perks.length === 2 && perks.every((x) => x.evBps === 9705), 'holder perks missing');

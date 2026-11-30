@@ -607,3 +607,20 @@ main.app{min-height:calc(100vh - 64px)}
   .buybox h2{font-size:30px}
 }
 @media (max-width:1023px){.floating-err{bottom:var(--tab-space)}}
+
+.collection {padding-bottom:100px}
+.collection-links,.market-floors {margin-bottom:22px}
+.collection h2 {font-size:24px;margin:22px 0 12px}
+.collection-form,.market-card {display:grid;gap:12px}
+.collection-form {max-width:680px;margin-top:16px}
+.market-floors,.trade-options {display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+.floor-choice {display:grid;gap:6px;text-align:left;color:var(--ink);cursor:pointer}
+.floor-choice[aria-pressed=true] {border-color:var(--accent)}
+.floor-choice b,.drop-clock span,.trade-options small {font-family:var(--mono);font-size:12px}
+.market-card .card {margin:auto}
+.trade-options label {display:grid;grid-template-columns:20px 1fr;align-items:center;gap:4px;min-height:54px;padding:8px;border:1px solid var(--line-2);border-radius:12px}
+.trade-options small {grid-column:2;color:var(--ink-2);overflow-wrap:anywhere}
+.trade-options input {accent-color:var(--accent)}
+.drop-clock {display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;color:var(--accent);margin:16px 0}
+.collection .btn,.collection-links .btn,.collection-form .btn {min-height:44px}
+.trade-proof {margin-top:18px}

@@ -3,20 +3,21 @@
  * feed, the leaderboards and a club's shared binder show exactly what the chain says (nothing is stored off chain).
  * Copyright (c) 2026 Nivesh Gajengi. MIT License. */
 import { getAddress, zeroAddress, type Address, type Hex } from 'viem';
-import { circlesAbi, goralAbi, socialAbi } from '@goral/core';
+import { circlesAbi, goralAbi, marketAbi, socialAbi } from '@goral/core';
 import { deployment, publicClient, type Deployment } from './chain.ts';
 
 export interface PackRow {
   id: number; seriesId: number; payer: Address; to: Address; unlockAt: number; boughtTx: Hex; boughtBlock: number;
-  stockPrice: bigint; shareMult: bigint; unitsPerX: bigint; state: 0 | 1 | 2 | 3; requestId?: bigint; drawTx?: Hex;
+  inputs?: number[]; source?: number; stockPrice: bigint; shareMult: bigint; unitsPerX: bigint; state: 0 | 1 | 2 | 3; requestId?: bigint; drawTx?: Hex;
   openedTx?: Hex; openedBlock?: number; random?: Hex; firstCardId?: number; cardIds: number[]; regiftedFrom?: Address;
 }
-export interface CardRow { id: number; packId: number; slot: number; rarity: number; stockId: number; units: bigint; owner: Address; gone?: 'redeemed' | 'sold'; soldFor?: bigint; mintedTx: Hex }
+export interface CardRow { id: number; packId: number; slot: number; rarity: number; stockId: number; units: bigint; owner: Address; gone?: 'redeemed' | 'sold' | 'traded'; soldFor?: bigint; mintedTx: Hex }
 export interface CardGiftRow { cardId: number; from: Address; to: Address; unlockAt: number; state: 'pending' | 'claimed' | 'cancelled'; tx: Hex }
 export interface ClubRow { id: number; founder: Address; name: string; motto: string; open: boolean; gate: number; members: Address[]; createdTx: Hex }
 export interface CircleRow { id: number; seriesId: number; host: Address; joinUntil: number; name: string; state: 0 | 1 | 2 | 3; members: Address[]; packIds: number[]; dealt?: { givers: Address[]; receivers: Address[]; packIds: number[]; tx: Hex } }
 
 export interface Index {
+  listings: Map<number, { seller: Address; price: bigint }>;
   deployment: Deployment;
   head: number;
   packs: Map<number, PackRow>;
@@ -35,7 +36,7 @@ const STEP = 9_000n;
 const lower = (a: Address) => getAddress(a);
 
 function fresh(d: Deployment): Index {
-  return { deployment: d, head: d.deployBlock - 1, packs: new Map(), cards: new Map(), cardGifts: new Map(), reactions: new Map(), myReaction: new Map(), clubs: new Map(), circles: new Map(), requestToPack: new Map() };
+  return { listings: new Map(), deployment: d, head: d.deployBlock - 1, packs: new Map(), cards: new Map(), cardGifts: new Map(), reactions: new Map(), myReaction: new Map(), clubs: new Map(), circles: new Map(), requestToPack: new Map() };
 }
 
 /** Brings the index up to the chain head (at most once at a time; callers share the same sync). */
@@ -57,12 +58,13 @@ async function sync(ix: Index): Promise<Index> {
   const d = ix.deployment;
   for (let from = BigInt(ix.head + 1); from <= BigInt(head); from += STEP) {
     const to = from + STEP - 1n > BigInt(head) ? BigInt(head) : from + STEP - 1n;
-    const [g, s, c] = await Promise.all([
+    const [g, s, c, m] = await Promise.all([
       pub.getContractEvents({ address: d.goral, abi: goralAbi, fromBlock: from, toBlock: to }),
       d.social ? pub.getContractEvents({ address: d.social, abi: socialAbi, fromBlock: from, toBlock: to }) : Promise.resolve([]),
       d.circles ? pub.getContractEvents({ address: d.circles, abi: circlesAbi, fromBlock: from, toBlock: to }) : Promise.resolve([]),
+      d.market ? pub.getContractEvents({ address: d.market, abi: marketAbi, fromBlock: from, toBlock: to }) : [],
     ]);
-    const all = [...g, ...s, ...c].sort((a, b) => Number(a.blockNumber! - b.blockNumber!) || (a.logIndex! - b.logIndex!));
+    const all = [...g, ...s, ...c, ...m].sort((a, b) => Number(a.blockNumber! - b.blockNumber!) || (a.logIndex! - b.logIndex!));
     for (const l of all) apply(ix, l as never);
   }
   ix.head = head;
@@ -75,8 +77,29 @@ function apply(ix: Index, l: AnyLog) {
   const a = l.args as Record<string, never>;
   const d = ix.deployment;
   const from = getAddress(l.address);
+  if (d.market && from === getAddress(d.market)) {
+    if (l.eventName === 'Listed') ix.listings.set(Number(a.id), { seller: lower(a.seller), price: a.price });
+    if (l.eventName === 'Closed') ix.listings.delete(Number(a.id));
+    return;
+  }
   if (from === getAddress(d.goral)) {
     switch (l.eventName) {
+      case 'TradeStarted': {
+        const id = Number(a.packId);
+        const inputs = (a.inputs as readonly bigint[]).map(Number);
+        const first = ix.packs.get(ix.cards.get(inputs[0]!)!.packId)!;
+        ix.packs.set(id, { ...first, id, inputs, payer: lower(a.holder), to: lower(a.holder), state: 0,
+          boughtTx: l.transactionHash, boughtBlock: Number(l.blockNumber), cardIds: [], unlockAt: 0 });
+        for (const cid of inputs) ix.cards.get(cid)!.gone = 'traded';
+        break;
+      }
+      case 'TradeSelected': {
+        const p = ix.packs.get(Number(a.packId))!;
+        p.source = Number(a.source);
+        const src = ix.packs.get(ix.cards.get(p.source)!.packId)!;
+        Object.assign(p, { seriesId: src.seriesId, shareMult: src.shareMult, unitsPerX: src.unitsPerX, stockPrice: src.stockPrice });
+        break;
+      }
       case 'PackBought': {
         const id = Number(a.packId);
         ix.packs.set(id, { id, seriesId: Number(a.seriesId), payer: lower(a.payer), to: lower(a.to), unlockAt: Number(a.unlockAt), boughtTx: l.transactionHash, boughtBlock: Number(l.blockNumber), stockPrice: a.stockPrice, shareMult: a.shareMult, unitsPerX: a.unitsPerX, state: 0, cardIds: [] });
@@ -94,7 +117,10 @@ function apply(ix: Index, l: AnyLog) {
       }
       case 'PackRefunded': {
         const p = ix.packs.get(Number(a.packId));
-        if (p) p.state = 3;
+        if (p) {
+          p.state = 3;
+          for (const id of p.inputs ?? []) delete ix.cards.get(id)!.gone;
+        }
         break;
       }
       case 'Regifted': {

@@ -3,7 +3,7 @@
  * Copyright (c) 2026 Nivesh Gajengi. MIT License. */
 import { useEffect, useState } from 'react';
 import { RARITY_COLORS, api, plural, short, usd, type Card, type SellQuote } from './api.ts';
-import { claimSetCall, giftCardCall, redeemCall, sellCall } from './tx.ts';
+import { listCalls, claimSetCall, giftCardCall, redeemCall, sellCall } from './tx.ts';
 import { CardView, Empty, ErrorNote, Sheet, Skel, SlideConfirm, Tx, useLive } from './ui.tsx';
 import type { Ctx } from './App.tsx';
 
@@ -13,7 +13,7 @@ export function BinderPage({ ctx }: { ctx: Ctx }) {
   const sets = useLive(() => api.sets(), [], 0);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; tx?: string } | null>(null);
   const b = ctx.binder;
-  if (!ctx.wallet) return <div className="wrap" style={{ paddingTop: 40 }}><Empty art="card" title="Your binder lives in your wallet" action={<button className="btn accent" onClick={ctx.connect}>Connect a wallet</button>}>Cards are ERC-721s on Base; connect to see yours.</Empty></div>;
+  if (!ctx.wallet) return <div className="wrap" style={{ paddingTop: 40 }}><a className="btn line collection-links" href="#market">Browse card market</a><Empty art="card" title="Your binder lives in your wallet" action={<button className="btn accent" onClick={ctx.connect}>Connect a wallet</button>}>Cards are ERC-721s on Base; connect to see yours.</Empty></div>;
   if (ctx.binderErr) return <div className="wrap" style={{ paddingTop: 40 }}><ErrorNote err={ctx.binderErr} /></div>;
   if (!b) return <div className="wrap" style={{ paddingTop: 40 }}><Skel h={400} /></div>;
   const stocks = ['All', ...new Set(b.cards.map((c) => c.stock.key))];
@@ -38,6 +38,7 @@ export function BinderPage({ ctx }: { ctx: Ctx }) {
         </div>
         <div className="seg" role="tablist">{stocks.map((s) => <button key={s} className={filter === s ? 'on' : ''} onClick={() => setFilter(s)}>{s}</button>)}</div>
       </header>
+      <div className="row collection-links"><a className="btn line" href={`#profile/${b.owner}`}>Profile</a><a className="btn line" href="#trade">Trade up</a><a className="btn line" href="#market">Card market</a></div>
       {msg && <p className={`note ${msg.ok ? 'ok' : 'bad'}`} style={{ marginBottom: 14 }}>{msg.text} {msg.tx && <Tx hash={msg.tx} network={ctx.health!.network} />}</p>}
 
       {sets.v && sets.v.length > 0 && (
@@ -73,10 +74,11 @@ export function BinderPage({ ctx }: { ctx: Ctx }) {
 }
 
 function CardSheet({ c, ctx, onClose, onDone }: { c: Card; ctx: Ctx; onClose: () => void; onDone: (m: { ok: boolean; text: string; tx?: string }) => void }) {
-  const [mode, setMode] = useState<'info' | 'sell' | 'gift' | 'burn'>('info');
+  const [mode, setMode] = useState<'info' | 'sell' | 'gift' | 'burn' | 'list'>('info');
   const [q, setQ] = useState<SellQuote | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);
+  const [price, setPrice] = useState('');
   const [to, setTo] = useState('');
   const [when, setWhen] = useState('');
   const h = ctx.health!;
@@ -106,11 +108,25 @@ function CardSheet({ c, ctx, onClose, onDone }: { c: Card; ctx: Ctx; onClose: ()
           {mode === 'info' && (
             <div className="row" style={{ marginTop: 16 }}>
               <button className="btn accent" onClick={() => setMode('sell')}>Sell for USDC</button>
+              <button className="btn line" onClick={() => setMode('list')}>List on market</button>
               <button className="btn line" onClick={() => setMode('gift')}>Gift</button>
               <button className="btn line" onClick={() => setMode('burn')}>Burn for {c.stock.symbol}</button>
               <a className="btn line" href={`#flip/${c.id}`}>Flip: verify</a>
             </div>
           )}
+          {mode === 'list' && <form className="collection-form" onSubmit={(e) => {
+            e.preventDefault();
+            void run(async () => {
+              if (!await ctx.needAttest()) throw new Error('Listing cancelled.');
+              const rs = await ctx.wallet!.send(await listCalls(h, c.id, price));
+              return { text: `Card #${c.id} listed for ${price} USDC.`, tx: rs[rs.length - 1]!.transactionHash };
+            });
+          }}>
+            <label htmlFor="ask">Asking price in USDC</label>
+            <input className="input" id="ask" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="1.00" required />
+            <p className="fine">Your card waits in escrow. Its buyer receives all {c.units.toFixed(8)} {c.stock.symbol}. You can cancel until it sells.</p>
+            <button className="btn accent" disabled={busy || !/^\d+(\.\d{1,6})?$/.test(price) || Number(price) <= 0}>List card</button>
+          </form>}
           {mode === 'sell' && (
             <div style={{ marginTop: 16 }}>
               {!q && !err && <p className="status-line" style={{ justifyContent: 'flex-start', color: 'var(--ink-2)' }}><span className="spin" />Quoting {c.stock.symbol} → USDC on KyberSwap…</p>}

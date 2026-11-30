@@ -10,7 +10,7 @@ import { encodeFunctionData, erc20Abi, getAddress, parseEther, toHex, type Addre
 import type Anthropic from '@anthropic-ai/sdk';
 import { USDC, VRF, goralAbi } from '@goral/core';
 import { ROOT, deployment, isLocalRpc, network, publicClient, rpcUrl } from './chain.ts';
-import { EMOJI, SetupRequired, stats, binder, card, circles, club, clubs, dep, equityFeeds, feed, gifts, leaderboards, packCards, packs, priceHistory, sellQuote, verifyCard } from './reads.ts';
+import { EMOJI, SetupRequired, market, stats, binder, card, circles, club, clubs, dep, equityFeeds, feed, gifts, leaderboards, packCards, packs, priceHistory, sellQuote, verifyCard } from './reads.ts';
 import { communityCoins, partnerStatus, stockRegistry } from './partners.ts';
 import { mountShare } from './share.ts';
 import { geoGate, ATTEST, blocked } from './geo.ts';
@@ -38,7 +38,7 @@ export function createApp(opts: { selfUrl: () => string; keeper?: { address: str
     const block = await publicClient().getBlockNumber().catch(() => null);
     return c.json({
       ok: block != null, network: network(), chainId: 8453, rpc: isLocalRpc() ? `local fork (${rpcUrl()})` : rpcUrl().includes('mainnet.base.org') ? 'Base public RPC' : 'custom RPC', block: block?.toString() ?? null,
-      goral: d?.goral ?? null, circles: d?.circles ?? null, social: d?.social ?? null, renderer: d?.renderer ?? null, deployBlock: d?.deployBlock ?? null,
+      goral: d?.goral ?? null, circles: d?.circles ?? null, badges: d?.badges ?? null, market: d?.market ?? null, social: d?.social ?? null, renderer: d?.renderer ?? null, deployBlock: d?.deployBlock ?? null,
       vrf: { coordinator: VRF.coordinator, keyHash: d?.vrf.keyHash ?? null, subId: d?.vrf.subId ?? null, fulfiller: d?.vrf.forkKey ? 'our own proving key on the real coordinator (fork only)' : 'Chainlink VRF nodes', docs: VRF.docs },
       builderCode: builderCode() ?? 'Setup required: BASE_BUILDER_CODE', builderCodeValue: builderCode(), paymaster: paymasterReady() ? 'CDP' : 'Setup required: CDP_API_KEY',
       agent: anthropicKey() ? { model: MODEL, wallet: agent.address } : 'Setup required: ANTHROPIC_API_KEY', x402: { relay: relay.address, facilitator: process.env.X402_FACILITATOR_URL ? 'hosted' : fac.address },
@@ -46,6 +46,7 @@ export function createApp(opts: { selfUrl: () => string; keeper?: { address: str
     });
   });
 
+  app.get('/api/market', async (c) => c.json(await market()));
   app.get('/api/packs', async (c) => c.json({ packs: await packs() }));
   app.get('/api/binder/:address', async (c) => c.json(await binder(getAddress(c.req.param('address')))));
   app.get('/api/card/:id', async (c) => {

@@ -3,7 +3,7 @@
  * which re-checks the Chainlink VRF proof and re-derives a card's rarity from public data only.
  * Copyright (c) 2026 Nivesh Gajengi. MIT License. */
 import { decodeEventLog, decodeFunctionData, getAddress, parseAbiItem, type Address, type Hex } from 'viem';
-import { CHAINLINK_EQUITY_FEEDS, RARITY, STOCKS, USDC, actualSeed, goralAbi, keyHashOf, randomWord, rarityOf, rollRanges, slotRoll, socialAbi, toHex32, verifyProof, vrfCoordinatorAbi, type VrfProof } from '@goral/core';
+import { CHAINLINK_EQUITY_FEEDS, RARITY, STOCKS, USDC, badgesAbi, actualSeed, goralAbi, keyHashOf, randomWord, rarityOf, rollRanges, slotRoll, socialAbi, toHex32, verifyProof, vrfCoordinatorAbi, type VrfProof } from '@goral/core';
 import { deployment, publicClient, type Deployment } from './chain.ts';
 import { index, type CardRow, type PackRow } from './indexer.ts';
 import { kyberBuild, kyberRoute } from './kyber.ts';
@@ -88,11 +88,12 @@ export async function packs() {
   const n = Number(await read<bigint>('seriesCount'));
   const out = [];
   for (let id = 0; id < n; id++) {
-    const [s, q, ev, gate] = await Promise.all([
+    const [s, q, ev, gate, limit] = await Promise.all([
       read<SeriesOnChain>('series', [id]),
       read<readonly [bigint, bigint, bigint, bigint, bigint, boolean]>('quote', [id]).catch(() => null),
       read<bigint>('expectedValueBps', [id]),
       read<number>('seriesGate', [id]),
+      d.market ? read<readonly [bigint, bigint, number, number]>('drops', [id]) : null,
     ]);
     const st = await read<StockOnChain>('stock', [s.stockId]);
     const meta = STOCKS.find((x) => x.key === st.symbol);
@@ -100,7 +101,7 @@ export async function packs() {
     const cardUsd = usd6(s.price) / s.cards;
     const unitsPerX = q?.[2] ?? 0n;
     out.push({
-      id, name: s.name, live: s.live, holdersOnly: gate > 0 ? STOCKS[gate - 1]?.key ?? null : null,
+      id, drop: limit && limit[2] ? { startsAt: Number(limit[0]), endsAt: Number(limit[1]), cap: limit[2], issued: limit[3] } : null, name: s.name, live: s.live, holdersOnly: gate > 0 ? STOCKS[gate - 1]?.key ?? null : null,
       stock: { key: st.symbol, symbol: meta?.symbol ?? st.symbol, name: meta?.name ?? st.symbol, token: st.token, feed: st.feed, priceUsd: fp?.price ?? null, priceUpdatedAt: fp?.updatedAt ?? null, color: meta?.color ?? '#ffffff' },
       cards: s.cards, priceUsd: usd6(s.price), evBps: Number(ev), oddsHash: s.oddsHash,
       rarities: RARITY.map((name, i) => ({ name, weight: s.weights[i]!, oneIn: Math.round(1e6 / s.weights[i]!), mult: s.multBps[i]! / 10_000, cardUsd: cardUsd * (s.multBps[i]! / 10_000), units: Number((unitsPerX * BigInt(s.multBps[i]!)) / 10_000n) / UNITS })),
@@ -155,7 +156,21 @@ export async function binder(owner: Address) {
   const o = getAddress(owner);
   const cards = (await cardsOf([o])).sort((a, b) => b.rarity - a.rarity || (b.valueUsd ?? 0) - (a.valueUsd ?? 0));
   const setUsed = await Promise.all(cards.map((c) => read<{ setUsed: boolean }>('card', [c.id]).then((x) => x.setUsed).catch(() => false)));
-  return { owner: o, goral: d.goral, cards: cards.map((c, i) => ({ ...c, setUsed: setUsed[i] })), totalUsd: cards.reduce((a, c) => a + (c.valueUsd ?? 0), 0), name: (await basename(o).catch(() => null))?.name ?? null };
+  const badges = d.badges ? await Promise.all([0, 1, 2].map((tier) => publicClient().readContract({
+    address: d.badges!, abi: badgesAbi, functionName: 'earned', args: [o, tier],
+  }))) : null;
+  return { badges, owner: o, goral: d.goral, cards: cards.map((c, i) => ({ ...c, setUsed: setUsed[i] })), totalUsd: cards.reduce((a, c) => a + (c.valueUsd ?? 0), 0), name: (await basename(o).catch(() => null))?.name ?? null };
+}
+
+export async function market() {
+  const ix = await index();
+  if (!ix.deployment.market) throw new SetupRequired('Setup required: deploy the Goral card market.');
+  const listings = await Promise.all([...ix.listings].map(async ([id, listing]) => {
+    const c = ix.cards.get(id)!;
+    return { card: await cardView(c, ix.packs.get(c.packId)!), seller: listing.seller, price: listing.price.toString() };
+  }));
+  listings.sort((a, b) => BigInt(a.price) < BigInt(b.price) ? -1 : BigInt(a.price) > BigInt(b.price) ? 1 : a.card.id - b.card.id);
+  return { listings, floors: RARITY.map((rarity, i) => ({ rarity, price: listings.find((l) => l.card.rarity === i)?.price ?? null })) };
 }
 
 /** Sealed packs and time-locked cards addressed to a wallet, and what it has sent. */
@@ -217,11 +232,17 @@ export async function verifyCard(id: number) {
   const word = randomWord(v.output, 0);
   const recomputed = toHex32(word);
   const roll = slotRoll(recomputed, c.slot);
-  const rarity = rarityOf(s.weights, roll);
+  const weight = p.inputs ? Number(await read<number>('INPUT_WEIGHT')) : 0;
+  const source = p.inputs ? p.inputs[Math.floor(roll / weight)] : undefined;
+  const input = source === undefined ? undefined : ix.cards.get(source);
+  const rarity = input ? input.rarity + 1 : rarityOf(s.weights, roll);
+  const sourceMatches = !p.inputs || (!!input && source === p.source && input.stockId === c.stockId &&
+    ix.packs.get(input.packId)?.seriesId === p.seriesId);
+  const trade = p.inputs ? { inputs: p.inputs, weight, selected: source } : null;
   const ranges = rollRanges(s.weights);
   const keyOk = (proof ? keyHashOf(proof.pk) === req.args.keyHash : true) && req.args.keyHash === d.vrf.keyHash;
   return {
-    card: id, pack: c.packId, slot: c.slot, series: s.name, oddsHash: s.oddsHash,
+    trade, card: id, pack: c.packId, slot: c.slot, series: s.name, oddsHash: s.oddsHash,
     vrf: {
       coordinator: d.vrf.coordinator, keyHash: req.args.keyHash, forkKey: d.vrf.forkKey, requestId: req.args.requestId.toString(), preSeed: req.args.preSeed.toString(),
       requestBlock: Number(drawReceipt.blockNumber), blockHash, actualSeed: toHex32(seed), gamma: proof ? proof.gamma.map((x) => toHex32(x)) : null, proofOk: v.ok, proofWhy: v.why ?? null,
@@ -230,7 +251,7 @@ export async function verifyCard(id: number) {
     recomputedRandom: recomputed, storedRandom: p.random, roll,
     table: RARITY.map((name, i) => ({ name, from: ranges[i]!.from, to: ranges[i]!.to, mult: s.multBps[i]! / 10_000 })),
     derived: { rarity, name: RARITY[rarity] }, onChain: { rarity: c.rarity, name: RARITY[c.rarity] },
-    match: (v.ok || outputMatchesEvent || (!proof && !!fulLog)) && keyOk && recomputed === p.random && rarity === c.rarity,
+    match: req.args.requestId === p.requestId && fulLog?.args.success === true && outputMatchesEvent && (!proof || v.ok) && sourceMatches && keyOk && recomputed === p.random && rarity === c.rarity,
   };
 }
 
@@ -247,7 +268,7 @@ async function pullRow(p: PackRow, viewer?: Address) {
   return {
     packId: p.id, series: s.name, to: p.to, name: (await basename(p.to).catch(() => null))?.name ?? null,
     best: best ? { cardId: best.id, rarity: best.rarity, name: RARITY[best.rarity], stock: STOCKS[best.stockId]?.key ?? '?', mult: s.multBps[best.rarity]! / 10_000 } : null,
-    cards: cards.map((c) => ({ id: c.id, rarity: c.rarity })), valueAtPullUsd: totalAtPull, priceUsd: usd6((await seriesOf(p.seriesId)).price),
+    cards: cards.map((c) => ({ id: c.id, rarity: c.rarity })), valueAtPullUsd: totalAtPull, priceUsd: p.inputs ? 0 : usd6((await seriesOf(p.seriesId)).price),
     reactions: ix.reactions.get(p.id) ?? [0, 0, 0, 0, 0, 0], mine: viewer ? ix.myReaction.get(`${getAddress(viewer)}:${p.id}`) ?? null : null,
     gift: p.payer !== p.to, tx: p.openedTx, block: p.openedBlock,
   };
@@ -256,13 +277,13 @@ async function pullRow(p: PackRow, viewer?: Address) {
 /** The community feed: every opened pack, newest first, with on-chain reactions. */
 export async function feed(limit = 20, viewer?: Address) {
   const ix = await index();
-  const opened = [...ix.packs.values()].filter((p) => p.state === 2).sort((a, b) => (b.openedBlock ?? 0) - (a.openedBlock ?? 0)).slice(0, limit);
+  const opened = [...ix.packs.values()].filter((p) => !p.inputs && p.state === 2).sort((a, b) => (b.openedBlock ?? 0) - (a.openedBlock ?? 0)).slice(0, limit);
   return Promise.all(opened.map((p) => pullRow(p, viewer)));
 }
 
 export async function leaderboards() {
   const ix = await index();
-  const opened = [...ix.packs.values()].filter((p) => p.state === 2);
+  const opened = [...ix.packs.values()].filter((p) => !p.inputs && p.state === 2);
   const rows = await Promise.all(opened.map((p) => pullRow(p)));
   const topPulls = [...rows].sort((a, b) => (b.best?.mult ?? 0) - (a.best?.mult ?? 0) || b.valueAtPullUsd - a.valueAtPullUsd).slice(0, 10);
   const mostLoved = [...rows].map((r) => ({ ...r, score: r.reactions.reduce((a, b) => a + b, 0) })).filter((r) => r.score > 0).sort((a, b) => b.score - a.score).slice(0, 10);
@@ -346,7 +367,7 @@ export async function packCards(packId: number) {
     const v = await cardView(c, p);
     return { id, slot: c.slot, rarity: c.rarity, rarityName: RARITY[c.rarity], mult: v.mult, stock: v.stock.key, units: v.units, valueUsd: v.pulledAtUsd };
   }));
-  return { packId, state: p.state, requestId: p.requestId?.toString() ?? null, random: p.random, to: p.to, openTx: p.openedTx, priceUsd: usd6(s.price), totalUsd: cards.reduce((a, c) => a + c.valueUsd, 0), cards };
+  return { packId, state: p.state, requestId: p.requestId?.toString() ?? null, random: p.random, to: p.to, openTx: p.openedTx, priceUsd: p.inputs ? 0 : usd6(s.price), totalUsd: cards.reduce((a, c) => a + c.valueUsd, 0), cards };
 }
 
 /** Totals for the landing's live strip, all from Goral's own events. */
@@ -355,8 +376,8 @@ export async function stats() {
   const packs = [...ix.packs.values()];
   const cards = [...ix.cards.values()];
   return {
-    packsOpened: packs.filter((p) => p.state === 2).length,
-    packsBought: packs.length,
+    packsOpened: packs.filter((p) => !p.inputs && p.state === 2).length,
+    packsBought: packs.filter((p) => !p.inputs).length,
     cardsLive: cards.filter((c) => !c.gone).length,
     cardsSold: cards.filter((c) => c.gone === 'sold').length,
     cardsRedeemed: cards.filter((c) => c.gone === 'redeemed').length,

@@ -17,6 +17,9 @@ import { Rip, Statement } from './rip.tsx';
 import { giftPackCalls } from './tx.ts';
 import { isMiniApp, miniAppReady } from './share.ts';
 
+import { Profile } from './profile.tsx';
+import { MarketPage, TradePage } from './collect.tsx';
+
 export interface Ctx {
   health: Health | null; packs: Pack[] | null; packsErr: unknown; wallet: Wallet | null; binder: Binder | null; binderErr: unknown;
   attested: boolean; connect: () => void; needAttest: () => Promise<boolean>; refresh: () => void;
@@ -108,7 +111,10 @@ export function App() {
 
       <main className={`app ${page === 'home' ? 'home' : ''}`}>
         {healthErr != null && <div className="wrap" style={{ paddingTop: 16 }}><p className="note bad">The Goral server is unreachable: {(healthErr as Error).message}</p></div>}
-        {page === 'packs' && <Packs ctx={ctx} onRip={(p) => setRipping({ pack: p })} />}
+        {page === 'packs' && <Packs key={arg} initialId={arg ? Number(arg) : undefined} ctx={ctx} onRip={(p) => setRipping({ pack: p })} />}
+        {page === 'profile' && <Profile ctx={ctx} address={arg} />}
+        {page === 'market' && <MarketPage ctx={ctx} />}
+        {page === 'trade' && <TradePage ctx={ctx} />}
         {page === 'binder' && <BinderPage ctx={ctx} />}
         {page === 'gifts' && <GiftsPage ctx={ctx} onRipGift={ripGift} />}
         {(page === 'clubs' || page === 'club') && <ClubsPage ctx={ctx} id={page === 'club' && arg ? Number(arg) : undefined} />}

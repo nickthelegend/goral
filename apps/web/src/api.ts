@@ -5,23 +5,27 @@ export interface StockRef { key: string; symbol: string; name: string; token?: s
 export interface Pack {
   id: number; name: string; live: boolean; cards: number; priceUsd: number; evBps: number; oddsHash: string; goral: string; holdersOnly: string | null;
   stock: StockRef & { priceUsd: number | null; priceUpdatedAt: number | null };
+  drop: { startsAt: number; endsAt: number; cap: number; issued: number } | null;
   rarities: Rarity[];
   reserve: { freeUnits: number; lockedPerPackUnits: number; packsCovered: number; canBuy: boolean; error?: string };
 }
 export interface Card {
   id: number; owner: string; packId: number; slot: number; rarity: number; rarityName: string; mult: number; setUsed?: boolean;
   stock: StockRef; units: number; unitsRaw: string; shares: number; pulledAtUsd: number; valueUsd: number | null; priceUpdatedAt: number | null;
-  seriesName: string; seriesId: number; mintedTx: string; gone: 'redeemed' | 'sold' | null;
+  seriesName: string; seriesId: number; mintedTx: string; gone: 'redeemed' | 'sold' | 'traded' | null;
   gift?: { from: string; to: string; unlockAt: number; state: string } | null;
 }
-export interface Binder { owner: string; cards: Card[]; totalUsd: number; name: string | null }
+export interface Binder { badges: boolean[] | null; owner: string; cards: Card[]; totalUsd: number; name: string | null }
 export interface PackCards { packId: number; state: number; requestId: string | null; random?: string; openTx?: string; priceUsd?: number; totalUsd?: number; to?: string; cards: { id: number; slot: number; rarity: number; rarityName: string; mult: number; stock: string; units: number; valueUsd: number }[] }
 export interface Health {
   ok: boolean; network: 'fork' | 'mainnet'; block: string | null; goral: string | null; circles: string | null; social: string | null;
+  badges: string | null;
+  market: string | null;
   builderCode: string; builderCodeValue: string | null; paymaster: string; agent: unknown; attestHeader: string;
   vrf: { coordinator: string; keyHash: string | null; subId: string | null; fulfiller: string; docs: string };
 }
 export interface Verify {
+  trade: { inputs: number[]; selected: number; weight: number } | null;
   card: number; pack: number; slot: number; series: string; oddsHash: string; roll: number; match: boolean; recomputedRandom: string; storedRandom: string;
   vrf: { coordinator: string; keyHash: string; forkKey: boolean; requestId: string; preSeed: string; requestBlock: number; blockHash: string; actualSeed: string; gamma: string[] | null; proofOk: boolean; proofWhy: string | null; output: string; outputMatchesEvent: boolean; requestTx: string; fulfilTx: string; keyOk: boolean };
   table: { name: string; from: number; to: number; mult: number }[]; derived: { rarity: number; name: string }; onChain: { rarity: number; name: string };
@@ -58,6 +62,7 @@ const g = <T>(p: string, h?: Record<string, string>) => fetch(p, { headers: h })
 
 export const ATTEST = 'adult-not-us-allowed';
 export const api = {
+  market: () => g<{ listings: { card: Card; price: string; seller: string }[]; floors: { rarity: string; price: string | null }[] }>('/api/market'),
   health: () => g<Health>('/api/health'),
   packs: () => g<{ packs: Pack[] }>('/api/packs').then((x) => x.packs),
   binder: (a: string) => g<Binder>(`/api/binder/${a}`),

@@ -22,12 +22,16 @@ function Float({ name, depth, speed, className, mx, my, scroll }: { name: string
   );
 }
 
+import { DropClock } from './collect.tsx';
+
 export function Landing({ ctx }: { ctx: Ctx }) {
   const feed = useLive(() => api.feed(), [], 15000);
   const feeds = useLive(() => api.feeds(), [], 60000);
   const partners = useLive(() => api.partners(), [], 0);
   const stats = useLive(() => api.stats(), [], 15000);
-  const packs = (ctx.packs ?? []).filter((p) => !p.holdersOnly);
+  const packs = (ctx.packs ?? []).filter((p) => !p.holdersOnly && !p.drop);
+  const drops = (ctx.packs ?? []).filter((p) => p.drop);
+  const drop = drops.find((p) => p.drop!.issued < p.drop!.cap && p.drop!.endsAt > Date.now() / 1000 && p.drop!.startsAt <= Date.now() / 1000) ?? drops.at(-1);
   const pulls = feed.v?.pulls ?? [];
   const last = pulls[0];
   const vaultUsd = packs.reduce((a, p) => a + p.reserve.freeUnits * (p.stock.priceUsd ?? 0), 0);
@@ -64,9 +68,10 @@ export function Landing({ ctx }: { ctx: Ctx }) {
             <h1>Rip a pack.<br />Pull <em>real</em> stock.</h1>
             <p className="l-lede">Every card holds real tokenized stock, from 0.5× to a 1,000× Grail. Chainlink VRF picks the rarity, and anyone can check the draw.</p>
             <div className="l-cta">
-              <a href="#packs" className="pill-primary pill-xl">Rip a {packs[0] ? usd(packs[0].priceUsd) : '$1'} pack</a>
+              <a href={drop?.reserve.canBuy ? `#packs/${drop.id}` : "#packs"} className="pill-primary pill-xl">{drop?.reserve.canBuy ? `Open ${drop.name}` : `Rip a ${packs[0] ? usd(packs[0].priceUsd) : '$1'} pack`}</a>
               <a href="#how" className="pill-ghost pill-xl" onClick={(e) => { e.preventDefault(); document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' }); }}>How it's fair</a>
             </div>
+            {drop?.drop && <DropClock drop={drop.drop} name={drop.name} />}
             <p className="l-sub" aria-live="polite">
               {feed.err ? 'The chain is unreachable right now.'
                 : !feed.v ? 'Reading the latest pull…'

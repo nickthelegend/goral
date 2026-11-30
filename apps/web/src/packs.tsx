@@ -4,12 +4,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { RARITY_COLORS, api, chance, usd, type Pack } from './api.ts';
 import { Empty, ErrorNote, PackArt, Sheet, Skel, Spark, logoSrc, useLive } from './ui.tsx';
+import { DropClock } from './collect.tsx';
 import { PullRow } from './feed.tsx';
 import type { Ctx } from './App.tsx';
 
-export function Packs({ ctx, onRip }: { ctx: Ctx; onRip: (p: Pack) => void }) {
+export function Packs({ ctx, onRip, initialId }: { initialId?: number; ctx: Ctx; onRip: (p: Pack) => void }) {
   const { packs, packsErr } = ctx;
-  const [sel, setSel] = useState(0);
+  const [sel, setSel] = useState(initialId ?? 0);
   const [odds, setOdds] = useState<Pack | null>(null);
   const feed = useLive(() => api.feed(ctx.wallet?.address), [ctx.wallet?.address], 8000);
   const touch = useRef<number | null>(null);
@@ -62,6 +63,7 @@ export function Packs({ ctx, onRip }: { ctx: Ctx; onRip: (p: Pack) => void }) {
               <div className="fact"><div className="k">Vault</div><div className="v">{p.reserve.canBuy ? `${p.reserve.packsCovered} pack${p.reserve.packsCovered === 1 ? '' : 's'}` : 'Restocking'}</div><div className="dim" style={{ fontSize: 12 }}>covered at five Grails each</div></div>
               <div className="fact"><div className="k">Draw</div><div className="v">Chainlink VRF</div><div className="dim" style={{ fontSize: 12 }}>v2.5 on Base</div></div>
             </div>
+            {p.drop && <DropClock drop={p.drop} />}
             <Spark stock={p.stock.key} />
             {p.reserve.error && <p className="note" style={{ marginTop: 12 }}>{p.reserve.error}</p>}
             {p.holdersOnly && !holdsGate && <p className="note" style={{ marginTop: 12 }}>A holder perk: hold any {p.holdersOnly} card to buy this pack. Rip a {p.holdersOnly} Foil pack first.</p>}

@@ -1,7 +1,7 @@
 /* Goral web: every write the app makes, as wallet calls carrying the Base Builder Code (ERC-8021). The wallet signs;
  * the server never holds a user's key. Copyright (c) 2026 Nivesh Gajengi. MIT License. */
-import { encodeFunctionData, erc20Abi, getAddress, parseEventLogs, type Address, type Hex, type TransactionReceipt } from 'viem';
-import { circlesAbi, goralAbi, socialAbi, withSuffix } from '@goral/core';
+import { parseUnits, encodeFunctionData, erc20Abi, getAddress, parseEventLogs, type Address, type Hex, type TransactionReceipt } from 'viem';
+import { circlesAbi, goralAbi, badgesAbi, marketAbi, socialAbi, withSuffix } from '@goral/core';
 import { api, type Health } from './api.ts';
 import { forkClient, mainnetClient, type Call, type Wallet } from './wallet.ts';
 
@@ -72,3 +72,38 @@ export async function waitCards(packId: number, onWaiting?: (requestId: string |
   }
   throw new Error('Chainlink VRF has not answered yet. The cards appear in your binder when it does; after 24 h the pack can be refunded.');
 }
+
+export async function listCalls(h: Health, id: number, price: string) {
+  if (!h.market) throw new Error('Setup required: deploy the card market.');
+  const m = getAddress(h.market);
+  const amount = parseUnits(price, 6);
+  await api.ripCheck();
+  return [
+    await call(h.goral!, encodeFunctionData({ abi: goralAbi, functionName: 'approve', args: [m, BigInt(id)] })),
+    await call(m, encodeFunctionData({ abi: marketAbi, functionName: 'list', args: [BigInt(id), amount] })),
+  ];
+}
+
+export async function buyListingCalls(h: Health, w: Wallet, id: number, seller: string, price: string) {
+  const m = h.market!;
+  const { usdc } = await api.ripCheck();
+  return [...await approveIfShort(h, w, m, BigInt(price), usdc),
+    await call(m, encodeFunctionData({ abi: marketAbi, functionName: 'buy', args: [BigInt(id), getAddress(seller), BigInt(price)] }))];
+}
+export const cancelListing = (h: Health, id: number) =>
+  call(h.market!, encodeFunctionData({ abi: marketAbi, functionName: 'cancel', args: [BigInt(id)] }));
+
+export async function tradeCall(h: Health, ids: number[]) {
+  if (ids.length !== 5) throw new Error('Choose five cards of the same rarity.');
+  await api.ripCheck();
+  return call(h.goral!, encodeFunctionData({ abi: goralAbi, functionName: 'tradeUp', args: [ids.map(BigInt) as [bigint,bigint,bigint,bigint,bigint]] }));
+}
+
+export const tradeIdOf = (receipt: TransactionReceipt) => {
+  const event = parseEventLogs({ abi: goralAbi, logs: receipt.logs, eventName: 'TradeStarted' })[0];
+  if (!event) throw new Error('Trade request missing from the receipt.');
+  return Number(event.args.packId);
+};
+
+export const claimBadge = (h: Health, tier: number, card: number) =>
+  call(h.badges!, encodeFunctionData({ abi: badgesAbi, functionName: 'claim', args: [tier, BigInt(card)] }));

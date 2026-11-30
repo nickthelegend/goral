@@ -32,7 +32,7 @@ export function mountPaymaster(app: Hono) {
       return fail(400, -32602, 'The user operation is not a Base Account execute / executeBatch call');
     }
     const d = deployment();
-    const allowed = [getAddress(USDC), ...(d ? [d.goral, d.circles, d.social].filter(Boolean).map((a) => getAddress(a)) : [])];
+    const allowed = [getAddress(USDC), ...(d ? [d.goral, d.circles, d.social, ...(d.badges ? [d.badges] : []), ...(d.market ? [d.market] : [])].filter(Boolean).map((a) => getAddress(a)) : [])];
     const outside = targets.filter((t) => !allowed.includes(t));
     if (!targets.length || outside.length) return fail(400, -32602, `Goral sponsors gas only for its own calls; not for ${outside.join(', ') || 'an empty call'}`);
     if (!paymasterReady()) return fail(503, -32000, 'Setup required: CDP_API_KEY is not set, so gas is not sponsored. The wallet pays its own gas.');
