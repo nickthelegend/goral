@@ -80,7 +80,8 @@ async function slide(page, sel) {
     for (const c of await page.locator('.statement input[type=checkbox]').all()) await c.check();
     await page.getByRole('button', { name: 'Confirm' }).click();
     await page.locator('.reveal .card').waitFor({ timeout: 120_000 });
-    await page.waitForTimeout(800);
+    await page.mouse.move(20, 20); // pointer off the card, so it rests flat after the flip
+    await page.waitForTimeout(2400);
     await shot(page, '06-reveal-375');
     await page.getByRole('button', { name: 'Skip' }).click().catch(() => {});
     await page.getByText('Pack total').waitFor();

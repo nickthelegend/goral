@@ -246,6 +246,9 @@ main.app{min-height:calc(100vh - 64px)}
 .reveal .card{width:min(300px,72vw);animation:flipin .7s var(--ease)}
 @keyframes flipin{from{transform:rotateY(-88deg) scale(.9);opacity:0}to{transform:none;opacity:1}}
 .reveal h2{font-size:34px;letter-spacing:-.03em}
+/* the card turns in 3D (the VRF flip, then the pointer tilt); its projection grows past its box by up to ~11% at the
+ * flip's widest angle, so the slot reserves that room and the line below never sits under the card */
+.reveal-card{position:relative;margin:14px 0 34px}
 .burst{position:absolute;inset:-30%;pointer-events:none;background:radial-gradient(circle,color-mix(in srgb,var(--c) 55%,transparent),transparent 60%);animation:burst 1.2s ease-out forwards;opacity:0}
 @keyframes burst{0%{opacity:0;transform:scale(.4)}30%{opacity:1}100%{opacity:0;transform:scale(1.4)}}
 .summary-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;width:min(620px,100%)}

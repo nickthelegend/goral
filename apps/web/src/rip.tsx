@@ -147,7 +147,7 @@ export function Rip({ pack, health, wallet, onClose, onBinder, needAttest, giftP
         <div className="rip-stage" onClick={() => (shown + 1 < cards.length ? setShown(shown + 1) : setPhase('done'))}>
           <div className="spot" />
           <div className="reveal" key={cur.id} style={{ ['--c' as string]: RARITY_COLORS[cur.rarity] }}>
-            <div style={{ position: 'relative' }}>
+            <div className="reveal-card">
               {cur.rarity >= 2 && <div className="burst" />}
               <FlipCard back={<CardBack slot={cur.slot} requestId={result.requestId} random={result.random} />} reduce={!!reduce}>
                 <CardView c={{ id: cur.id, stock: cur.stock, rarity: cur.rarity, rarityName: cur.rarityName, mult: cur.mult, units: cur.units, valueUsd: cur.valueUsd }} size="lg" />
