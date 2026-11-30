@@ -44,6 +44,13 @@ burn it and the stock is yours.
 - **Agents.** A Claude Haiku guide with every tool call shown, which only ever prepares a Rip, Sell or Gift for your
   wallet; an MCP server; and x402 rips, where an agent with only USDC buys a pack in one HTTP call.
 
+## Collector features
+
+- **Trade up** from the Binder. Burn five cards of the same rarity, from any combination of stocks. Each input owns 200,000 of one million rolls. Chainlink VRF selects its stock and series, and the result is exactly one tier higher. Flip shows the five original IDs, their roll ranges and the winning input.
+- **Card market** sells the intact NFT for an exact USDC asking price. List from a card’s sheet, cancel from the market, or buy with a second wallet. The lowest active ask for each rarity appears above listings. Instant sell remains available for holders who want to swap the underlying stock.
+- **First Edition** runs for seven days from deployment with 100 packs. The landing and pack shelf show the remaining supply and countdown. Gifts and direct purchases draw from the same cap.
+- **Profile** shows three soulbound ERC-5192 badges. First Card, Full Hand and Rare Company are claimable after acquiring one card, five cards, or a Rare-or-higher card respectively. Open a public showcase at `#profile/<wallet>`.
+
 ## Look
 Goral runs on Seter's night system: aubergine-black surfaces, one lavender accent, white pill buttons, Urbanist + Space
 Mono, and an aubergine hero with one italic word. Gold appears only for an Epic-or-better pull and a verified VRF proof.

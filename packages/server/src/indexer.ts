@@ -88,7 +88,7 @@ function apply(ix: Index, l: AnyLog) {
         const id = Number(a.packId);
         const inputs = (a.inputs as readonly bigint[]).map(Number);
         const first = ix.packs.get(ix.cards.get(inputs[0]!)!.packId)!;
-        ix.packs.set(id, { ...first, id, inputs, payer: lower(a.holder), to: lower(a.holder), state: 0,
+        ix.packs.set(id, { id, inputs, seriesId: first.seriesId, shareMult: first.shareMult, stockPrice: first.stockPrice, unitsPerX: first.unitsPerX, payer: lower(a.holder), to: lower(a.holder), state: 0,
           boughtTx: l.transactionHash, boughtBlock: Number(l.blockNumber), cardIds: [], unlockAt: 0 });
         for (const cid of inputs) ix.cards.get(cid)!.gone = 'traded';
         break;

@@ -85,7 +85,8 @@ export async function priceHistory(key: string, n = 60) {
 
 export async function packs() {
   const d = dep();
-  const n = Number(await read<bigint>('seriesCount'));
+  const [count, block] = await Promise.all([read<bigint>('seriesCount'), publicClient().getBlock()]);
+  const n = Number(count);
   const out = [];
   for (let id = 0; id < n; id++) {
     const [s, q, ev, gate, limit] = await Promise.all([
@@ -101,7 +102,7 @@ export async function packs() {
     const cardUsd = usd6(s.price) / s.cards;
     const unitsPerX = q?.[2] ?? 0n;
     out.push({
-      id, drop: limit && limit[2] ? { startsAt: Number(limit[0]), endsAt: Number(limit[1]), cap: limit[2], issued: limit[3] } : null, name: s.name, live: s.live, holdersOnly: gate > 0 ? STOCKS[gate - 1]?.key ?? null : null,
+      id, drop: limit && limit[2] ? { chainTime: Number(block.timestamp), observedAt: Date.now(), startsAt: Number(limit[0]), endsAt: Number(limit[1]), cap: limit[2], issued: limit[3] } : null, name: s.name, live: s.live, holdersOnly: gate > 0 ? STOCKS[gate - 1]?.key ?? null : null,
       stock: { key: st.symbol, symbol: meta?.symbol ?? st.symbol, name: meta?.name ?? st.symbol, token: st.token, feed: st.feed, priceUsd: fp?.price ?? null, priceUpdatedAt: fp?.updatedAt ?? null, color: meta?.color ?? '#ffffff' },
       cards: s.cards, priceUsd: usd6(s.price), evBps: Number(ev), oddsHash: s.oddsHash,
       rarities: RARITY.map((name, i) => ({ name, weight: s.weights[i]!, oneIn: Math.round(1e6 / s.weights[i]!), mult: s.multBps[i]! / 10_000, cardUsd: cardUsd * (s.multBps[i]! / 10_000), units: Number((unitsPerX * BigInt(s.multBps[i]!)) / 10_000n) / UNITS })),
@@ -211,14 +212,20 @@ export async function verifyCard(id: number) {
   const s = await seriesOf(p.seriesId);
   const pub = publicClient();
   const drawReceipt = await pub.getTransactionReceipt({ hash: p.drawTx });
-  const reqLog = drawReceipt.logs.find((l) => getAddress(l.address) === getAddress(d.vrf.coordinator));
+  const reqLog = drawReceipt.logs.find((l) => {
+    if (getAddress(l.address) !== getAddress(d.vrf.coordinator)) return false;
+    try {
+      const ev = decodeEventLog({ abi: vrfCoordinatorAbi, data: l.data, topics: l.topics as never });
+      return ev.eventName === 'RandomWordsRequested' && ev.args.requestId === p.requestId && getAddress(ev.args.sender) === getAddress(d.goral);
+    } catch { return false; }
+  });
   if (!reqLog) throw new Error('RandomWordsRequested not found in the draw transaction');
   const req = decodeEventLog({ abi: vrfCoordinatorAbi, data: reqLog.data, topics: reqLog.topics as never }) as unknown as { eventName: string; args: { requestId: bigint; preSeed: bigint; keyHash: Hex } };
   const blockHash = (await pub.getBlock({ blockNumber: drawReceipt.blockNumber })).hash as Hex;
   const seed = actualSeed(req.args.preSeed, blockHash);
   // the coordinator's own record of the output
   const fulRcpt = await pub.getTransactionReceipt({ hash: p.openedTx });
-  const fulLog = fulRcpt.logs.map((l) => { try { return getAddress(l.address) === getAddress(d.vrf.coordinator) ? decodeEventLog({ abi: vrfCoordinatorAbi, data: l.data, topics: l.topics as never }) : null; } catch { return null; } }).find((e) => e?.eventName === 'RandomWordsFulfilled') as { args: { outputSeed: bigint; success: boolean } } | undefined;
+  const fulLog = fulRcpt.logs.map((l) => { try { return getAddress(l.address) === getAddress(d.vrf.coordinator) ? decodeEventLog({ abi: vrfCoordinatorAbi, data: l.data, topics: l.topics as never }) : null; } catch { return null; } }).find((e) => e?.eventName === 'RandomWordsFulfilled' && e.args.requestId === p.requestId) as { args: { outputSeed: bigint; success: boolean } } | undefined;
   // the proof itself, when the fulfillment called the coordinator directly: checked again here with VRF.sol's math
   let proof: VrfProof | null = null;
   try {
@@ -287,7 +294,7 @@ export async function leaderboards() {
   const rows = await Promise.all(opened.map((p) => pullRow(p)));
   const topPulls = [...rows].sort((a, b) => (b.best?.mult ?? 0) - (a.best?.mult ?? 0) || b.valueAtPullUsd - a.valueAtPullUsd).slice(0, 10);
   const mostLoved = [...rows].map((r) => ({ ...r, score: r.reactions.reduce((a, b) => a + b, 0) })).filter((r) => r.score > 0).sort((a, b) => b.score - a.score).slice(0, 10);
-  const holders = [...new Set([...ix.cards.values()].filter((c) => !c.gone).map((c) => c.owner))].filter((o) => o !== getAddress(ix.deployment.goral));
+  const holders = [...new Set([...ix.cards.values()].filter((c) => !c.gone).map((c) => c.owner))].filter((o) => o !== getAddress(ix.deployment.goral) && (!ix.deployment.market || o !== getAddress(ix.deployment.market)));
   const binders = await Promise.all(holders.map(async (o) => {
     const cs = await cardsOf([o]);
     return { owner: o, name: (await basename(o).catch(() => null))?.name ?? null, cards: cs.length, valueUsd: cs.reduce((a, c) => a + (c.valueUsd ?? 0), 0), best: Math.max(...cs.map((c) => c.rarity)) };

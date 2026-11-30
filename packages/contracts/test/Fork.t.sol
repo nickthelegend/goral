@@ -791,6 +791,30 @@ contract GoralForkTest is Test {
         assertEq(goral.committed(nvdaId), before - 3 * goral.card(1).units + (source.stockId == nvdaId ? result.units : 0));
     }
 
+    function test_tradeUpRejectsDuplicateMixedAndTopTierInputsAtomically() public {
+        uint256[5] memory common = _commonInputs();
+        uint32[8] memory weights;
+        weights[7] = 1_000_000;
+        vm.prank(owner);
+        uint32 series = goral.createSeries(nvdaId, 5, 1e6, weights, M, "Top tier");
+        _rip(alice, series);
+        uint256 before = goral.committed(nvdaId);
+        vm.startPrank(alice.addr);
+        uint256[5] memory top = [uint256(11),12,13,14,15];
+        vm.expectRevert(GoralState.BadSeries.selector);
+        goral.tradeUp(top);
+        common[4] = 11;
+        vm.expectRevert(GoralState.BadSeries.selector);
+        goral.tradeUp(common);
+        common[4] = common[0];
+        vm.expectRevert();
+        goral.tradeUp(common);
+        assertEq(goral.ownerOf(common[0]), alice.addr);
+        assertEq(goral.balanceOf(alice.addr), 15);
+        assertEq(goral.committed(nvdaId), before);
+        vm.stopPrank();
+    }
+
     function test_tradeUpRefundRestoresOriginalCardsAndReserve() public {
         uint256[5] memory ids = _commonInputs();
         uint256 before = goral.committed(nvdaId);

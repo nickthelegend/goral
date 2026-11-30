@@ -5,7 +5,7 @@ export interface StockRef { key: string; symbol: string; name: string; token?: s
 export interface Pack {
   id: number; name: string; live: boolean; cards: number; priceUsd: number; evBps: number; oddsHash: string; goral: string; holdersOnly: string | null;
   stock: StockRef & { priceUsd: number | null; priceUpdatedAt: number | null };
-  drop: { startsAt: number; endsAt: number; cap: number; issued: number } | null;
+  drop: { chainTime: number; observedAt: number; startsAt: number; endsAt: number; cap: number; issued: number } | null;
   rarities: Rarity[];
   reserve: { freeUnits: number; lockedPerPackUnits: number; packsCovered: number; canBuy: boolean; error?: string };
 }

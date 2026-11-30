@@ -60,7 +60,7 @@ export function Packs({ ctx, onRip, initialId }: { initialId?: number; ctx: Ctx;
             <div className="facts">
               <div className="fact"><div className="k">Top pull</div><div className="v gold">{top.name} {top.mult.toLocaleString('en-US')}×</div><div className="dim" style={{ fontSize: 12 }}>{chance(top.oneIn)} per card</div></div>
               <div className="fact"><div className="k">EV per card</div><div className="v">{(p.evBps / 100).toFixed(2)}%</div><div className="dim" style={{ fontSize: 12 }}>published by the contract</div></div>
-              <div className="fact"><div className="k">Vault</div><div className="v">{p.reserve.canBuy ? `${p.reserve.packsCovered} pack${p.reserve.packsCovered === 1 ? '' : 's'}` : 'Restocking'}</div><div className="dim" style={{ fontSize: 12 }}>covered at five Grails each</div></div>
+              <div className="fact"><div className="k">Vault</div><div className="v">{p.reserve.canBuy ? `${p.reserve.packsCovered} pack${p.reserve.packsCovered === 1 ? '' : 's'}` : p.drop && (p.drop.issued === p.drop.cap || p.drop.chainTime >= p.drop.endsAt || p.drop.chainTime < p.drop.startsAt) ? 'Sale closed' : 'Restocking'}</div><div className="dim" style={{ fontSize: 12 }}>covered at five Grails each</div></div>
               <div className="fact"><div className="k">Draw</div><div className="v">Chainlink VRF</div><div className="dim" style={{ fontSize: 12 }}>v2.5 on Base</div></div>
             </div>
             {p.drop && <DropClock drop={p.drop} />}

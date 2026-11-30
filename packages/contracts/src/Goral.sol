@@ -2,18 +2,16 @@
 // Copyright (c) 2026 Nivesh Gajengi
 pragma solidity ^0.8.28;
 
-import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
-import {Ownable, Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
-import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import {IVRFCoordinatorV2Plus, VRFV2PlusClient, IAggregatorV3, IB20, IGoralRenderer} from "./interfaces/External.sol";
+import {IVRFCoordinatorV2Plus, IAggregatorV3, IB20, IGoralRenderer} from "./interfaces/External.sol";
 
 import {GoralState} from "./GoralState.sol";
 import {GoralActions} from "./GoralActions.sol";
 
 contract Goral is GoralState {
     using SafeERC20 for IERC20;
+    // Both contracts inherit exactly GoralState. Only the selectors below can reach the immutable module.
     GoralActions private immutable actions;
     constructor(address owner_, IERC20 u, IVRFCoordinatorV2Plus v, bytes32 key, uint256 sub)
         GoralState(owner_, u, v, key, sub) { actions = new GoralActions(u, v); }

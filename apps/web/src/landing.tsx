@@ -31,7 +31,7 @@ export function Landing({ ctx }: { ctx: Ctx }) {
   const stats = useLive(() => api.stats(), [], 15000);
   const packs = (ctx.packs ?? []).filter((p) => !p.holdersOnly && !p.drop);
   const drops = (ctx.packs ?? []).filter((p) => p.drop);
-  const drop = drops.find((p) => p.drop!.issued < p.drop!.cap && p.drop!.endsAt > Date.now() / 1000 && p.drop!.startsAt <= Date.now() / 1000) ?? drops.at(-1);
+  const drop = drops.find((p) => p.drop!.issued < p.drop!.cap && p.drop!.endsAt > p.drop!.chainTime && p.drop!.startsAt <= p.drop!.chainTime) ?? drops.at(-1);
   const pulls = feed.v?.pulls ?? [];
   const last = pulls[0];
   const vaultUsd = packs.reduce((a, p) => a + p.reserve.freeUnits * (p.stock.priceUsd ?? 0), 0);

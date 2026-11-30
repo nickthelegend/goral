@@ -2,18 +2,16 @@
 // Copyright (c) 2026 Nivesh Gajengi
 pragma solidity ^0.8.28;
 
-import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
-import {Ownable, Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
-import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import {IVRFCoordinatorV2Plus, VRFV2PlusClient, IAggregatorV3, IB20, IGoralRenderer} from "./interfaces/External.sol";
+import {IVRFCoordinatorV2Plus} from "./interfaces/External.sol";
 
 import {GoralState} from "./GoralState.sol";
 
 contract GoralActions is GoralState {
     using SafeERC20 for IERC20;
-    constructor(IERC20 u, IVRFCoordinatorV2Plus v) GoralState(msg.sender, u, v, 0, 0) {}
+    address private immutable cardContract;
+    constructor(IERC20 u, IVRFCoordinatorV2Plus v) GoralState(msg.sender, u, v, 0, 0) { cardContract = msg.sender; }
 
     /// Burns the card and sends its stock to the holder.
     function redeem(uint256 cardId) public nonReentrant {
@@ -135,14 +133,17 @@ contract GoralActions is GoralState {
     }
 
     function settleTrade(uint256 pid, bytes32 word, bool refund) external {
-        // Only Goral's internal dispatch reaches this selector in the card contract.
+        if (address(this) != cardContract || _packs[pid].state != DRAWING) revert BadState();
         Pack storage p = _packs[pid];
         uint256[5] memory inputs = _tradeInputs[pid];
         uint256 winner = (uint256(keccak256(abi.encode(word, uint8(0)))) % ODDS_DENOM) / INPUT_WEIGHT;
         Card storage source = _cards[inputs[winner]];
         for (uint256 i; i < 5; ++i) {
             Card storage c = _cards[inputs[i]];
-            committed[c.stockId] -= _reservation(c) - (refund ? c.units : i == winner ? _reward(c) : 0);
+            uint256 keep;
+            if (refund) keep = c.units;
+            else if (i == winner) keep = _reward(c);
+            committed[c.stockId] -= _reservation(c) - keep;
             if (refund) _mint(p.to, inputs[i]);
         }
         if (refund) {

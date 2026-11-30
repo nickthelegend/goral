@@ -20,7 +20,7 @@ They can also send sealed packs, run Secret Santa circles, and join clubs that g
 | **Coinbase B20 stocks** | NVDAc, TSLAc, SPCXc, AAPLc | What cards hold. 8 decimals, plus `multiplier()` (shares per token). |
 | **KyberSwap aggregator** | router `0x6131…37b5` | Restocks the vault (USDC → stock) and handles instant sells (stock → USDC, built with Goral as sender and recipient). |
 | **Server** | `packages/server` (Node, Hono, viem) | Read API from an event indexer; the geo and age gate; the fork VRF keeper; sell quotes; share cards (sharp) and mini-app meta; partners (BaseStonk, Coinbase registry); x402 and its facilitator; the Claude Haiku agent; the paymaster proxy; Basenames; deploy and e2e. |
-| **Web** | `apps/web` (Vite, React 19) | Kuroko's landing system with a cobalt accent. Packs, rip, binder, gifts, Secret Santa, clubs, community, leaderboards, Flip, agent. A bottom tab bar on phones. Base Account on mainnet, a test wallet on the fork, the Farcaster / Base App mini-app SDK. |
+| **Web** | `apps/web` (Vite, React 19) | Seter night surfaces, crystal-purple art, Urbanist and Space Mono. Packs, rip, binder, gifts, Secret Santa, clubs, community, leaderboards, Flip, agent. A bottom tab bar on phones. Base Account on mainnet, a test wallet on the fork, the Farcaster / Base App mini-app SDK. |
 | **MCP** | `packages/mcp` | The reads for any agent, plus `goral_rip` over x402 (opt-in, with a daily cap). |
 | **Core** | `packages/core` | Addresses (cited), odds tables, the off-chain draw, VRF math (prove and verify), Builder Codes, ABIs. |
 
@@ -49,6 +49,18 @@ Chainlink node (fork: our keeper) ──fulfillRandomWords(proof, commitment)─
 coordinator (as its owner Safe, fork only) and the server's keeper fulfills with real proofs (`core/src/vrf.ts`). The
 coordinator verifies them exactly as it does on mainnet. The contract fork tests do the same through ffi, and a forged
 proof is rejected (`test_attack_forgedProofRejectedByCoordinator`).
+
+## Collector transactions
+
+Goral creates an immutable GoralActions module in its constructor. Both inherit GoralState. The entry points on Goral forward specific card operations into that module while the NFT, vault and storage stay at Goral. The Chainlink coordinator still calls Goral directly.
+
+A trade-up burns five distinct NFTs owned by the caller. Goral keeps each input’s metadata and reserves the larger of its old backing and its potential next-tier allocation. One coordinator request covers the entire trade. The slot-zero roll divided by the public `INPUT_WEIGHT` selects one of the five ordered IDs. The minted card uses that input’s series, stock, original pricing snapshot and next-tier multiplier. Settlement releases all surplus reservations. A stuck request can restore all five original IDs with their backing and set-bonus flags. Grail is the highest tier and cannot be traded up.
+
+GoralMarket escrows a listed card. A purchase binds the expected seller and six-decimal USDC price, pays the seller and transfers the NFT atomically. Listing and closing events maintain the displayed floors. A listing moves the NFT out of its holder’s wallet, so holder-only perks follow the actual owner.
+
+Each limited series commits its opening time, exclusive closing time and lifetime pack cap at creation. A successful pack purchase or sealed gift consumes a serial. Refunds never reissue serials. Packs bought during the sale can still open after it closes. The fork deploy creates a seven-day, 100-pack First Edition.
+
+GoralBadges implements ERC-5192. The badge ID encodes the wallet and milestone. Claims check current Goral ownership. A wallet keeps its badge if its collection later changes.
 
 ## 3. Money and solvency
 - **Every card is fully backed.** `committed[stock]` = live cards' units + every unopened pack's lock (sealed, drawing,

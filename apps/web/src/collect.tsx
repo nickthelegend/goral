@@ -7,9 +7,10 @@ import { CardView, Empty, ErrorNote, Obj, Skel, useLive } from './ui.tsx';
 import { buyListingCalls, cancelListing, tradeCall, tradeIdOf, waitCards } from './tx.ts';
 
 export function DropClock({ drop, name }: { drop: NonNullable<Pack['drop']>; name?: string }) {
-  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+  const [wallTime, setWallTime] = useState(Date.now);
+  const now = drop.chainTime + Math.max(0, Math.floor((wallTime - drop.observedAt) / 1000));
   useEffect(() => {
-    const t = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 1000);
+    const t = setInterval(() => setWallTime(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
   const upcoming = now < drop.startsAt;
