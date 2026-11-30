@@ -20,7 +20,8 @@ export function AgentPage({ ctx, onRip, onSell, onGift }: { ctx: Ctx; onRip: (se
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [blocks]);
+  // follow the conversation: each new or growing message scrolls into view above the composer
+  useEffect(() => { if (blocks.length) end.current?.scrollIntoView({ behavior: busy ? 'auto' : 'smooth', block: 'end' }); }, [blocks, busy]);
 
   async function send(text: string) {
     if (!text.trim() || busy) return;
@@ -93,7 +94,7 @@ export function AgentPage({ ctx, onRip, onSell, onGift }: { ctx: Ctx; onRip: (se
             </details>
           );
         })}
-        <div ref={end} />
+        <div ref={end} className="chat-end" aria-hidden="true" />
       </div>
       <form className="composer" onSubmit={(e) => { e.preventDefault(); void send(input); }}>
         <label htmlFor="ask" className="sr">Message</label>

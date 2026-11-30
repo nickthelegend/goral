@@ -291,14 +291,17 @@ main.app{min-height:calc(100vh - 64px)}
 .lb-row .rank{font-family:var(--mono);color:var(--ink-3)}
 
 /* agent chat */
-.chat{display:flex;flex-direction:column;gap:12px}
+.chat{display:flex;flex-direction:column;gap:12px;padding-bottom:18px}
+/* the newest message scrolls to just above the composer (and the tab bar on phones), never under them */
+.chat-end{height:1px;scroll-margin-bottom:96px}
+@media (max-width:1023px){.chat-end{scroll-margin-bottom:calc(var(--tab-space) + 78px)}}
 .msg{max-width:88%;padding:12px 14px;border-radius:18px;font-size:15px;line-height:1.5;white-space:pre-wrap}
 .msg.me{align-self:flex-end;background:var(--gold);color:var(--gold-ink);border-bottom-right-radius:6px}
 .msg.bot{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:6px}
 .toolcall{align-self:flex-start;font-family:var(--mono);font-size:12px;background:var(--black-3);color:var(--ink-2);border-radius:10px;padding:6px 10px}
 .toolcall b{color:var(--accent)}
 .offer{align-self:flex-start;display:flex;gap:12px;align-items:center;background:var(--black-3);border:1px solid rgba(255,176,59,.3);color:var(--on-stage);border-radius:18px;padding:12px 14px}
-.composer{display:flex;gap:10px;position:sticky;bottom:calc(var(--tab) + 12px);background:var(--bg);padding:10px 0}
+.composer{display:flex;gap:10px;position:sticky;bottom:calc(var(--tab-space,0px) - 10px);background:var(--bg);padding:10px 0;box-shadow:0 -18px 18px -6px var(--bg)}
 @media (min-width:1024px){.composer{bottom:0}}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip-btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-size:13.5px;cursor:pointer;min-height:40px}
