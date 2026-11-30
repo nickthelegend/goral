@@ -4,6 +4,7 @@ pragma solidity ^0.8.28;
 
 import {Test, Vm} from "forge-std/Test.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {GoralBadges} from "../src/GoralBadges.sol";
 import {GoralMarket} from "../src/GoralMarket.sol";
 import {GoralState} from "../src/GoralState.sol";
 import {Goral} from "../src/Goral.sol";
@@ -826,6 +827,26 @@ contract GoralForkTest is Test {
         vm.prank(alice.addr);
         vm.expectRevert(GoralState.SeriesPaused.selector);
         goral.buyPack(next, alice.addr);
+    }
+
+    function test_achievementIsPermanentAndSoulbound() public {
+        GoralBadges badges = new GoralBadges(goral);
+        vm.startPrank(alice.addr);
+        vm.expectRevert(GoralBadges.Ineligible.selector);
+        badges.claim(0, 0);
+        vm.stopPrank();
+        _rip(alice, nvdaSeries);
+        vm.startPrank(alice.addr);
+        badges.claim(1, 0);
+        uint256 id = badges.badgeId(alice.addr, 1);
+        assertTrue(badges.locked(id));
+        vm.expectRevert(GoralBadges.Soulbound.selector);
+        badges.transferFrom(alice.addr, bob.addr, id);
+        vm.expectRevert(GoralBadges.Ineligible.selector);
+        badges.claim(1, 0);
+        goral.transferFrom(alice.addr, bob.addr, 1);
+        assertTrue(badges.earned(alice.addr, 1));
+        vm.stopPrank();
     }
 
     function test_marketCancelBuyAndRedeemBacking() public {
