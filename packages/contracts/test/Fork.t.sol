@@ -4,6 +4,8 @@ pragma solidity ^0.8.28;
 
 import {Test, Vm} from "forge-std/Test.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {GoralMarket} from "../src/GoralMarket.sol";
+import {GoralState} from "../src/GoralState.sol";
 import {Goral} from "../src/Goral.sol";
 import {GoralSocial, IGoralHoldings} from "../src/GoralSocial.sol";
 import {GoralCircles} from "../src/GoralCircles.sol";
@@ -283,10 +285,10 @@ contract GoralForkTest is Test {
         uint256[] memory words = new uint256[](1);
         words[0] = 1;
         uint256 rid = goral.pack(packId).requestId;
-        vm.expectRevert(Goral.NotCoordinator.selector);
+        vm.expectRevert(GoralState.NotCoordinator.selector);
         goral.rawFulfillRandomWords(rid, words);
         vm.prank(address(VRF));
-        vm.expectRevert(Goral.UnknownRequest.selector);
+        vm.expectRevert(GoralState.UnknownRequest.selector);
         goral.rawFulfillRandomWords(rid + 1, words);
     }
 
@@ -306,12 +308,12 @@ contract GoralForkTest is Test {
         uint32[8] memory w = W;
         w[0] += 1;
         vm.prank(owner);
-        vm.expectRevert(Goral.BadSeries.selector);
+        vm.expectRevert(GoralState.BadSeries.selector);
         goral.createSeries(nvdaId, 5, 1e6, w, M, "bad");
         uint32[8] memory m = M;
         m[3] = 1;
         vm.prank(owner);
-        vm.expectRevert(Goral.BadSeries.selector);
+        vm.expectRevert(GoralState.BadSeries.selector);
         goral.createSeries(nvdaId, 5, 1e6, W, m, "bad");
         vm.prank(alice.addr);
         vm.expectRevert();
@@ -325,7 +327,7 @@ contract GoralForkTest is Test {
         (,,,,, bool canBuy) = goral.quote(nvdaSeries);
         assertFalse(canBuy);
         vm.prank(alice.addr);
-        vm.expectRevert(abi.encodeWithSelector(Goral.SoldOut.selector, locked - 1, locked));
+        vm.expectRevert(abi.encodeWithSelector(GoralState.SoldOut.selector, locked - 1, locked));
         goral.buyPack(nvdaSeries, alice.addr);
     }
 
@@ -334,7 +336,7 @@ contract GoralForkTest is Test {
         uint256 packId = goral.giftPack(nvdaSeries, bob.addr, 0);
         assertEq(goral.pack(packId).unlockAt, block.timestamp, "0 means now");
         vm.prank(alice.addr);
-        vm.expectRevert(abi.encodeWithSelector(Goral.Locked.selector, uint64(block.timestamp + 60 days)));
+        vm.expectRevert(abi.encodeWithSelector(GoralState.Locked.selector, uint64(block.timestamp + 60 days)));
         goral.reclaimGift(packId);
     }
 
@@ -352,7 +354,7 @@ contract GoralForkTest is Test {
     function test_refundStuckPack() public {
         vm.prank(alice.addr);
         uint256 packId = goral.buyPack(nvdaSeries, alice.addr);
-        vm.expectRevert(Goral.NotStuck.selector);
+        vm.expectRevert(GoralState.NotStuck.selector);
         goral.refundStuck(packId);
         uint256 bal = USDC.balanceOf(alice.addr);
         uint256 committed0 = goral.committed(nvdaId);
@@ -366,7 +368,7 @@ contract GoralForkTest is Test {
     function test_stalePriceRefused() public {
         vm.warp(block.timestamp + 5 days);
         vm.prank(alice.addr);
-        vm.expectRevert(Goral.StalePrice.selector);
+        vm.expectRevert(GoralState.StalePrice.selector);
         goral.buyPack(nvdaSeries, alice.addr);
     }
 
@@ -374,7 +376,7 @@ contract GoralForkTest is Test {
         vm.prank(owner);
         goral.setSeriesLive(nvdaSeries, false);
         vm.prank(alice.addr);
-        vm.expectRevert(Goral.SeriesPaused.selector);
+        vm.expectRevert(GoralState.SeriesPaused.selector);
         goral.buyPack(nvdaSeries, alice.addr);
     }
 
@@ -393,7 +395,7 @@ contract GoralForkTest is Test {
         Goral.Card memory c = goral.card(1);
         uint256 before = NVDA.balanceOf(alice.addr);
         vm.prank(bob.addr);
-        vm.expectRevert(Goral.NotHolder.selector);
+        vm.expectRevert(GoralState.NotHolder.selector);
         goral.redeem(1);
         vm.prank(alice.addr);
         goral.redeem(1);
@@ -407,7 +409,7 @@ contract GoralForkTest is Test {
         vm.prank(alice.addr);
         goral.transferFrom(alice.addr, bob.addr, 2);
         vm.prank(alice.addr);
-        vm.expectRevert(Goral.NotHolder.selector);
+        vm.expectRevert(GoralState.NotHolder.selector);
         goral.redeem(2);
         uint256 before = NVDA.balanceOf(bob.addr);
         vm.prank(bob.addr);
@@ -441,13 +443,13 @@ contract GoralForkTest is Test {
         vm.expectRevert();
         goral.sellCard(1, address(ROUTER), _sellData(c.units, 0), 1_000e6); // asks far more than the stock is worth
         vm.prank(alice.addr);
-        vm.expectRevert(Goral.BadRouter.selector);
+        vm.expectRevert(GoralState.BadRouter.selector);
         goral.sellCard(1, address(USDC), "", 0);
         vm.prank(alice.addr);
         vm.expectRevert(); // spending more than the card's own units is impossible: the approval is exactly the units
         goral.sellCard(1, address(ROUTER), _sellData(c.units * 2, 0), 0);
         vm.prank(bob.addr);
-        vm.expectRevert(Goral.NotHolder.selector);
+        vm.expectRevert(GoralState.NotHolder.selector);
         goral.sellCard(1, address(ROUTER), _sellData(c.units, 0), 0);
         assertEq(goral.ownerOf(1), alice.addr, "card untouched after every failed sale");
     }
@@ -465,7 +467,7 @@ contract GoralForkTest is Test {
         assertEq(goral.card(1).units, u1 + u1 / 10, "+10% NVDA");
         assertEq(goral.card(6).units, u6 + u6 / 10, "+10% AAPL");
         vm.prank(alice.addr);
-        vm.expectRevert(abi.encodeWithSelector(Goral.CardUsedInSet.selector, 1));
+        vm.expectRevert(abi.encodeWithSelector(GoralState.CardUsedInSet.selector, 1));
         goral.claimSet(chipsSet, ids);
     }
 
@@ -473,13 +475,13 @@ contract GoralForkTest is Test {
         _rip(alice, nvdaSeries);
         uint256 free = goral.freeUnits(nvdaId);
         vm.prank(owner);
-        vm.expectRevert(abi.encodeWithSelector(Goral.OverFree.selector, free));
+        vm.expectRevert(abi.encodeWithSelector(GoralState.OverFree.selector, free));
         goral.withdrawFreeStock(nvdaId, owner, free + 1);
         vm.prank(bob.addr);
         goral.buyPack(nvdaSeries, bob.addr);
         uint256 freeUsdc = USDC.balanceOf(address(goral)) - 1e6;
         vm.prank(owner);
-        vm.expectRevert(abi.encodeWithSelector(Goral.OverFree.selector, freeUsdc));
+        vm.expectRevert(abi.encodeWithSelector(GoralState.OverFree.selector, freeUsdc));
         goral.withdrawUsdc(owner, freeUsdc + 1);
     }
 
@@ -491,11 +493,11 @@ contract GoralForkTest is Test {
         uint256 packId = goral.giftPack(nvdaSeries, bob.addr, unlock);
         assertEq(goral.pack(packId).state, 0, "sealed");
         vm.prank(bob.addr);
-        vm.expectRevert(abi.encodeWithSelector(Goral.Locked.selector, unlock));
+        vm.expectRevert(abi.encodeWithSelector(GoralState.Locked.selector, unlock));
         goral.ripGift(packId);
         vm.warp(unlock);
         vm.prank(carol.addr);
-        vm.expectRevert(Goral.NotRecipient.selector); // not the recipient: ineligible
+        vm.expectRevert(GoralState.NotRecipient.selector); // not the recipient: ineligible
         goral.ripGift(packId);
         vm.recordLogs();
         vm.prank(bob.addr);
@@ -513,11 +515,11 @@ contract GoralForkTest is Test {
         uint256 packId = goral.giftPack(nvdaSeries, bob.addr, unlock);
         vm.warp(unlock + 30 days);
         vm.prank(alice.addr);
-        vm.expectRevert(abi.encodeWithSelector(Goral.Locked.selector, unlock + 60 days));
+        vm.expectRevert(abi.encodeWithSelector(GoralState.Locked.selector, unlock + 60 days));
         goral.reclaimGift(packId);
         vm.warp(unlock + 60 days);
         vm.prank(bob.addr);
-        vm.expectRevert(Goral.BadState.selector);
+        vm.expectRevert(GoralState.BadState.selector);
         goral.reclaimGift(packId); // only the giver
         vm.prank(alice.addr);
         goral.reclaimGift(packId);
@@ -525,7 +527,7 @@ contract GoralForkTest is Test {
         assertEq(goral.committed(nvdaId), committed0, "the lock released");
         assertEq(goral.pendingUsdc(), 0);
         vm.prank(bob.addr);
-        vm.expectRevert(Goral.BadState.selector);
+        vm.expectRevert(GoralState.BadState.selector);
         goral.ripGift(packId); // nothing left to rip
     }
 
@@ -536,11 +538,11 @@ contract GoralForkTest is Test {
         goral.giftCard(1, bob.addr, unlock);
         assertEq(goral.ownerOf(1), address(goral), "held in escrow");
         vm.prank(bob.addr);
-        vm.expectRevert(abi.encodeWithSelector(Goral.Locked.selector, unlock));
+        vm.expectRevert(abi.encodeWithSelector(GoralState.Locked.selector, unlock));
         goral.claimCard(1);
         vm.warp(unlock);
         vm.prank(alice.addr);
-        vm.expectRevert(abi.encodeWithSelector(Goral.Locked.selector, unlock));
+        vm.expectRevert(abi.encodeWithSelector(GoralState.Locked.selector, unlock));
         goral.cancelCardGift(1); // too late to take it back
         vm.prank(bob.addr);
         goral.claimCard(1);
@@ -571,7 +573,7 @@ contract GoralForkTest is Test {
         vm.expectRevert(GoralCircles.BadCircle.selector);
         circles.drawCircle(cid); // joining still open
         vm.prank(alice.addr);
-        vm.expectRevert(Goral.NotRecipient.selector);
+        vm.expectRevert(GoralState.NotRecipient.selector);
         goral.regift(packIds[0], alice.addr); // members can't grab a pack: the circle holds them
         vm.warp(block.timestamp + 1 days);
         vm.recordLogs();
@@ -622,7 +624,7 @@ contract GoralForkTest is Test {
         vm.prank(alice.addr);
         goral.regift(packId, carol.addr);
         vm.prank(alice.addr);
-        vm.expectRevert(Goral.BadState.selector);
+        vm.expectRevert(GoralState.BadState.selector);
         goral.cancelSealed(packId); // no longer hers to cancel
         vm.recordLogs();
         vm.prank(carol.addr);
@@ -649,7 +651,7 @@ contract GoralForkTest is Test {
         vm.expectRevert(abi.encodeWithSelector(GoralSocial.NotHolding.selector, nvdaId));
         social.createClub("NVDA Holders", "green team", true, nvdaId + 1);
         vm.prank(bob.addr);
-        vm.expectRevert(abi.encodeWithSelector(Goral.NotEligible.selector, nvdaId));
+        vm.expectRevert(abi.encodeWithSelector(GoralState.NotEligible.selector, nvdaId));
         goral.buyPack(holders, bob.addr);
 
         // alice rips, now holds NVIDIA cards: she founds the club, bob gets one card from her and joins
@@ -687,7 +689,7 @@ contract GoralForkTest is Test {
         social.dropNonHolder(club, bob.addr);
         assertEq(social.memberIndex(club, bob.addr), 0, "removed");
         vm.prank(bob.addr);
-        vm.expectRevert(abi.encodeWithSelector(Goral.NotEligible.selector, nvdaId));
+        vm.expectRevert(abi.encodeWithSelector(GoralState.NotEligible.selector, nvdaId));
         goral.buyPack(holders, bob.addr);
     }
 
@@ -755,5 +757,99 @@ contract GoralForkTest is Test {
 
     function testFuzz_drawAlwaysValid(bytes32 random, uint8 slot) public view {
         assertLt(goral.drawRarity(nvdaSeries, random, slot), 8);
+    }
+
+    function _commonInputs() internal returns (uint256[5] memory ids) {
+        uint32[8] memory w;
+        w[0] = 1_000_000;
+        vm.startPrank(owner);
+        uint32 n = goral.createSeries(nvdaId, 5, 1e6, w, M, "Common NVIDIA");
+        uint32 a = goral.createSeries(aaplId, 5, 1e6, w, M, "Common Apple");
+        vm.stopPrank();
+        _rip(alice, n);
+        _rip(alice, a);
+        ids = [uint256(1), 7, 3, 9, 5];
+    }
+
+    function test_tradeUpMixedStockRealVrf() public {
+        uint256[5] memory ids = _commonInputs();
+        uint256 before = goral.committed(nvdaId);
+        vm.recordLogs();
+        vm.prank(alice.addr);
+        uint256 pid = goral.tradeUp(ids);
+        assertEq(goral.balanceOf(alice.addr), 5);
+        _fulfill(_lastRequest(vm.getRecordedLogs()));
+        Goral.Pack memory pack = goral.pack(pid);
+        uint256 i = uint256(keccak256(abi.encode(pack.random, uint8(0)))) % 1_000_000 / goral.INPUT_WEIGHT();
+        Goral.Card memory source = goral.card(ids[i]);
+        Goral.Card memory result = goral.card(11);
+        assertEq(result.stockId, source.stockId);
+        assertEq(result.rarity, 1);
+        assertEq(result.units, goral.pack(source.packId).unitsPerX);
+        assertEq(goral.ownerOf(11), alice.addr);
+        assertEq(goral.committed(nvdaId), before - 3 * goral.card(1).units + (source.stockId == nvdaId ? result.units : 0));
+    }
+
+    function test_tradeUpRefundRestoresOriginalCardsAndReserve() public {
+        uint256[5] memory ids = _commonInputs();
+        uint256 before = goral.committed(nvdaId);
+        vm.prank(bob.addr);
+        vm.expectRevert(GoralState.NotHolder.selector);
+        goral.tradeUp(ids);
+        vm.prank(alice.addr);
+        uint256 pid = goral.tradeUp(ids);
+        vm.warp(block.timestamp + 1 days);
+        goral.refundStuck(pid);
+        for (uint256 i; i < 5; ++i) assertEq(goral.ownerOf(ids[i]), alice.addr);
+        assertEq(goral.committed(nvdaId), before);
+    }
+
+    function test_dropCapSharedByGiftAndBuyAndTimeBounded() public {
+        uint64 start = uint64(block.timestamp + 10);
+        vm.prank(owner);
+        uint32 id = goral.createDrop(nvdaId, 5, 1e6, W, M, "Edition", start, start + 60, 2);
+        vm.startPrank(alice.addr);
+        vm.expectRevert(GoralState.SeriesPaused.selector);
+        goral.buyPack(id, alice.addr);
+        vm.warp(start);
+        uint256 first = goral.giftPack(id, alice.addr, 0);
+        goral.cancelSealed(first);
+        goral.buyPack(id, alice.addr);
+        vm.expectRevert(GoralState.SeriesPaused.selector);
+        goral.giftPack(id, bob.addr, 0);
+        vm.stopPrank();
+        vm.prank(owner);
+        uint32 next = goral.createDrop(nvdaId, 5, 1e6, W, M, "Second edition", start, start + 60, 2);
+        vm.warp(start + 60);
+        (,,,,,bool canBuy) = goral.quote(next);
+        assertFalse(canBuy);
+        vm.prank(alice.addr);
+        vm.expectRevert(GoralState.SeriesPaused.selector);
+        goral.buyPack(next, alice.addr);
+    }
+
+    function test_marketCancelBuyAndRedeemBacking() public {
+        GoralMarket market = new GoralMarket(goral);
+        _rip(alice, nvdaSeries);
+        uint256 units = goral.card(1).units;
+        vm.startPrank(alice.addr);
+        goral.approve(address(market), 1);
+        market.list(1, 2e6);
+        market.cancel(1);
+        goral.approve(address(market), 1);
+        market.list(1, 3e6);
+        vm.stopPrank();
+        uint256 bal = USDC.balanceOf(alice.addr);
+        vm.startPrank(bob.addr);
+        USDC.approve(address(market), 3e6);
+        vm.expectRevert(GoralMarket.InvalidListing.selector);
+        market.buy(1, alice.addr, 2e6);
+        market.buy(1, alice.addr, 3e6);
+        assertEq(USDC.balanceOf(alice.addr), bal + 3e6);
+        assertEq(goral.ownerOf(1), bob.addr);
+        bal = NVDA.balanceOf(bob.addr);
+        goral.redeem(1);
+        assertEq(NVDA.balanceOf(bob.addr), bal + units);
+        vm.stopPrank();
     }
 }
