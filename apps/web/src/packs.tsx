@@ -114,7 +114,7 @@ export function OddsSheet({ p, onClose }: { p: Pack; onClose: () => void }) {
   return (
     <Sheet title={`${p.name}: odds per card`} onClose={onClose}>
       <table className="odds-table">
-        <thead><tr><th>Rarity</th><th>Chance</th><th className="r">Multiplier</th><th className="r">Per card</th></tr></thead>
+        <thead><tr><th>Rarity</th><th>Chance</th><th className="r"><abbr title="Multiplier">Mult.</abbr></th><th className="r">Per card</th></tr></thead>
         <tbody>{p.rarities.map((r, i) => (
           <tr key={r.name}><td><span className="dotc" style={{ background: RARITY_COLORS[i] }} />{r.name}</td><td>{chance(r.oneIn, r.weight)}</td><td className="r">{r.mult.toLocaleString('en-US')}×</td><td className="r">{usd(r.cardUsd)}</td></tr>
         ))}</tbody>
