@@ -7,17 +7,23 @@
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$ROOT/test-results"
-"$ROOT/scripts/fork-up.sh" > "$ROOT/test-results/fork-up.log" 2>&1 || { tail -5 "$ROOT/test-results/fork-up.log"; "$ROOT/scripts/fork-down.sh"; exit 1; }
+"$ROOT/scripts/fork-up.sh" > "$ROOT/test-results/fork-up.log" 2>&1 || { tail -5 "$ROOT/test-results/fork-up.log"; exit 1; }
 cd "$ROOT/packages/server"
-GORAL_NETWORK=fork GORAL_RPC=http://127.0.0.1:8783 BASE_BUILDER_CODE=bc_goral_fork PORT=8780 nohup npx tsx src/main.ts > "$ROOT/test-results/e2e-server.log" 2>&1 &
+GORAL_NETWORK=fork GORAL_RPC=http://127.0.0.1:8783 BASE_BUILDER_CODE=bc_goral_fork PORT=8780 nohup node --import tsx src/main.ts > "$ROOT/test-results/e2e-server.log" 2>&1 &
 SP=$!
+cleanup() {
+  kill "$SP" 2>/dev/null || :
+  wait "$SP" 2>/dev/null || :
+  "$ROOT/scripts/fork-down.sh"
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM HUP
 for i in $(seq 1 60); do curl -s localhost:8780/api/health >/dev/null && break; sleep 1; done
 RC=0
 if [ -n "${E2E_TOUR:-}" ]; then GORAL_URL=http://127.0.0.1:8780 node "$ROOT/scripts/ui-tour.mjs" > "$ROOT/test-results/ui-tour.log" 2>&1 || RC=2; fi
 # the OG image is a screenshot of the live landing, so it is taken while the fork has real pulls
 if [ -n "${E2E_OG:-}" ]; then GORAL_URL=http://127.0.0.1:8780 node "$ROOT/scripts/og-from-landing.mjs" >> "$ROOT/test-results/ui-tour.log" 2>&1 && cwebp -quiet -q 84 "$ROOT/assets/brand/og.jpg" -o "$ROOT/assets/brand/og.webp"; fi
 GORAL_URL=http://127.0.0.1:8780 GORAL_RPC=http://127.0.0.1:8783 npx tsx scripts/e2e.ts > "$ROOT/test-results/e2e.log" 2>&1 || RC=1
-pkill -P $SP 2>/dev/null; kill $SP 2>/dev/null
-"$ROOT/scripts/fork-down.sh"
+
 grep -E "^[✓✗]|passed" "$ROOT/test-results/e2e.log"
 exit $RC
