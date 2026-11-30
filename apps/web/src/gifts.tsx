@@ -92,6 +92,14 @@ function Inbox({ ctx, gifts, onRipGift }: { ctx: Ctx; gifts: ReturnType<typeof u
   );
 }
 
+/** The next Christmas morning (9:00 local), as a datetime-local value. */
+function christmas() {
+  const now = new Date();
+  let d = new Date(now.getFullYear(), 11, 25, 9, 0);
+  if (d <= now) d = new Date(now.getFullYear() + 1, 11, 25, 9, 0);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
 function Send({ ctx, onSent }: { ctx: Ctx; onSent: () => void }) {
   const packs = (ctx.packs ?? []).filter((p) => !p.holdersOnly);
   const [series, setSeries] = useState<Pack | null>(packs[0] ?? null);
@@ -129,7 +137,14 @@ function Send({ ctx, onSent }: { ctx: Ctx; onSent: () => void }) {
           <div className="row" style={{ flexWrap: 'nowrap' }}><input id="to" className="input" placeholder="a Basename (jesse.base.eth) or 0x…" value={to} onChange={(e) => { setTo(e.target.value); setResolved(null); }} onBlur={() => to && void look()} /></div>
           {resolved && <span className="fine">→ {resolved}</span>}
         </div>
-        <div className="field"><label htmlFor="when">Unlocks</label><input id="when" className="input" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /><span className="fine">Leave empty to let them rip it now.</span></div>
+        <div className="field"><label htmlFor="when">Unlocks</label>
+          <div className="quick-chips" role="group" aria-label="Unlock presets">
+            <button type="button" className={`chip-btn ${!when ? 'on' : ''}`} aria-pressed={!when} onClick={() => setWhen('')}>Now</button>
+            <button type="button" className="chip-btn" onClick={() => { const el = document.getElementById('when') as HTMLInputElement | null; el?.focus(); try { el?.showPicker(); } catch { /* picker needs a gesture in some browsers */ } }}>Their birthday</button>
+            <button type="button" className={`chip-btn ${when === christmas() ? 'on' : ''}`} aria-pressed={when === christmas()} onClick={() => setWhen(christmas())}>Dec 25</button>
+          </div>
+          <input id="when" className="input" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+          <span className="fine">{when ? `Sealed until ${new Date(when).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}, your time. Only they can rip it then.` : 'Empty: they can rip it as soon as it lands. Pick a date to seal it until then.'}</span></div>
         <button className="btn accent lg" disabled={!series || !to || busy} onClick={() => void send()}>{busy ? <span className="spin" /> : null}Send a sealed {series?.stock.name ?? ''} pack · {usd(series?.priceUsd)}</button>
         <ErrorNote err={err} />
         {done && <p className="note ok">Sent. It's in their inbox; you'll see it under Sent. <Tx hash={done} network={ctx.health!.network} /></p>}

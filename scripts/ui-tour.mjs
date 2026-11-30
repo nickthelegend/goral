@@ -107,9 +107,8 @@ async function slide(page, sel) {
     await page.getByLabel('To').fill('jesse.base.eth');
     await page.getByLabel('To').blur();
     await page.getByText('→ 0x2211').waitFor({ timeout: 20_000 });
-    const d = new Date(Date.now() + 3 * 86400_000);
-    const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-    await page.getByLabel('Unlocks').fill(local);
+    if (await page.getByLabel('Unlocks').inputValue()) throw new Error('Unlocks should start empty');
+    await page.getByRole('button', { name: 'Dec 25' }).click(); // a time-locked gift, from the preset chip
     await shot(page, '10-gift-send-375');
     await page.getByRole('button', { name: /Send a sealed/ }).click();
     await page.getByText(/Sent\. It's in their inbox/).waitFor({ timeout: 60_000 });

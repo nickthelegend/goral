@@ -291,6 +291,9 @@ main.app{min-height:calc(100vh - 64px)}
 .lb-row .rank{font-family:var(--mono);color:var(--ink-3)}
 
 /* agent chat */
+.quick-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.quick-chips .chip-btn{min-height:40px;padding:8px 14px}
+.chip-btn.on{background:var(--accent-soft);border-color:rgba(255,176,59,.55);color:var(--gold-hi)}
 .chat{display:flex;flex-direction:column;gap:12px;padding-bottom:18px}
 /* the newest message scrolls to just above the composer (and the tab bar on phones), never under them */
 .chat-end{height:1px;scroll-margin-bottom:96px}
