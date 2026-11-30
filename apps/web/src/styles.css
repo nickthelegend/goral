@@ -297,6 +297,17 @@ main.app{min-height:calc(100vh - 64px)}
 .podium .name{font-size:13px;color:var(--on-stage-2);margin-top:4px;word-break:break-all}
 .lb-row{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line-2)}
 .lb-row .rank{font-family:var(--mono);color:var(--ink-3)}
+/* short boards: one open spot with an honest action, and panels that size to their content instead of stretching */
+.boards{align-items:start}
+.lb-open{width:100%;margin-top:10px;border:1px dashed rgba(255,176,59,.35);border-radius:14px;padding:12px 14px;background:transparent;color:var(--ink-2);font:inherit;font-size:14px;text-align:left;cursor:pointer;transition:background .2s var(--ease),color .2s var(--ease)}
+.lb-open:hover,.lb-open:focus-visible{background:var(--accent-soft);color:var(--gold-hi)}
+.lb-open .rank,.lb-open b{color:var(--gold)}
+.podium.n1{grid-template-columns:minmax(0,240px);justify-content:center}
+.podium.n2{grid-template-columns:repeat(2,minmax(0,220px));justify-content:center}
+.lb-invite{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:12px 14px;border:1px dashed rgba(255,176,59,.35);border-radius:14px;font-size:13.5px;color:var(--ink-2)}
+@media (max-width:420px){.lb-invite{flex-direction:column;align-items:stretch}}
+.club-detail{grid-template-columns:minmax(0,1fr) 380px}
+@media (max-width:1100px){.club-detail{grid-template-columns:1fr}}
 
 /* agent chat */
 .quick-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}

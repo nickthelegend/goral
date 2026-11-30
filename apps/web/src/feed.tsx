@@ -47,6 +47,12 @@ export function PullRow({ r, ctx, big }: { r: Pull; ctx: Ctx; big?: boolean }) {
   );
 }
 
+/** The open spot under a short leaderboard: an honest action (rip, react), never a placeholder name. */
+function RankRow({ href, onClick, dark, children }: { href?: string; onClick?: () => void; dark?: boolean; children: React.ReactNode }) {
+  const inner = <><span className="rank">+</span><span>{children}</span><b aria-hidden="true">→</b></>;
+  return href ? <a className={`lb-row lb-open ${dark ? 'dark' : ''}`} href={href}>{inner}</a> : <button type="button" className={`lb-row lb-open ${dark ? 'dark' : ''}`} onClick={onClick}>{inner}</button>;
+}
+
 export function FeedPage({ ctx }: { ctx: Ctx }) {
   const [tab, setTab] = useState<'feed' | 'board'>('feed');
   const feed = useLive(() => api.feed(ctx.wallet?.address), [ctx.wallet?.address], 8000);
@@ -62,12 +68,12 @@ export function FeedPage({ ctx }: { ctx: Ctx }) {
           {feed.err ? <ErrorNote err={feed.err} /> : !feed.v ? <Skel h={300} /> : feed.v.pulls.length === 0 ? <Empty art="megaphone" title="No pulls yet" action={<a className="btn accent" href="#packs">Rip the first pack</a>}>When someone opens a pack, it shows up here.</Empty> : feed.v.pulls.map((r) => <PullRow key={r.packId} r={r} ctx={ctx} big />)}
         </div>
       ) : lb.err ? <ErrorNote err={lb.err} /> : !lb.v ? <Skel h={400} /> : (
-        <div className="grid2" style={{ paddingBottom: 40 }}>
+        <div className="grid2 boards" style={{ paddingBottom: 40 }}>
           <section className="panel dark">
             <span className="eyebrow">Top pulls · by multiplier</span>
             {lb.v.topPulls.length === 0 ? <p className="muted" style={{ marginTop: 10 }}>No pulls yet.</p> : (
-              <div className="podium">
-                {[1, 0, 2].map((k) => { const r = lb.v!.topPulls[k]; return r ? (
+              <div className={`podium n${Math.min(3, lb.v.topPulls.length)}`}>
+                {(lb.v.topPulls.length >= 3 ? [1, 0, 2] : lb.v.topPulls.map((_, k) => k)).map((k) => { const r = lb.v!.topPulls[k]; return r ? (
                   <div key={k} className={`p ${k === 0 ? 'first' : ''}`}>
                     <div className="rank">#{k + 1}</div>
                     <div className="big" style={{ color: r.best ? RARITY_COLORS[r.best.rarity] : undefined }}>{r.best?.mult}×</div>
@@ -76,6 +82,7 @@ export function FeedPage({ ctx }: { ctx: Ctx }) {
                   </div>) : <div key={k} />; })}
               </div>
             )}
+            {lb.v.topPulls.length < 3 && <RankRow dark href="#packs">Rip a pack to take a spot on the podium</RankRow>}
             {lb.v.topPulls.slice(3).map((r, i) => (
               <div key={r.packId} className="lb-row" style={{ borderColor: 'var(--stage-line)' }}><span className="rank">{i + 4}</span><span>{who(r.to, r.name)} · {r.best?.name} {r.best?.stock}</span><b>{r.best?.mult}×</b></div>
             ))}
@@ -85,16 +92,19 @@ export function FeedPage({ ctx }: { ctx: Ctx }) {
             {lb.v.topBinders.length === 0 ? <p className="muted" style={{ marginTop: 10 }}>No cards held yet.</p> : lb.v.topBinders.map((b, i) => (
               <div key={b.owner} className="lb-row"><span className="rank">{i + 1}</span><span>{who(b.owner, b.name)} <span className="muted">· {plural(b.cards, 'card')}</span></span><b>{usd(b.valueUsd)}</b></div>
             ))}
+            {lb.v.topBinders.length < 3 && <RankRow href="#packs">Rip a pack to rank by binder value</RankRow>}
           </section>
           <section className="panel">
             <span className="eyebrow">Most packs ripped</span>
             {lb.v.mostRipped.map((b, i) => <div key={b.owner} className="lb-row"><span className="rank">{i + 1}</span><span>{who(b.owner, b.name)}</span><b>{b.packs}</b></div>)}
+            {lb.v.mostRipped.length < 3 && <RankRow href="#packs">Rip to rank</RankRow>}
           </section>
           <section className="panel">
             <span className="eyebrow">Most loved pulls · reactions</span>
             {lb.v.mostLoved.length === 0 ? <p className="muted" style={{ marginTop: 10 }}>No reactions yet. Be the first on the feed.</p> : lb.v.mostLoved.map((r, i) => (
               <div key={r.packId} className="lb-row"><span className="rank">{i + 1}</span><span>{who(r.to, r.name)} · {r.best?.name} {r.best?.mult}× {r.best?.stock}</span><b>{r.score} {EMOJI[r.reactions.indexOf(Math.max(...r.reactions))]}</b></div>
             ))}
+            {lb.v.mostLoved.length > 0 && lb.v.mostLoved.length < 3 && <RankRow onClick={() => setTab('feed')}>React to a pull on the feed to rank it</RankRow>}
           </section>
         </div>
       )}

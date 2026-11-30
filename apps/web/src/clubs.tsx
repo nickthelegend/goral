@@ -60,9 +60,20 @@ function ClubList({ ctx }: { ctx: Ctx }) {
   );
 }
 
+/** Shares the club's link (the system share sheet where there is one, else the clipboard). Returns the button's new label. */
+async function invite(name: string, id: number): Promise<string> {
+  const url = `${location.origin}/#club/${id}`;
+  try {
+    if (navigator.share) { await navigator.share({ title: `${name} on Goral`, text: `Join ${name}, a Goral club: we rip stock packs together.`, url }); return 'Shared'; }
+    await navigator.clipboard.writeText(url);
+    return 'Link copied';
+  } catch { return 'Invite friends'; }
+}
+
 function ClubDetail({ ctx, id }: { ctx: Ctx; id: number }) {
   const c = useLive(() => api.club(id), [id], 10000);
   const [busy, setBusy] = useState<string | null>(null);
+  const [invited, setInvited] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; tx?: string } | null>(null);
   const run = async (k: string, f: () => Promise<{ text: string; tx: string }>) => { setBusy(k); try { setMsg({ ok: true, ...(await f()) }); c.reload(); } catch (e) { setMsg({ ok: false, text: (e as Error).message }); } finally { setBusy(null); } };
   if (c.err) return <div className="wrap" style={{ paddingTop: 40 }}><ErrorNote err={c.err} /></div>;
@@ -72,6 +83,7 @@ function ClubDetail({ ctx, id }: { ctx: Ctx; id: number }) {
   const isMember = !!me && club.members.some((m) => m.address.toLowerCase() === me);
   const holds = club.gate ? (ctx.binder?.cards ?? []).some((x) => x.stock.key === club.gate) : true;
   const h = ctx.health!;
+  const inviteBtn = (cls: string) => <button className={cls} onClick={() => void invite(club.name, id).then(setInvited)}>{invited ?? 'Invite friends'}</button>;
   return (
     <div className="wrap">
       <header className="page-head between">
@@ -80,15 +92,16 @@ function ClubDetail({ ctx, id }: { ctx: Ctx; id: number }) {
         </div>
         <div className="row">
           {!isMember && <button className="btn accent" disabled={!ctx.wallet || !holds || !!busy} onClick={() => void run('j', async () => { const rs = await ctx.wallet!.send([await joinClubCall(h, id)]); return { text: `You joined ${club.name}.`, tx: rs[0]!.transactionHash }; })}>{busy === 'j' ? <span className="spin" /> : null}{holds ? 'Join' : `Hold a ${club.gate} card to join`}</button>}
+          {isMember && inviteBtn('btn accent')}
           {isMember && <button className="btn line" disabled={!!busy} onClick={() => void run('l', async () => { const rs = await ctx.wallet!.send([await leaveClubCall(h, id)]); return { text: `You left ${club.name}.`, tx: rs[0]!.transactionHash }; })}>Leave</button>}
           {club.gate && <a className="btn line" href="#packs">{club.gate} Holders pack</a>}
         </div>
       </header>
       {msg && <p className={`note ${msg.ok ? 'ok' : 'bad'}`} style={{ marginBottom: 14 }}>{msg.text} {msg.tx && <Tx hash={msg.tx} network={h.network} />}</p>}
-      <div className="layout-rail" style={{ paddingBottom: 40 }}>
+      <div className="layout-rail club-detail" style={{ paddingBottom: 40 }}>
         <section>
           <h3 style={{ marginBottom: 12 }}>Shared binder</h3>
-          {club.binder.length === 0 ? <Empty art="card" title="No cards yet">Members' cards show up here together.</Empty> : (
+          {club.binder.length === 0 ? <Empty art="card" title="No cards in the club yet" action={isMember ? <a className="btn accent" href="#packs">Rip a pack to fill it</a> : undefined}>Every member's cards show up here together, valued live. {isMember ? 'Yours land here the moment you rip.' : 'Join, then rip, and yours land here.'}</Empty> : (
             <div className="binder-grid">{club.binder.slice(0, 48).map((x) => <div key={x.id}><CardView c={{ id: x.id, stock: x.stock.key, rarity: x.rarity, rarityName: x.rarityName, mult: x.mult, valueUsd: x.valueUsd }} /><div className="card-meta"><span>{short(x.owner)}</span><span>#{x.id}</span></div></div>)}</div>
           )}
         </section>
@@ -101,6 +114,12 @@ function ClubDetail({ ctx, id }: { ctx: Ctx; id: number }) {
               {m.eligible ? <b>{usd(m.valueUsd)}</b> : <button className="btn line sm" disabled={!ctx.wallet || !!busy} onClick={() => void run(`x${m.address}`, async () => { const rs = await ctx.wallet!.send([await dropNonHolderCall(h, id, m.address)]); return { text: `${who(m.address, m.name)} no longer holds ${club.gate} and was dropped.`, tx: rs[0]!.transactionHash }; })}>Drop</button>}
             </div>
           ))}
+          {isMember && club.members.length < 3 && (
+            <div className="lb-invite">
+              <span>{club.members.length === 1 ? 'Just you so far.' : 'Room for more.'} Friends join with their own wallet from the link.</span>
+              {inviteBtn('btn line sm')}
+            </div>
+          )}
           {club.gate && <p className="fine" style={{ marginTop: 12 }}>Holding is checked on chain (Goral.cardsOfStock). Sell or burn your last {club.gate} card and anyone can drop you; the holders-only packs close for you too.</p>}
         </aside>
       </div>
