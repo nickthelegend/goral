@@ -61,7 +61,7 @@ export function Landing({ ctx }: { ctx: Ctx }) {
         <div className="l-hero-in">
           <div className="l-hero-copy">
             <span className="l-live"><span className="dot" aria-hidden="true" />Live on {chain}{stats.v ? ` · ${plural(stats.v.packsOpened, 'pack')} opened` : ''}</span>
-            <h1>Rip a pack. Pull <em>real</em> stock.</h1>
+            <h1>Rip a pack.<br />Pull <em>real</em> stock.</h1>
             <p className="l-lede">Every card holds real tokenized stock, from 0.5× to a 1,000× Grail. Chainlink VRF picks the rarity, and anyone can check the draw.</p>
             <div className="l-cta">
               <a href="#packs" className="pill-primary pill-xl">Rip a {packs[0] ? usd(packs[0].priceUsd) : '$1'} pack</a>

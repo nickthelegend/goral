@@ -390,6 +390,8 @@ main.app{min-height:calc(100vh - 64px)}
 .l-nav{position:absolute;z-index:10;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:22px clamp(16px,2vw,28px)}
 .l-nav nav{display:flex;align-items:center;gap:22px}
 .l-link{font-size:15px;font-weight:500;min-height:44px;display:inline-flex;align-items:center}
+.l-hero h1 br{display:block}
+@media (max-width:420px){.l-nav .l-link{display:none}}
 .l-link:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
 /* Seter's aubergine hero: copy left with one italic lavender word, a glowing crystal pack right */
 .l-hero{position:relative;overflow:hidden;isolation:isolate;padding:132px var(--gutter) 96px;background:radial-gradient(60% 70% at 74% 42%,rgba(120,100,255,.34),transparent 66%),radial-gradient(40% 40% at 12% 92%,rgba(185,173,255,.10),transparent 70%),linear-gradient(180deg,#171223 0%,var(--night) 100%)}
@@ -399,7 +401,7 @@ main.app{min-height:calc(100vh - 64px)}
 .l-live{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line-2);background:rgba(255,255,255,.04);font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;color:var(--ink-2)}
 .l-live .dot{width:7px;height:7px;border-radius:50%;background:var(--gain);box-shadow:0 0 0 0 rgba(76,207,148,.45)}
 @media (prefers-reduced-motion:no-preference){.l-live .dot{animation:ping 2.4s var(--ease) infinite}}
-.l-hero h1{margin:0;font-size:clamp(48px,6.6vw,96px);font-weight:800;letter-spacing:-.05em;line-height:.95;color:#fff;max-width:11ch}
+.l-hero h1{margin:0;font-size:clamp(48px,6.6vw,96px);font-weight:800;letter-spacing:-.05em;line-height:.95;color:#fff;max-width:none}
 .l-hero h1 em{font-style:italic;font-weight:300;color:var(--lav);letter-spacing:-.03em;padding-right:.04em}
 .l-lede{font-size:19px;line-height:1.55;color:var(--ink-2);max-width:44ch}
 .l-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}
