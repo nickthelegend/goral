@@ -1,7 +1,7 @@
-/* Goral web: the landing, in Kotoba's system. A huge two-line headline centred on near-black, Goral's own glossy 3D
- * objects (sealed packs, a foil stock card, a gold capsule, a ticker coin, a VRF die) floating around it with pointer
- * and scroll parallax, one pill CTA, one live line from the chain, a torn-paper edge, then Kotoba's section rhythm.
- * Every number is live. Copyright (c) 2026 Nivesh Gajengi. MIT License. */
+/* Goral web: the landing, on Seter's night system. An aubergine hero: the headline on the left with one italic lavender
+ * word, a purple-crystal sealed pack glowing on the right with crystal objects (card, coin, VRF die, capsule) drifting in
+ * pointer and scroll parallax, one white pill CTA and one live line from the chain; then the sections. Every number is
+ * live. Copyright (c) 2026 Nivesh Gajengi. MIT License. */
 import { useRef } from 'react';
 import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react';
 import { RARITY_COLORS, api, plural, usd, who } from './api.ts';
@@ -58,24 +58,30 @@ export function Landing({ ctx }: { ctx: Ctx }) {
       </header>
 
       <section className="l-hero" ref={hero} onPointerMove={onMove} onPointerLeave={() => { rx.set(0); ry.set(0); }}>
-        <div className="floats" aria-hidden="true">
-          <Float name="pack" className="f-pack" depth={-18} speed={120} mx={mx} my={my} scroll={scrollY} />
-          <Float name="coin" className="f-coin" depth={26} speed={60} mx={mx} my={my} scroll={scrollY} />
-          <Float name="card" className="f-card" depth={-30} speed={180} mx={mx} my={my} scroll={scrollY} />
-          <Float name="dice" className="f-dice" depth={22} speed={90} mx={mx} my={my} scroll={scrollY} />
-          <Float name="capsule" className="f-capsule" depth={-24} speed={150} mx={mx} my={my} scroll={scrollY} />
-          <Float name="pack2" className="f-pack2" depth={14} speed={70} mx={mx} my={my} scroll={scrollY} />
-          <div className="torn-band" />
-        </div>
-        <div className="l-hero-copy">
-          <h1>Rip a pack.<br />Pull real stock.</h1>
-          <a href="#packs" className="pill-gold pill-xl">Rip a {packs[0] ? usd(packs[0].priceUsd) : '$1'} pack</a>
-          <p className="l-sub" aria-live="polite">
-            {feed.err ? 'The chain is unreachable right now.'
-              : !feed.v ? 'Reading the latest pull…'
-              : last?.best ? <>Last pull on {chain}: <b style={{ color: RARITY_COLORS[last.best.rarity] }}>{last.best.name} {last.best.mult}× {last.best.stock}</b> by {who(last.to, last.name)}{stats.v ? ` · ${plural(stats.v.packsOpened, 'pack')} opened` : ''}</>
-              : `No packs opened yet on ${chain}. Be the first.`}
-          </p>
+        <div className="l-hero-in">
+          <div className="l-hero-copy">
+            <span className="l-live"><span className="dot" aria-hidden="true" />Live on {chain}{stats.v ? ` · ${plural(stats.v.packsOpened, 'pack')} opened` : ''}</span>
+            <h1>Rip a pack. Pull <em>real</em> stock.</h1>
+            <p className="l-lede">Every card holds real tokenized stock, from 0.5× to a 1,000× Grail. Chainlink VRF picks the rarity, and anyone can check the draw.</p>
+            <div className="l-cta">
+              <a href="#packs" className="pill-primary pill-xl">Rip a {packs[0] ? usd(packs[0].priceUsd) : '$1'} pack</a>
+              <a href="#how" className="pill-ghost pill-xl" onClick={(e) => { e.preventDefault(); document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' }); }}>How it's fair</a>
+            </div>
+            <p className="l-sub" aria-live="polite">
+              {feed.err ? 'The chain is unreachable right now.'
+                : !feed.v ? 'Reading the latest pull…'
+                : last?.best ? <>Last pull: <b style={{ color: last.best.rarity >= 4 ? 'var(--gold)' : RARITY_COLORS[last.best.rarity] }}>{last.best.name} {last.best.mult}× {last.best.stock}</b> by {who(last.to, last.name)}</>
+                : `No packs opened yet on ${chain}. Be the first.`}
+            </p>
+          </div>
+          <div className="l-hero-art" aria-hidden="true">
+            <div className="hero-glow" />
+            <Float name="hero" className="f-hero" depth={-10} speed={40} mx={mx} my={my} scroll={scrollY} />
+            <Float name="card" className="f-card" depth={-26} speed={150} mx={mx} my={my} scroll={scrollY} />
+            <Float name="coin" className="f-coin" depth={22} speed={70} mx={mx} my={my} scroll={scrollY} />
+            <Float name="dice" className="f-dice" depth={30} speed={110} mx={mx} my={my} scroll={scrollY} />
+            <Float name="capsule" className="f-capsule" depth={-18} speed={90} mx={mx} my={my} scroll={scrollY} />
+          </div>
         </div>
       </section>
 

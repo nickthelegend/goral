@@ -125,7 +125,7 @@ export function App() {
 
       <nav className="tabbar" aria-label="Tabs">
         {([['packs', 'Packs', Icon.packs], ['binder', 'Binder', Icon.binder], ['gifts', 'Gifts', Icon.gift], ['feed', 'Community', Icon.feed], ['agent', 'Agent', Icon.agent]] as const).map(([k, l, Ic]) => (
-          <a key={k} href={`#${k}`} className={page === k || (page === 'home' && k === 'packs') ? 'on' : ''}><Ic />{l}</a>
+          <a key={k} href={`#${k}`} className={page === k || (page === 'home' && k === 'packs') ? 'on' : ''} aria-label={l} title={l} aria-current={page === k ? 'page' : undefined}><Ic /></a>
         ))}
       </nav>
 

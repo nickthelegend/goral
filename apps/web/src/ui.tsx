@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { RARITY_COLORS, api, plural, usd, type PriceHistory } from './api.ts';
 
-/** Goral's mark until Nick picks a mascot: gimel (ג, the first letter of גורל) on a gold tile, like Kotoba's 言. */
+/** Goral's mark until Nick picks a mascot: gimel (ג, the first letter of גורל) on a lavender crystal tile. */
 export function Logo({ size = 30 }: { size?: number }) {
   return <span className="mark" style={{ width: size, height: size, fontSize: size * 0.62 }} aria-hidden="true">ג</span>;
 }
@@ -145,7 +145,7 @@ export function Tx({ hash, network, label }: { hash?: string | null; network: st
 }
 
 /** The stock's real Chainlink rounds as a sparkline. */
-export function Spark({ stock, color = '#ffb03b' }: { stock: string; color?: string }) {
+export function Spark({ stock, color = '#b9adff' }: { stock: string; color?: string }) {
   const [h, setH] = useState<PriceHistory | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {

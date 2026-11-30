@@ -89,6 +89,8 @@ export function Rip({ pack, health, wallet, onClose, onBinder, needAttest, giftP
   const cards = result?.cards ?? [];
   const cur = cards[shown];
   const best = cards.reduce((a, c) => (c.rarity > (a?.rarity ?? -1) ? c : a), cards[0]);
+  // the flash is lavender; it turns gold only when the pack holds an Epic or better (gold is kept for rare moments)
+  const flashC = best && best.rarity >= 4 ? '#e3bd6b' : '#b9adff';
   const r = (i: number) => pack.rarities[i];
 
   return (
@@ -106,6 +108,8 @@ export function Rip({ pack, health, wallet, onClose, onBinder, needAttest, giftP
             <motion.div className="pack-top" aria-hidden="true" animate={tear === 1 && phase !== 'ready' && !reduce ? { y: -150, x: 70, rotate: 24, opacity: 0 } : { y: 0, x: 0, rotate: 0, opacity: 1 }} transition={{ duration: 0.75, ease: EASE }}>
               <PackArt stock={pack.stock.key} holders={!!pack.holdersOnly} />
             </motion.div>
+            {/* lavender light leaking from the tear: grows as you drag, bursts once torn, breathes while VRF draws */}
+            <div className={`light-leak ${phase !== 'ready' ? 'open' : ''}`} aria-hidden="true" style={{ ['--t' as string]: phase === 'ready' ? tear : 1 }} />
             <div className="foil-sheen" aria-hidden="true" style={{ WebkitMaskImage: `url(${packSrc(pack.stock.key)})`, maskImage: `url(${packSrc(pack.stock.key)})` }} />
             {phase === 'ready' && (
               <div ref={strip} className="tear-strip" onPointerDown={down} role="slider" aria-label="Drag to tear the pack open" aria-valuenow={Math.round(tear * 100)} aria-valuemin={0} aria-valuemax={100} tabIndex={0}
@@ -127,16 +131,16 @@ export function Rip({ pack, health, wallet, onClose, onBinder, needAttest, giftP
           {phase === 'flash' && result && best && (
             <div className="flash-copy">
               <span className="eyebrow">VRF word {result.random ? `${result.random.slice(0, 10)}…${result.random.slice(-6)}` : ''} · request {result.requestId?.slice(0, 10)}…</span>
-              <h2 style={{ color: RARITY_COLORS[best.rarity] }}>{best.rarity >= 5 ? `A ${best.rarityName} is in here.` : best.rarity >= 2 ? 'Something shiny…' : 'Five cards. Real stock.'}</h2>
+              <h2 style={{ color: best.rarity >= 4 ? 'var(--gold)' : '#fff' }}>{best.rarity >= 5 ? `A ${best.rarityName} is in here.` : best.rarity >= 2 ? 'Something shiny…' : 'Five cards. Real stock.'}</h2>
             </div>
           )}
           {buyTx && <p className="fine">Bought in <Tx hash={buyTx} network={health.network} /></p>}
           <ErrorNote err={err} />
           <AnimatePresence>
             {phase === 'flash' && best && !reduce && (
-              <motion.div key="flash" className={`rarity-flash r${best.rarity}`} style={{ ['--c' as string]: RARITY_COLORS[best.rarity] }}
+              <motion.div key="flash" className={`rarity-flash r${best.rarity} ${best.rarity >= 4 ? 'gold' : ''}`} style={{ ['--c' as string]: flashC }}
                 initial={{ opacity: 0 }} animate={{ opacity: [0, Math.min(1, 0.35 + best.rarity * 0.1), 0.25] }} exit={{ opacity: 0 }} transition={{ duration: 1.5, ease: EASE }} aria-hidden="true">
-                {best.rarity >= 2 && <div className="rays" />}
+                {best.rarity >= 4 && <div className="rays" />}
               </motion.div>
             )}
           </AnimatePresence>
