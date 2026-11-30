@@ -127,13 +127,13 @@ with real VRF proofs for a fork-registered key). See [TESTING.md](TESTING.md).
 | Contracts (base-forge, Base fork, VRF proofs over ffi) | 38 / 38 |
 | Core (odds, Builder Codes, VRF math) | 8 / 8 |
 | Server units | 9 / 9 |
-| Fork end to end ([proof](docs/proof/fork-e2e.json)) | 28 / 28 |
-| UI tour, 375 px and 1440 px ([shots](docs/shots)) | 14 / 14 |
+| Fork end to end ([proof](docs/proof/fork-e2e.json)) | 30 / 30 |
+| UI tour, 375 px and 1440 px ([shots](docs/shots)) | 15 / 15 |
 
 ## Run it
 ```bash
 pnpm install
-cd packages/contracts && ~/.foundry/bin/base-forge build && cd ../.. && pnpm abi
+pnpm test:contracts && pnpm abi
 sh scripts/e2e-session.sh                # fresh fork, deploy, server, e2e, everything stopped
 scripts/fork-up.sh                       # or: a fork on :8783 + deploy (takes the machine's chain lock)
 cd packages/server && GORAL_RPC=http://127.0.0.1:8783 npx tsx src/main.ts   # API + web + VRF keeper on :8780

@@ -13,6 +13,16 @@ proof is rejected (`test_attack_forgedProofRejectedByCoordinator`).
 
 The locked Foundry run (`pnpm test:contracts`) passed **38/38** at Base block 63,731,900, including a mixed-stock trade fulfilled through Chainlink’s coordinator. Six new tests cover the draw and stock reservation, invalid inputs, timeout restoration, escrow settlement and redemption, the lifetime drop cap and time boundaries, and the soulbound achievement. Core and server units passed **8/8** and **9/9**. All four TypeScript workspaces passed typechecking. Goral’s runtime is **21,960 bytes**.
 
+The fresh deployment passed **30/30** e2e checks and **15/15** Chromium tour steps. The e2e reads back the new owner and backing after a USDC market purchase, the drop issuance counter, and Flip’s winning trade input. The browser tour buys limited packs, selects and burns five matching cards, opens the resulting proof, claims a badge and lists a real card. [Fork transaction evidence](docs/proof/fork-e2e.json) · [Tour screenshots](docs/shots)
+
+| Flow | 375 px | 1440 px |
+|---|---|---|
+| Limited drop | [Phone](docs/shots/20-limited-drop-375.jpg) | [Desktop](docs/shots/20-limited-drop-1440.jpg) |
+| Trade-up selection | [Phone](docs/shots/21-trade-up-375.jpg) | [Desktop](docs/shots/21-trade-up-1440.jpg) |
+| Trade-up proof | [Phone](docs/shots/22-trade-proof-375.jpg) | [Desktop](docs/shots/22-trade-proof-1440.jpg) |
+| Profile showcase | [Phone](docs/shots/23-profile-375.jpg) | [Desktop](docs/shots/23-profile-1440.jpg) |
+| Card market | [Phone](docs/shots/24-card-market-375.jpg) | [Desktop](docs/shots/24-card-market-1440.jpg) |
+
 ## Historical baseline (November 30)
 | Suite | Command | Result |
 |---|---|---|
