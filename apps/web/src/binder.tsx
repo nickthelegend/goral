@@ -91,14 +91,17 @@ function CardSheet({ c, ctx, onClose, onDone }: { c: Card; ctx: Ctx; onClose: ()
   };
   return (
     <Sheet title={`${c.stock.key} ${c.rarityName} #${c.id}`} onClose={onClose}>
-      <div className="grid2" style={{ alignItems: 'start' }}>
-        <CardView c={{ id: c.id, stock: c.stock.key, rarity: c.rarity, rarityName: c.rarityName, mult: c.mult, units: c.units, valueUsd: c.valueUsd }} />
+      <div className="grid2 card-sheet" style={{ alignItems: 'start' }}>
+        <div className="card-sheet-art"><CardView c={{ id: c.id, stock: c.stock.key, rarity: c.rarity, rarityName: c.rarityName, mult: c.mult, units: c.units, valueUsd: c.valueUsd }} /></div>
         <div>
           <div className="proof">
             <div className="kv"><span className="k">Holds</span><span className="v">{c.units.toFixed(8)} {c.stock.symbol}</span></div>
-            <div className="kv"><span className="k">Worth now</span><span className="v">{usd(c.valueUsd)} (Chainlink)</span></div>
-            <div className="kv"><span className="k">Worth at pull</span><span className="v">{usd(c.pulledAtUsd)}</span></div>
-            <div className="kv"><span className="k">Pulled from</span><span className="v">{c.seriesName}, pack #{c.packId}, slot {c.slot + 1}</span></div>
+            {/* while selling, gifting or burning, the card itself shows its worth; the history rows step aside */}
+            {mode === 'info' && <>
+              <div className="kv"><span className="k">Worth now</span><span className="v">{usd(c.valueUsd)} (Chainlink)</span></div>
+              <div className="kv"><span className="k">Worth at pull</span><span className="v">{usd(c.pulledAtUsd)}</span></div>
+              <div className="kv"><span className="k">Pulled from</span><span className="v">{c.seriesName}, pack #{c.packId}, slot {c.slot + 1}</span></div>
+            </>}
           </div>
           {mode === 'info' && (
             <div className="row" style={{ marginTop: 16 }}>

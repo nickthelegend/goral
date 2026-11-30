@@ -309,6 +309,9 @@ main.app{min-height:calc(100vh - 64px)}
 
 /* flip */
 .proof{display:grid;gap:10px}
+.card-sheet-art{position:sticky;top:0}
+/* phones: the whole card shows at the top of the sheet, small enough that the sale terms and the slider fit under it */
+@media (max-width:899px){.card-sheet-art{position:static;width:min(170px,46vw);margin:0 auto 4px}}
 .proof .kv{display:grid;grid-template-columns:160px 1fr;gap:12px;font-size:13.5px;padding:8px 0;border-bottom:1px solid var(--line-2)}
 .proof .kv .k{color:var(--ink-3)}
 .proof .kv .v{font-family:var(--mono);font-size:12.5px;word-break:break-all}
