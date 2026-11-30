@@ -1,6 +1,31 @@
 # Goral asset credits
 
-## v3 (Nov 29 2026): Kotoba-style 3D objects and mascot options
+## v4 (Nov 30 2026): purple-crystal objects, packs and mascot options (Seter night)
+Generated with ChatGPT (OpenAI image model) on 2026-11-30 in Nick's Chrome, one image per message in one chat, each
+downloaded as a blob, following [docs/ART.md](../docs/ART.md). Every object prompt ended with the style line:
+"Glossy translucent purple-crystal 3D render: a faceted, translucent crystal-glass body in deep violet #6b55e0 with a soft lavender inner glow, a bright lavender #b9adff rim light, small porcelain-white #f4f3ef satin details, soft studio lighting on a dark night scene, crisp reflections and gentle caustics, rounded bevelled edges, premium collectible feel, centred single subject, transparent background (no background, no ground shadow), square 1024x1024, no text, no letters, no numbers, no logos." Mascot prompts used the same material plus "a tiny friendly face of two soft rounded eyes and a small smile ...
+not a gorilla, not a fighter, not any existing brand character". Converted locally to WebP (cwebp q84, 640 px; packs
+cropped to their alpha bounds and fitted to 632x960).
+
+| File | Prompt subject |
+|---|---|
+| `3d/goral-3d-hero.webp` | a sealed crystal pack bursting open, five crystal cards fanning out, lavender light, one gold `#e3bd6b` glint, shards |
+| `3d/goral-3d-pack.webp` | a sealed booster pack, crimped seams, light leaking from a hairline tear |
+| `3d/goral-3d-pack2.webp` | two sealed packs fanned and overlapping, a star sparkle inside |
+| `3d/goral-3d-card.webp` | a collectible card, crystal frame, holographic lavender sheen, empty medallion |
+| `3d/goral-3d-capsule.webp` | a gacha capsule, porcelain seam band, slightly open with lavender glow |
+| `3d/goral-3d-coin.webp` | a ticker coin on edge with an engraved rising price line |
+| `3d/goral-3d-dice.webp` | a rounded die with porcelain pips, tumbling, tiny sparks (Chainlink VRF) |
+| `3d/goral-3d-vault.webp` | a chunky vault safe, porcelain dial and handle |
+| `3d/goral-3d-gift.webp` | a gift box with a porcelain satin ribbon and bow |
+| `3d/goral-3d-megaphone.webp` | a megaphone, porcelain handle, sparkles leaving the bell |
+| `packs/{nvda,tsla,spcx,aapl}.webp` | a blank front-facing pack with an inner glow in the stock's colour (acid green, crimson, silver-white, pearl); the app lays the real logo and name on top |
+| `mascot/options/goral-mascot-{a-goral,b-capsule,c-pack,d-dice}.webp` | four mascot options: a baby goral hugging a pack, a capsule holding a card, a waving pack, a hopping die. Not in the product until Nick picks one |
+
+The v3 Kotoba enamel files were replaced in place (same paths); git history keeps them. The v2 rarity frames
+(`frames/r0..r7`) stay: they carry the rarity colours.
+
+## v3 (Nov 29 2026, replaced): Kotoba-style 3D objects and mascot options
 Generated with ChatGPT (OpenAI image model) on 2026-11-29 in Nick's Chrome, following [docs/ART.md](../docs/ART.md). Each
 object prompt ended with: "Glossy 3D object render in a soft clay-toy style with a polished vitreous-enamel finish, like a
 premium designer vinyl toy: smooth rounded forms, warm marigold gold #ffb03b enamel, cream #f7efe6 enamel details, a thin

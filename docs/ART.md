@@ -1,4 +1,27 @@
-# Goral art direction (v3, Nov 29 2026): Kotoba's system
+# Goral art direction (v4, Nov 30 2026): Seter night + purple crystal
+
+Nick, Nov 30: "ui isnt good can we pick seter only.. dark and purplease.. make sure its cool dude.. please generate the
+stuff again". v4 replaces the v3 Kotoba look everywhere (landing, app, share cards).
+
+- **System:** Seter's dark ("night") tokens: surfaces `#120f19` / `#1c1727` / `#231d31` / `#2c253c`, ink `#f5f3fa`,
+  muted `#aaa5bb`, one accent, lavender `#b9adff` (hi `#cdc4ff`), white pill primaries, Urbanist + Space Mono, Seter's
+  aubergine hero (copy left with one italic lavender word, a glowing glass object right). Gain `#4ccf94`, loss `#f07c7c`.
+- **Gold `#e3bd6b` is a moment, not a theme:** only an Epic-or-better flash, the top-pull fact, and a verified VRF proof.
+  Rarity colours are data and stay as they were.
+- **Material:** glossy translucent purple crystal: faceted violet `#6b55e0` glass, a lavender inner glow, a lavender
+  `#b9adff` rim light, small porcelain-white satin details; transparent background, no faces on objects.
+- **Prompt style line** (every object, one image per message, one ChatGPT chat for the set):
+  > Glossy translucent purple-crystal 3D render: a faceted, translucent crystal-glass body in deep violet #6b55e0 with a soft lavender inner glow, a bright lavender #b9adff rim light, small porcelain-white #f4f3ef satin details, soft studio lighting on a dark night scene, crisp reflections and gentle caustics, rounded bevelled edges, premium collectible feel, centred single subject, transparent background (no background, no ground shadow), square 1024x1024, no text, no letters, no numbers, no logos.
+- **Mascot options** use the same material plus a tiny face:
+  > Glossy translucent purple-crystal 3D character render: faceted translucent crystal-glass body in deep violet #6b55e0 with a soft lavender inner glow, a bright lavender #b9adff rim light, porcelain-white #f4f3ef satin details, soft studio lighting on a dark night scene, crisp reflections, rounded friendly proportions, premium collectible toy feel, a tiny friendly face of two soft rounded eyes and a small smile, centred single subject, transparent background (no background, no ground shadow), square 1024x1024, no text, no letters, no numbers, no logos, not a gorilla, not a fighter, not any existing brand character.
+- **Mascot:** not chosen. Four crystal options (a goral kid, a capsule, a pack, a die) are on
+  `grokbot/shots/goral-mascot-options.jpg`; files in `assets/mascot/options/`. Until Nick picks, the mark is a lavender
+  crystal tile with ג (gimel, the first letter of גורל).
+- **Motion:** hero pointer and scroll parallax, lavender light leaking through the pack tear, a lavender foil shimmer
+  while VRF draws, a gold flash and rays only for Epic or better. All of it off under reduced motion.
+- **Banned:** text and logos in generated art, people, other products' art, reference images as input.
+
+## v3 (Nov 29 2026, superseded): Kotoba's system
 
 Nick picked **Kotoba** as Goral's base ("kotoba... and with cool stuff please"). v3 replaces the v2 cobalt stage look on
 the landing and app; the v2 blank foil packs and rarity frames stay (they carry the real stock logos and rarity colours).
