@@ -129,6 +129,7 @@ async function cardView(c: CardRow, p: PackRow) {
   return {
     id: c.id, owner: c.owner, packId: c.packId, slot: c.slot, rarity: c.rarity, rarityName: RARITY[c.rarity], mult: s.multBps[c.rarity]! / 10_000,
     stock: { key: meta?.key ?? '?', symbol: meta?.symbol ?? '?', name: meta?.name ?? '?', token: meta?.token, color: meta?.color, feed: meta?.feed },
+    nextUnits: c.rarity < RARITY.length - 1 ? Number(p.unitsPerX * BigInt(s.multBps[c.rarity + 1]!) / 10_000n) / UNITS : null,
     units: Number(c.units) / UNITS, unitsRaw: c.units.toString(), shares,
     pulledAtUsd: shares * (Number(p.stockPrice) / 1e8),
     valueUsd: live ? shares * live.price : null, priceUpdatedAt: live?.updatedAt ?? null,
@@ -250,9 +251,11 @@ export async function verifyCard(id: number) {
   const source = p.inputs ? p.inputs[Math.floor(roll / weight)] : undefined;
   const input = source === undefined ? undefined : ix.cards.get(source);
   const rarity = input ? input.rarity + 1 : rarityOf(s.weights, roll);
+  const origin = input && ix.packs.get(input.packId);
+  const predictedUnits = origin ? origin.unitsPerX * BigInt(s.multBps[rarity]!) / 10_000n : null;
   const sourceMatches = !p.inputs || (!!input && source === p.source && input.stockId === c.stockId &&
-    ix.packs.get(input.packId)?.seriesId === p.seriesId);
-  const trade = p.inputs ? { inputs: p.inputs, weight, selected: source } : null;
+    origin?.seriesId === p.seriesId && c.mintedUnits === predictedUnits);
+  const trade = p.inputs ? { inputs: p.inputs, weight, selected: source, stock: STOCKS[c.stockId]?.symbol, units: predictedUnits?.toString() } : null;
   const ranges = rollRanges(s.weights);
   const keyOk = (proof ? keyHashOf(proof.pk) === req.args.keyHash : true) && req.args.keyHash === d.vrf.keyHash;
   return {

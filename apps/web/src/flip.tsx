@@ -56,6 +56,7 @@ export function FlipPage({ ctx, id }: { ctx: Ctx; id?: number }) {
             {v.trade ? <div className="proof trade-proof">
               <h3>Trade-up draw</h3>
               <p>Each input covers {v.trade.weight.toLocaleString()} rolls ({v.trade.weight / 10000}%). The selected card supplies the stock and series. Its rarity rises one tier.</p>
+              <p>Selected input #{v.trade.selected} · {(Number(v.trade.units) / 1e8).toFixed(8)} {v.trade.stock} at mint.</p>
               {v.trade.inputs.map((id, i) => <div className="kv" key={id}><span>Card #{id}{id === v.trade!.selected ? ' · selected' : ''}</span><span>{(i*v.trade!.weight).toLocaleString()} – {((i+1)*v.trade!.weight-1).toLocaleString()}</span></div>)}
             </div> : <><div className="roll-bar" aria-hidden="true">
               {v.table.map((t, i) => <span key={t.name} style={{ width: `${((t.to - t.from + 1) / 1e6) * 100}%`, minWidth: 2, background: RARITY_COLORS[i] }} />)}

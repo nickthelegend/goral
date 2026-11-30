@@ -10,7 +10,7 @@ export interface Pack {
   reserve: { freeUnits: number; lockedPerPackUnits: number; packsCovered: number; canBuy: boolean; error?: string };
 }
 export interface Card {
-  id: number; owner: string; packId: number; slot: number; rarity: number; rarityName: string; mult: number; setUsed?: boolean;
+  id: number; owner: string; packId: number; slot: number; rarity: number; rarityName: string; mult: number; setUsed?: boolean; nextUnits: number | null;
   stock: StockRef; units: number; unitsRaw: string; shares: number; pulledAtUsd: number; valueUsd: number | null; priceUpdatedAt: number | null;
   seriesName: string; seriesId: number; mintedTx: string; gone: 'redeemed' | 'sold' | 'traded' | null;
   gift?: { from: string; to: string; unlockAt: number; state: string } | null;
@@ -25,7 +25,7 @@ export interface Health {
   vrf: { coordinator: string; keyHash: string | null; subId: string | null; fulfiller: string; docs: string };
 }
 export interface Verify {
-  trade: { inputs: number[]; selected: number; weight: number } | null;
+  trade: { inputs: number[]; selected: number; weight: number; stock: string; units: string } | null;
   card: number; pack: number; slot: number; series: string; oddsHash: string; roll: number; match: boolean; recomputedRandom: string; storedRandom: string;
   vrf: { coordinator: string; keyHash: string; forkKey: boolean; requestId: string; preSeed: string; requestBlock: number; blockHash: string; actualSeed: string; gamma: string[] | null; proofOk: boolean; proofWhy: string | null; output: string; outputMatchesEvent: boolean; requestTx: string; fulfilTx: string; keyOk: boolean };
   table: { name: string; from: number; to: number; mult: number }[]; derived: { rarity: number; name: string }; onChain: { rarity: number; name: string };

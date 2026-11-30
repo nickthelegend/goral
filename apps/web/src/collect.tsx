@@ -102,7 +102,7 @@ export function TradePage({ ctx }: { ctx: Ctx }) {
         {!cards.length && <p className="muted">Your binder has no {RARITY[tier]} cards.</p>}
         <div className="trade-options">{cards.map((c) => <label key={c.id}><input type="checkbox" checked={ids.includes(c.id)}
           disabled={busy || (!ids.includes(c.id) && ids.length === 5)} onChange={(e) => setIds(e.target.checked ? [...ids, c.id] : ids.filter((id) => id !== c.id))} />
-          <span>{c.stock.key} #{c.id}</span><small>{c.units.toFixed(8)} {c.stock.symbol}</small></label>)}</div>
+          <span>{c.stock.key} #{c.id}</span><small>{c.nextUnits?.toFixed(8)} {c.stock.symbol} if drawn</small></label>)}</div>
         <button className="btn accent" disabled={busy || ids.length !== 5} onClick={() => void draw()}>Burn five · draw {RARITY[tier+1]}</button>
       </section>}
   </div>;

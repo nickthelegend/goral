@@ -11,7 +11,7 @@ export interface PackRow {
   inputs?: number[]; source?: number; stockPrice: bigint; shareMult: bigint; unitsPerX: bigint; state: 0 | 1 | 2 | 3; requestId?: bigint; drawTx?: Hex;
   openedTx?: Hex; openedBlock?: number; random?: Hex; firstCardId?: number; cardIds: number[]; regiftedFrom?: Address;
 }
-export interface CardRow { id: number; packId: number; slot: number; rarity: number; stockId: number; units: bigint; owner: Address; gone?: 'redeemed' | 'sold' | 'traded'; soldFor?: bigint; mintedTx: Hex }
+export interface CardRow { id: number; packId: number; slot: number; rarity: number; stockId: number; units: bigint; mintedUnits: bigint; owner: Address; gone?: 'redeemed' | 'sold' | 'traded'; soldFor?: bigint; mintedTx: Hex }
 export interface CardGiftRow { cardId: number; from: Address; to: Address; unlockAt: number; state: 'pending' | 'claimed' | 'cancelled'; tx: Hex }
 export interface ClubRow { id: number; founder: Address; name: string; motto: string; open: boolean; gate: number; members: Address[]; createdTx: Hex }
 export interface CircleRow { id: number; seriesId: number; host: Address; joinUntil: number; name: string; state: 0 | 1 | 2 | 3; members: Address[]; packIds: number[]; dealt?: { givers: Address[]; receivers: Address[]; packIds: number[]; tx: Hex } }
@@ -131,7 +131,7 @@ function apply(ix: Index, l: AnyLog) {
       case 'CardMinted': {
         const id = Number(a.cardId);
         // the mint's Transfer comes just before this event, so the owner is the pack's recipient
-        ix.cards.set(id, { id, packId: Number(a.packId), slot: Number(a.slot), rarity: Number(a.rarity), stockId: Number(a.stockId), units: a.units, owner: ix.packs.get(Number(a.packId))?.to ?? zeroAddress, mintedTx: l.transactionHash });
+        ix.cards.set(id, { id, packId: Number(a.packId), slot: Number(a.slot), rarity: Number(a.rarity), stockId: Number(a.stockId), units: a.units, mintedUnits: a.units, owner: ix.packs.get(Number(a.packId))?.to ?? zeroAddress, mintedTx: l.transactionHash });
         ix.packs.get(Number(a.packId))?.cardIds.push(id);
         break;
       }
