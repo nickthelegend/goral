@@ -14,7 +14,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { ExactEvmScheme as ClientScheme } from '@x402/evm/exact/client';
 import { wrapFetchWithPaymentFromConfig, decodePaymentResponseHeader } from '@x402/fetch';
-import { CHAINLINK_EQUITY_FEEDS, STOCKS, USDC, VRF, circlesAbi, goralAbi, readBuilderCodes, socialAbi, withSuffix } from '@goral/core';
+import { CHAINLINK_EQUITY_FEEDS, STOCKS, USDC, VRF, circlesAbi, goralAbi, marketAbi, readBuilderCodes, socialAbi, withSuffix } from '@goral/core';
 import { createMcp } from '../../mcp/src/server.ts';
 import { ROOT, publicClient, walletClient } from '../src/chain.ts';
 
@@ -365,6 +365,45 @@ async function main() {
     const r = await send(user, goral, encodeFunctionData({ abi: goralAbi, functionName: 'ripGift', args: [BigInt(pid)] }));
     const pc = await waitPack(pid);
     return { detail: `circle ${cid}: ${dealt.givers.map((g, i) => `${g.slice(0, 6)}→${dealt.receivers[i]!.slice(0, 6)}`).join(', ')}; the user ripped pack ${pid} (${pc.cards.length} cards)`, txs: [c.hash, d.hash, r.hash] };
+  });
+  await step('A limited drop consumes one edition, the buyer can sell its intact card on the market', async () => {
+    type Edition = { id: number; drop: { issued: number; cap: number } | null };
+    const editions = async () => (await get('/api/packs')).body.packs as Edition[];
+    const edition = (await editions()).find((p) => p.drop)!;
+    const draw = await rip(edition.id);
+    const after = (await editions()).find((p) => p.id === edition.id)!;
+    assert(after.drop!.issued === edition.drop!.issued + 1, 'edition counter');
+    const market = getAddress((await get('/api/health')).body.market as Address);
+    const id = BigInt(draw.cards[0]!.id);
+    const c = () => pub.readContract({ address: goral, abi: goralAbi, functionName: 'card', args: [id] });
+    const units = (await c()).units;
+    await send(user, goral, encodeFunctionData({ abi: goralAbi, functionName: 'approve', args: [market, id] }));
+    const list = await send(user, market, encodeFunctionData({ abi: marketAbi, functionName: 'list', args: [id, 900_000n] }));
+    const book = (await get('/api/market')).body;
+    const floor = (book.floors as { price: string | null }[])[draw.cards[0]!.rarity]!.price;
+    assert(floor !== null && BigInt(floor) <= 900_000n, 'rarity floor missing');
+    await approve(friend, market);
+    const buy = await send(friend, market, encodeFunctionData({ abi: marketAbi, functionName: 'buy', args: [id, user.address, 900_000n] }));
+    assert(await owner(Number(id)) === friend.address && (await c()).units === units, 'buyer or backing mismatch');
+    return { detail: `Edition ${after.drop!.issued}/${after.drop!.cap}, card #${id}, ${units} units delivered`, txs: [draw.buyTx, list.hash, buy.hash] };
+  });
+  await step('Burn five matching cards; Flip verifies the winning input and upgraded rarity', async () => {
+    type Held = { id: number; rarity: number };
+    let candidates: Held[] = [];
+    for (let n = 0; n < 8; n++) {
+      const cards = (await get(`/api/binder/${user.address}`)).body.cards as Held[];
+      candidates = cards.filter((c) => c.rarity === 0).slice(0, 5);
+      if (candidates.length === 5) break;
+      await rip(n % 2);
+    }
+    assert(candidates.length === 5, 'need five Common cards');
+    const ids = candidates.map((c) => BigInt(c.id)) as [bigint,bigint,bigint,bigint,bigint];
+    const tx = await send(user, goral, encodeFunctionData({ abi: goralAbi, functionName: 'tradeUp', args: [ids] }));
+    const pid = parseEventLogs({ abi: goralAbi, logs: tx.receipt.logs, eventName: 'TradeStarted' })[0]!.args.packId;
+    const result = await waitPack(Number(pid));
+    const v = (await get(`/api/card/${result.cards[0]!.id}/verify`)).body as { match: boolean; trade: { selected: number; weight: number }; vrf: { proofOk: boolean } };
+    assert(v.match && v.vrf.proofOk && ids.includes(BigInt(v.trade.selected)) && v.trade.weight === 200000 && result.cards[0]!.rarity === 1, 'invalid trade draw');
+    return { detail: `Input #${v.trade.selected} → Uncommon #${result.cards[0]!.id}`, txs: [tx.hash, result.openTx!] };
   });
   await step('Solvency: for every stock the vault holds at least what cards and open packs are owed', async () => {
     const out = [];

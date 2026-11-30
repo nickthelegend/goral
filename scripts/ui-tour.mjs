@@ -139,6 +139,55 @@ async function slide(page, sel) {
     await page.waitForTimeout(4000);
     await shot(page, '13-agent-375');
   });
+  await step('collector: live edition, trade-up, verified result, badge and market at both widths', async () => {
+    const capture = async (name) => {
+      for (const [width, height] of [[375, 812], [1440, 900]]) {
+        await page.setViewportSize({ width, height });
+        await noOverflow(page, name);
+        await shot(page, `${name}-${width}`);
+      }
+      await page.setViewportSize({ width: 375, height: 812 });
+    };
+    await page.goto(URL_);
+    await page.locator('.drop-clock').waitFor();
+    await page.locator('a.pill-primary').first().click();
+    await page.locator('.buybox .drop-clock').waitFor();
+    await capture('20-limited-drop');
+    // Additional packs are bought by the test wallet through the same tear and VRF flow as a visitor.
+    for (let n = 0; n < 8; n++) {
+      await page.goto(`${URL_}/#trade`);
+      await page.locator('#trade-tier').waitFor();
+      if (await page.locator('.trade-options input').count() >= 5) break;
+      const drop = await page.evaluate(async () => (await (await fetch('/api/packs')).json()).packs.find((p) => p.drop));
+      await page.goto(`${URL_}/#packs/${drop.id}`);
+      await page.locator('.buybox .btn.accent').click();
+      await tearOpen(page);
+      await page.locator('.reveal .card').waitFor({ timeout: 120_000 });
+      await page.getByRole('button', { name: 'Skip' }).click();
+      await page.getByRole('button', { name: 'Open binder' }).click();
+      await page.locator('.binder-grid .card').first().waitFor();
+    }
+    for (let i = 0; i < 5; i++) await page.locator('.trade-options input').nth(i).check();
+    await capture('21-trade-up');
+    await page.getByRole('button', { name: /Burn five/ }).click();
+    await page.getByRole('link', { name: /Verify the trade/ }).click({ timeout: 120_000 });
+    await page.locator('.verdict.ok').waitFor();
+    await page.locator('.trade-proof').scrollIntoViewIfNeeded();
+    await capture('22-trade-proof');
+    await page.goto(`${URL_}/#profile`);
+    await page.getByRole('button', { name: 'Claim badge' }).first().click();
+    await page.getByText('Earned · soulbound').first().waitFor();
+    await capture('23-profile');
+    await page.goto(`${URL_}/#binder`);
+    await page.locator('.binder-grid .card').first().click();
+    await page.getByRole('button', { name: 'List on market' }).click();
+    await page.getByLabel('Asking price in USDC').fill('1.25');
+    await page.getByRole('button', { name: 'List card', exact: true }).click();
+    await page.getByText(/listed for 1.25 USDC/).waitFor({ timeout: 45_000 });
+    await page.goto(`${URL_}/#market`);
+    await page.getByRole('button', { name: 'Cancel listing' }).waitFor();
+    await capture('24-card-market');
+  });
   await ctx.close();
 }
 
