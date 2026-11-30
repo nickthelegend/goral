@@ -4,7 +4,7 @@
  * Every number is live. Copyright (c) 2026 Nivesh Gajengi. MIT License. */
 import { useRef } from 'react';
 import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react';
-import { RARITY_COLORS, api, usd, who } from './api.ts';
+import { RARITY_COLORS, api, plural, usd, who } from './api.ts';
 import { CardView, ErrorNote, Obj, PackArt, Skel, Wordmark, logoSrc, useLive } from './ui.tsx';
 import type { Ctx } from './App.tsx';
 
@@ -73,7 +73,7 @@ export function Landing({ ctx }: { ctx: Ctx }) {
           <p className="l-sub" aria-live="polite">
             {feed.err ? 'The chain is unreachable right now.'
               : !feed.v ? 'Reading the latest pull…'
-              : last?.best ? <>Last pull on {chain}: <b style={{ color: RARITY_COLORS[last.best.rarity] }}>{last.best.name} {last.best.mult}× {last.best.stock}</b> by {who(last.to, last.name)}{stats.v ? ` · ${stats.v.packsOpened.toLocaleString('en-US')} packs opened` : ''}</>
+              : last?.best ? <>Last pull on {chain}: <b style={{ color: RARITY_COLORS[last.best.rarity] }}>{last.best.name} {last.best.mult}× {last.best.stock}</b> by {who(last.to, last.name)}{stats.v ? ` · ${plural(stats.v.packsOpened, 'pack')} opened` : ''}</>
               : `No packs opened yet on ${chain}. Be the first.`}
           </p>
         </div>

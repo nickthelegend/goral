@@ -90,6 +90,8 @@ export const RARITY_COLORS = ['#a8a29a', '#5fd3a5', '#4aa8ff', '#9b7bff', '#ff5c
 export const EMOJI = ['🔥', '🚀', '💎', '💀', '🤡', '🐐'];
 /** "1 in 50,000" for rare outcomes, "71.3%" for common ones. */
 export const chance = (oneIn: number, weight?: number) => (oneIn < 10 && weight != null ? `${(weight / 10_000).toFixed(1)}%` : `1 in ${oneIn.toLocaleString('en-US')}`);
+/** "1 day", "3 days": every count in the UI goes through this. */
+export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 export const ago = (t: number) => {
   const s = Math.max(0, Date.now() / 1000 - t);
   return s < 90 ? 'just now' : s < 5400 ? `${Math.round(s / 60)} min ago` : s < 129600 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago`;
@@ -97,5 +99,5 @@ export const ago = (t: number) => {
 export const until = (t: number) => {
   const s = t - Date.now() / 1000;
   if (s <= 0) return 'open now';
-  return s < 3600 ? `in ${Math.ceil(s / 60)} min` : s < 172800 ? `in ${Math.round(s / 3600)} h` : `in ${Math.round(s / 86400)} days`;
+  return s < 3600 ? `in ${Math.ceil(s / 60)} min` : s < 172800 ? `in ${Math.round(s / 3600)} h` : `in ${plural(Math.round(s / 86400), 'day')}`;
 };

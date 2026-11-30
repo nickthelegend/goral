@@ -3,7 +3,7 @@
  * Copyright (c) 2026 Nivesh Gajengi. MIT License. */
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { api, short, until, usd, who, type GiftPack, type Pack } from './api.ts';
+import { api, plural, short, until, usd, who, type GiftPack, type Pack } from './api.ts';
 import { cancelCardGiftCall, claimCardCall, createCircleCall, drawCircleCall, giftPackCalls, joinCircleCalls, reclaimGiftCall } from './tx.ts';
 import { Empty, ErrorNote, Icon, PackArt, Skel, Tx, useLive } from './ui.tsx';
 import type { Ctx } from './App.tsx';
@@ -188,7 +188,7 @@ function Santa({ ctx, onRipGift }: { ctx: Ctx; onRipGift: (g: GiftPack) => void 
         <h3>Start a circle</h3>
         <div className="field"><label htmlFor="cn">Name</label><input id="cn" className="input" maxLength={40} placeholder="Desk 4 Santa" value={name} onChange={(e) => setName(e.target.value)} /></div>
         <div className="field"><label>Pack everyone chips in</label><div className="row">{packs.map((p) => <button key={p.id} className={`btn sm ${series === p.id ? 'accent' : 'line'}`} onClick={() => setSeries(p.id)}>{p.stock.name}</button>)}</div></div>
-        <div className="field"><label htmlFor="ch">Joining stays open for</label><select id="ch" className="input" value={hours} onChange={(e) => setHours(Number(e.target.value))}>{[1, 24, 72, 168].map((x) => <option key={x} value={x}>{x < 24 ? `${x} hour` : `${x / 24} days`}</option>)}</select></div>
+        <div className="field"><label htmlFor="ch">Joining stays open for</label><select id="ch" className="input" value={hours} onChange={(e) => setHours(Number(e.target.value))}>{[1, 24, 72, 168].map((x) => <option key={x} value={x}>{x < 24 ? plural(x, 'hour') : plural(x / 24, 'day')}</option>)}</select></div>
         <button className="btn accent" disabled={!name || !ctx.wallet || !!busy} onClick={() => void run('c', async () => ctx.wallet!.send([await createCircleCall(h!, series, Math.floor(Date.now() / 1000) + hours * 3600, name)]))}>{busy === 'c' ? <span className="spin" /> : null}Create circle</button>
         <p className="fine">Three to twenty people. Each joins by paying for one sealed pack (its stock is locked when they join). When joining closes, Chainlink VRF picks one cycle through everyone (Sattolo's shuffle), so nobody gets their own. Fewer than three: everyone is refunded.</p>
       </aside>

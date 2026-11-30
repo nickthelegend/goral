@@ -2,7 +2,7 @@
  * now (KyberSwap, quoted minimum), gift it (time-locked, to a Basename), burn it for the stock, or flip it.
  * Copyright (c) 2026 Nivesh Gajengi. MIT License. */
 import { useEffect, useState } from 'react';
-import { RARITY_COLORS, api, short, usd, type Card, type SellQuote } from './api.ts';
+import { RARITY_COLORS, api, plural, short, usd, type Card, type SellQuote } from './api.ts';
 import { claimSetCall, giftCardCall, redeemCall, sellCall } from './tx.ts';
 import { CardView, Empty, ErrorNote, Sheet, Skel, SlideConfirm, Tx, useLive } from './ui.tsx';
 import type { Ctx } from './App.tsx';
@@ -34,7 +34,7 @@ export function BinderPage({ ctx }: { ctx: Ctx }) {
         <div>
           <span className="eyebrow">Binder · {b.name ?? short(b.owner)}</span>
           <h1>{usd(b.totalUsd)}</h1>
-          <p>{b.cards.length} cards, valued at the live Chainlink price of the stock inside each.</p>
+          <p>{plural(b.cards.length, 'card')}, valued at the live Chainlink price of the stock inside each.</p>
         </div>
         <div className="seg" role="tablist">{stocks.map((s) => <button key={s} className={filter === s ? 'on' : ''} onClick={() => setFilter(s)}>{s}</button>)}</div>
       </header>

@@ -1,7 +1,7 @@
 /* Goral web: the community. Every opened pack as a post with on-chain reactions (GoralSocial), shareable as a meme card;
  * leaderboards (top pulls, top binders, most ripped, most loved) from the same events. Copyright (c) 2026 Nivesh Gajengi. MIT License. */
 import { useState } from 'react';
-import { EMOJI, RARITY_COLORS, api, usd, who, type Pull } from './api.ts';
+import { EMOJI, RARITY_COLORS, api, plural, usd, who, type Pull } from './api.ts';
 import { reactCall } from './tx.ts';
 import { Empty, ErrorNote, Icon, Skel, useLive } from './ui.tsx';
 import { MemeSheet } from './meme.tsx';
@@ -83,7 +83,7 @@ export function FeedPage({ ctx }: { ctx: Ctx }) {
           <section className="panel">
             <span className="eyebrow">Top binders · live Chainlink value</span>
             {lb.v.topBinders.length === 0 ? <p className="muted" style={{ marginTop: 10 }}>No cards held yet.</p> : lb.v.topBinders.map((b, i) => (
-              <div key={b.owner} className="lb-row"><span className="rank">{i + 1}</span><span>{who(b.owner, b.name)} <span className="muted">· {b.cards} cards</span></span><b>{usd(b.valueUsd)}</b></div>
+              <div key={b.owner} className="lb-row"><span className="rank">{i + 1}</span><span>{who(b.owner, b.name)} <span className="muted">· {plural(b.cards, 'card')}</span></span><b>{usd(b.valueUsd)}</b></div>
             ))}
           </section>
           <section className="panel">

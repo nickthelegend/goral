@@ -1,7 +1,7 @@
 /* Goral web: shared pieces. The card is a graded slab: rarity foil, stock logo, multiplier, the real stock units and
  * their live Chainlink value. Copyright (c) 2026 Nivesh Gajengi. MIT License. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { api, usd, type PriceHistory } from './api.ts';
+import { api, plural, usd, type PriceHistory } from './api.ts';
 
 /** Goral's mark until Nick picks a mascot: gimel (ג, the first letter of גורל) on a gold tile, like Kotoba's 言. */
 export function Logo({ size = 30 }: { size?: number }) {
@@ -158,7 +158,7 @@ export function Spark({ stock, color = '#ffb03b' }: { stock: string; color?: str
         <path d={`${d} L${W} ${H} L0 ${H} Z`} fill={`url(#g${stock})`} />
         <path d={d} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" />
       </svg>
-      <figcaption><span className={chg >= 0 ? 'up' : 'down'}>{chg >= 0 ? '+' : ''}{chg.toFixed(2)}%</span><span>Chainlink · {pts.length} rounds · {day(t0)}–{day(t1)} UTC</span></figcaption>
+      <figcaption><span className={chg >= 0 ? 'up' : 'down'}>{chg >= 0 ? '+' : ''}{chg.toFixed(2)}%</span><span>Chainlink · {plural(pts.length, 'round')} · {day(t0)}–{day(t1)} UTC</span></figcaption>
     </figure>
   );
 }

@@ -2,7 +2,7 @@
  * a card of its stock, and anyone can drop a member who sold out; holding also unlocks the holders-only packs.
  * Copyright (c) 2026 Nivesh Gajengi. MIT License. */
 import { useState } from 'react';
-import { api, short, usd, who } from './api.ts';
+import { api, plural, short, usd, who } from './api.ts';
 import { createClubCall, dropNonHolderCall, joinClubCall, leaveClubCall } from './tx.ts';
 import { CardView, Empty, ErrorNote, Skel, Tx, useLive } from './ui.tsx';
 import type { Ctx } from './App.tsx';
@@ -37,7 +37,7 @@ function ClubList({ ctx }: { ctx: Ctx }) {
                 <a key={c.id} href={`#club/${c.id}`} className="panel" style={{ display: 'block' }}>
                   <div className="between"><h3>{c.name}</h3>{c.gate ? <span className="pill accent">{c.gate} holders</span> : <span className="pill">{c.open ? 'Open' : 'Invite only'}</span>}</div>
                   <p className="muted" style={{ marginTop: 6, fontSize: 14 }}>{c.motto || '—'}</p>
-                  <div className="row" style={{ marginTop: 12, fontSize: 13.5 }}><b>{usd(c.valueUsd)}</b><span className="muted">{c.members} members · {c.cards} cards</span></div>
+                  <div className="row" style={{ marginTop: 12, fontSize: 13.5 }}><b>{usd(c.valueUsd)}</b><span className="muted">{plural(c.members, 'member')} · {plural(c.cards, 'card')}</span></div>
                 </a>
               ))}
             </div>
@@ -76,7 +76,7 @@ function ClubDetail({ ctx, id }: { ctx: Ctx; id: number }) {
     <div className="wrap">
       <header className="page-head between">
         <div><a className="link" href="#clubs">← Clubs</a><h1 style={{ marginTop: 8 }}>{club.name}</h1><p>{club.motto}</p>
-          <div className="row" style={{ marginTop: 10 }}>{club.gate ? <span className="pill accent">{club.gate} holders only</span> : <span className="pill">{club.open ? 'Open' : 'Invite only'}</span>}<span className="pill">{club.members.length} members</span><span className="pill">{usd(club.totalUsd)} in the shared binder</span></div>
+          <div className="row" style={{ marginTop: 10 }}>{club.gate ? <span className="pill accent">{club.gate} holders only</span> : <span className="pill">{club.open ? 'Open' : 'Invite only'}</span>}<span className="pill">{plural(club.members.length, 'member')}</span><span className="pill">{usd(club.totalUsd)} in the shared binder</span></div>
         </div>
         <div className="row">
           {!isMember && <button className="btn accent" disabled={!ctx.wallet || !holds || !!busy} onClick={() => void run('j', async () => { const rs = await ctx.wallet!.send([await joinClubCall(h, id)]); return { text: `You joined ${club.name}.`, tx: rs[0]!.transactionHash }; })}>{busy === 'j' ? <span className="spin" /> : null}{holds ? 'Join' : `Hold a ${club.gate} card to join`}</button>}
@@ -97,7 +97,7 @@ function ClubDetail({ ctx, id }: { ctx: Ctx; id: number }) {
           {club.members.map((m, i) => (
             <div key={m.address} className="lb-row">
               <span className="rank">{i + 1}</span>
-              <span>{who(m.address, m.name)} <span className="muted">· {m.cards} cards</span>{!m.eligible && <span className="pill bad" style={{ marginLeft: 6 }}>sold out</span>}</span>
+              <span>{who(m.address, m.name)} <span className="muted">· {plural(m.cards, 'card')}</span>{!m.eligible && <span className="pill bad" style={{ marginLeft: 6 }}>sold out</span>}</span>
               {m.eligible ? <b>{usd(m.valueUsd)}</b> : <button className="btn line sm" disabled={!ctx.wallet || !!busy} onClick={() => void run(`x${m.address}`, async () => { const rs = await ctx.wallet!.send([await dropNonHolderCall(h, id, m.address)]); return { text: `${who(m.address, m.name)} no longer holds ${club.gate} and was dropped.`, tx: rs[0]!.transactionHash }; })}>Drop</button>}
             </div>
           ))}
