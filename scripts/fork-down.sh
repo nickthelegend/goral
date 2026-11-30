@@ -10,7 +10,7 @@ pid=$(cat "$P")
 case "$pid" in ''|*[!0-9]*) exit 1;; esac
 [ "$(cat "$LOCK/owner" 2>/dev/null)" = "goral pid=$pid" ] || exit 1
 if kill -0 "$pid" 2>/dev/null; then
-  case "$(ps -p "$pid" -o comm=)" in *base-anvil) kill "$pid";; *) exit 1;; esac
+  case "$(ps -p "$pid" -o comm=)" in */base-anvil|*/anvil) kill "$pid";; *) exit 1;; esac
   while kill -0 "$pid" 2>/dev/null; do sleep 1; done
 fi
 [ "$(cat "$HEAVY/pid" 2>/dev/null)" != "$pid" ] || rm -rf "$HEAVY"
