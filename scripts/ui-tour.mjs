@@ -143,8 +143,17 @@ async function slide(page, sel) {
     const capture = async (name) => {
       for (const [width, height] of [[375, 812], [1440, 900]]) {
         await page.setViewportSize({ width, height });
+        await page.evaluate(() => document.fonts.ready);
+        await page.evaluate(({ name, width }) => {
+          const target = name === '22-trade-proof' ? '.trade-proof'
+            : width === 375 && name === '20-limited-drop' ? '.buybox'
+            : null;
+          const top = target ? document.querySelector(target).getBoundingClientRect().top + scrollY - 66 : 0;
+          scrollTo({ top, behavior: 'instant' });
+        }, { name, width });
+        await page.waitForTimeout(350);
         await noOverflow(page, name);
-        await shot(page, `${name}-${width}`);
+        await page.screenshot({ path: resolve(SHOTS, `${name}-${width}.jpg`), type: 'jpeg', quality: 92, scale: 'css', animations: 'disabled' });
       }
       await page.setViewportSize({ width: 375, height: 812 });
     };

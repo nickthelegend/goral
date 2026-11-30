@@ -88,6 +88,7 @@ export function App() {
 
   const [base, arg] = route.split('/');
   const page = base || 'home';
+  const navPage = ['market', 'trade', 'profile'].includes(page) ? 'binder' : page;
   const ripSeries = (series: number) => { const p = packs?.find((x) => x.id === series); if (p) setRipping({ pack: p }); };
   const ripGift = (g: GiftPack) => { const p = packs?.find((x) => x.id === g.seriesId); if (p) setRipping({ pack: p, giftId: g.packId }); };
 
@@ -99,7 +100,7 @@ export function App() {
       <nav className="nav" aria-label="Main">
         <div className="wrap">
           <a className="brand" href="#"><Logo />goral<i>.</i></a>
-          <div className="nav-links">{links.map(([k, l]) => <a key={k} href={`#${k}`} className={page === k || (k === 'clubs' && page === 'club') ? 'on' : ''}>{l}</a>)}</div>
+          <div className="nav-links">{links.map(([k, l]) => <a key={k} href={`#${k}`} className={navPage === k || (k === 'clubs' && page === 'club') ? 'on' : ''}>{l}</a>)}</div>
           <div className="nav-right">
             {health && <span className="netpill"><span className="pulse"><i /></span>{health.network === 'fork' ? 'Base mainnet fork' : 'Base'}</span>}
             {wallet ? (
@@ -131,7 +132,7 @@ export function App() {
 
       <nav className="tabbar" aria-label="Tabs">
         {([['packs', 'Packs', Icon.packs], ['binder', 'Binder', Icon.binder], ['gifts', 'Gifts', Icon.gift], ['feed', 'Community', Icon.feed], ['agent', 'Agent', Icon.agent]] as const).map(([k, l, Ic]) => (
-          <a key={k} href={`#${k}`} className={page === k || (page === 'home' && k === 'packs') ? 'on' : ''} aria-label={l} title={l} aria-current={page === k ? 'page' : undefined}><Ic /></a>
+          <a key={k} href={`#${k}`} className={navPage === k || (page === 'home' && k === 'packs') ? 'on' : ''} aria-label={l} title={l} aria-current={navPage === k ? 'page' : undefined}><Ic /></a>
         ))}
       </nav>
 

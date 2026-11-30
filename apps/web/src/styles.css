@@ -614,6 +614,8 @@ main.app{min-height:calc(100vh - 64px)}
 .collection-form,.market-card {display:grid;gap:12px}
 .collection-form {max-width:680px;margin-top:16px}
 .market-floors,.trade-options {display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+.market-floors {grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:650px){.market-floors {grid-template-columns:repeat(2,minmax(0,1fr))}}
 .floor-choice {display:grid;gap:6px;text-align:left;color:var(--ink);cursor:pointer}
 .floor-choice[aria-pressed=true] {border-color:var(--accent)}
 .floor-choice b,.drop-clock span,.trade-options small {font-family:var(--mono);font-size:12px}
