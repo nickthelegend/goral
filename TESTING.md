@@ -1,4 +1,4 @@
-# Goral: testing (v2)
+# Goral testing
 
 Every test that touches a chain runs on a fork of **Base mainnet** against the real contracts: Circle's USDC, Coinbase's
 B20 stocks, Chainlink's equity feeds, **Chainlink's VRFCoordinatorV2_5**, Uniswap v3 and KyberSwap's routes. Nothing is
@@ -9,7 +9,11 @@ coordinator** (impersonating its owner Safe, fork only). Fulfillments carry real
 `packages/core/src/vrf.ts`, and the coordinator verifies them on chain exactly as it does for Chainlink's nodes. A forged
 proof is rejected (`test_attack_forgedProofRejectedByCoordinator`).
 
-## Totals (Nov 30 2026, the Kotoba-look build)
+## Collector release · December 1
+
+The locked Foundry run (`pnpm test:contracts`) passed **38/38** at Base block 63,731,900, including a mixed-stock trade fulfilled through Chainlink’s coordinator. Six new tests cover the draw and stock reservation, invalid inputs, timeout restoration, escrow settlement and redemption, the lifetime drop cap and time boundaries, and the soulbound achievement. Core and server units passed **8/8** and **9/9**. All four TypeScript workspaces passed typechecking. Goral’s runtime is **21,960 bytes**.
+
+## Historical baseline (November 30)
 | Suite | Command | Result |
 |---|---|---|
 | Contracts (base-forge on a Base fork, proofs over ffi) | `cd packages/contracts && ~/.foundry/bin/base-forge test` | **32 / 32** |
@@ -68,7 +72,7 @@ it, deploys, runs and stops everything under the machine-wide chain lock.
   - `test_reactions_onePerWalletPerPack`.
   - `test_clubs_openClosedInvite`.
 
-Goral's runtime code is 24,366 bytes, under the 24,576-byte EIP-170 limit (`forge build --sizes`).
+The November 30 Goral runtime was 24,366 bytes, under the 24,576-byte EIP-170 limit (`forge build --sizes`).
 
 ## End to end (28), Nov 29 2026 15:14 UTC, fresh fork at head 63,873,356
 Run against Goral `0xF239C1A7571FD5837EA994D9545ED756Cc02A4aD` (fork). Every row and tx hash is in the proof file.

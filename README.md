@@ -124,7 +124,7 @@ with real VRF proofs for a fork-registered key). See [TESTING.md](TESTING.md).
 
 | Suite | Pass |
 |---|---|
-| Contracts (base-forge, Base fork, VRF proofs over ffi) | 32 / 32 |
+| Contracts (base-forge, Base fork, VRF proofs over ffi) | 38 / 38 |
 | Core (odds, Builder Codes, VRF math) | 8 / 8 |
 | Server units | 9 / 9 |
 | Fork end to end ([proof](docs/proof/fork-e2e.json)) | 28 / 28 |
