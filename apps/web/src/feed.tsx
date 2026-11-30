@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { EMOJI, RARITY_COLORS, api, plural, usd, who, type Pull } from './api.ts';
 import { reactCall } from './tx.ts';
-import { Empty, ErrorNote, Icon, Skel, useLive } from './ui.tsx';
+import { Empty, ErrorNote, Icon, MiniCard, Skel, useLive } from './ui.tsx';
 import { MemeSheet } from './meme.tsx';
 import type { Ctx } from './App.tsx';
 
@@ -28,7 +28,7 @@ export function PullRow({ r, ctx, big }: { r: Pull; ctx: Ctx; big?: boolean }) {
   const b = r.best;
   return (
     <article className="pull" style={big ? { padding: 16 } : undefined}>
-      <div className="mini" style={{ background: b ? RARITY_COLORS[b.rarity] : '#ccc' }} aria-hidden="true">{b ? `${b.mult}×` : ''}</div>
+      {b ? <MiniCard stock={b.stock} rarity={b.rarity} mult={b.mult} /> : <span className="mini-card" aria-hidden="true" />}
       <div style={{ minWidth: 0 }}>
         <div className="who">{who(r.to, r.name)} <span className="muted" style={{ fontWeight: 400 }}>pulled</span> <span style={{ color: b && b.rarity >= 2 ? RARITY_COLORS[b.rarity] : undefined }}>{b?.name} {b?.mult}× {b?.stock}</span></div>
         <div className="what">{r.series} #{r.packId}{r.gift ? ' · a gift' : ''} · {usd(r.valueAtPullUsd)} of stock from {usd(r.priceUsd)}</div>

@@ -1,7 +1,7 @@
 /* Goral web: shared pieces. The card is a graded slab: rarity foil, stock logo, multiplier, the real stock units and
  * their live Chainlink value. Copyright (c) 2026 Nivesh Gajengi. MIT License. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { api, plural, usd, type PriceHistory } from './api.ts';
+import { RARITY_COLORS, api, plural, usd, type PriceHistory } from './api.ts';
 
 /** Goral's mark until Nick picks a mascot: gimel (ג, the first letter of גורל) on a gold tile, like Kotoba's 言. */
 export function Logo({ size = 30 }: { size?: number }) {
@@ -49,6 +49,18 @@ export function PackArt({ stock, className, style, holders }: { stock: string; c
         <span>{holders ? 'Holders' : 'Foil'} · {stock}c</span>
       </div>
     </div>
+  );
+}
+
+/** A static thumbnail of a card for lists: the real rarity frame, the stock's logo, the multiplier, lit in its rarity's
+ * colour. Decorative (the row beside it says the same in words). */
+export function MiniCard({ stock, rarity, mult }: { stock: string; rarity: number; mult: number }) {
+  return (
+    <span className={`mini-card r${rarity}`} style={{ ['--c' as string]: RARITY_COLORS[rarity] }} aria-hidden="true">
+      <img className="frame" src={frameSrc(rarity)} alt="" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+      <span className="mlogo"><img src={logoSrc(stock)} alt="" loading="lazy" /></span>
+      <b>{mult}×</b>
+    </span>
   );
 }
 
