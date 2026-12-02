@@ -90,7 +90,7 @@ export function App() {
     if (showFairness) document.getElementById('how')?.scrollIntoView({
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
     });
-  }, [showFairness]);
+  }, [page, showFairness]);
 
   if (page === 'home' || showFairness) return <><Landing ctx={ctx} connectionError={Boolean(healthErr)} />{healthErr != null && <p className="note bad floating-err">The Goral server is unreachable: {(healthErr as Error).message}</p>}</>;
 
