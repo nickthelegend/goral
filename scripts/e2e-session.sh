@@ -12,16 +12,19 @@ if [ "${E2E_NO_AGENT:-}" = 1 ]; then
   export ANTHROPIC_API_KEY='' GORAL_ANTHROPIC_ENV=/dev/null
   export GORAL_SHOTS_DIR="${GORAL_SHOTS_DIR:-test-results/no-agent/shots}"
 fi
-cd "$ROOT/packages/server"
-GORAL_NETWORK=fork GORAL_RPC=http://127.0.0.1:8783 BASE_BUILDER_CODE=bc_goral_fork PORT=8780 nohup node --import tsx src/main.ts > "$ROOT/test-results/e2e-server.log" 2>&1 &
-SP=$!
+SP=""
 cleanup() {
-  kill "$SP" 2>/dev/null || :
-  wait "$SP" 2>/dev/null || :
+  if [ -n "$SP" ]; then kill "$SP" 2>/dev/null || :; wait "$SP" 2>/dev/null || :; fi
   "$ROOT/scripts/fork-down.sh"
 }
 trap cleanup EXIT
 trap 'exit 1' INT TERM HUP
+if lsof -nP -iTCP:8780 -sTCP:LISTEN >/dev/null; then echo "Port 8780 is already in use"; exit 1; fi
+cd "$ROOT"
+if [ -n "${E2E_TOUR:-}${E2E_OG:-}" ]; then pnpm --filter @goral/web build || exit 1; fi
+cd "$ROOT/packages/server"
+GORAL_NETWORK=fork GORAL_RPC=http://127.0.0.1:8783 BASE_BUILDER_CODE=bc_goral_fork PORT=8780 nohup node --import tsx src/main.ts > "$ROOT/test-results/e2e-server.log" 2>&1 &
+SP=$!
 for i in $(seq 1 60); do curl -s localhost:8780/api/health >/dev/null && break; sleep 1; done
 RC=0
 if [ -n "${E2E_TOUR:-}" ]; then GORAL_URL=http://127.0.0.1:8780 node "$ROOT/scripts/ui-tour.mjs" > "$ROOT/test-results/ui-tour.log" 2>&1 || RC=2; fi

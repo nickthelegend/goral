@@ -1,8 +1,11 @@
 # Shared by the local fork and Foundry fork suite. Source from a POSIX shell.
-LOCK="${GORAL_CHAIN_LOCK:-/Volumes/Extreme SSD/Projects/grokbot/.locks/chain}"
-HEAVY="${GORAL_HEAVY_LOCK:-/Volumes/Extreme SSD/Projects/grokbot/.locks/heavy}"
+shared="/Volumes/Extreme SSD/Projects/grokbot/.locks"
+if [ ! -d "$shared" ]; then shared="${TMPDIR:-/tmp}/goral-locks"; fi
+LOCK="${GORAL_CHAIN_LOCK:-$shared/chain}"
+HEAVY="${GORAL_HEAVY_LOCK:-$shared/heavy}"
 take() {
   dir=$1; marker=$2; value=$3
+  mkdir -p "$(dirname "$dir")"
   until mkdir "$dir" 2>/dev/null; do
     owner=$(sed -nE 's/^([0-9]+)$/\1/p;s/^.*pid=([0-9]+)( .*)?$/\1/p' "$dir/$marker" 2>/dev/null || :)
     if [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; then

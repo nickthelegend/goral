@@ -2,8 +2,7 @@
 # Release only the locks bearing this fork's PID.
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-LOCK="${GORAL_CHAIN_LOCK:-/Volumes/Extreme SSD/Projects/grokbot/.locks/chain}"
-HEAVY="${GORAL_HEAVY_LOCK:-/Volumes/Extreme SSD/Projects/grokbot/.locks/heavy}"
+. "$ROOT/scripts/fork-locks.sh"
 P="$ROOT/packages/server/data/fork.pid"
 [ -s "$P" ] || exit 0
 pid=$(cat "$P")
