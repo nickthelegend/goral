@@ -60,7 +60,7 @@ export function Landing({ ctx, connectionError }: { ctx: Ctx; connectionError: b
       <header className="l-nav">
         <a href="#" aria-label="Goral home"><Wordmark /></a>
         <nav aria-label="Primary">
-          <a href="#/fair" onClick={(e) => { e.preventDefault(); document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' }); }} className="l-link">How it's fair</a>
+          <a href="#how" className="l-link">How it's fair</a>
           <a href="#packs" className="pill-white">Open app</a>
         </nav>
       </header>
@@ -73,7 +73,7 @@ export function Landing({ ctx, connectionError }: { ctx: Ctx; connectionError: b
             <p className="l-lede">Every card holds real tokenized stock, from 0.5× to a 1,000× Grail. Chainlink VRF picks the rarity, and anyone can check the draw.</p>
             <div className="l-cta">
               <a href={drop?.reserve.canBuy ? `#packs/${drop.id}` : "#packs"} className="pill-primary pill-xl">{drop?.reserve.canBuy ? `Open ${drop.name}` : `Rip a ${packs[0] ? usd(packs[0].priceUsd) : '$1'} pack`}</a>
-              <a href="#how" className="pill-ghost pill-xl" onClick={(e) => { e.preventDefault(); document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' }); }}>How it's fair</a>
+              <a href="#how" className="pill-ghost pill-xl">How it's fair</a>
             </div>
             {drop?.drop && <DropClock drop={drop.drop} name={drop.name} />}
             <p className="l-sub" aria-live="polite">

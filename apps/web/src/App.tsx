@@ -85,7 +85,14 @@ export function App() {
   const ripSeries = (series: number) => { const p = packs?.find((x) => x.id === series); if (p) setRipping({ pack: p }); };
   const ripGift = (g: GiftPack) => { const p = packs?.find((x) => x.id === g.seriesId); if (p) setRipping({ pack: p, giftId: g.packId }); };
 
-  if (page === 'home') return <><Landing ctx={ctx} connectionError={Boolean(healthErr)} />{healthErr != null && <p className="note bad floating-err">The Goral server is unreachable: {(healthErr as Error).message}</p>}</>;
+  const showFairness = page === 'how' || page === 'fair';
+  useEffect(() => {
+    if (showFairness) document.getElementById('how')?.scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  }, [showFairness]);
+
+  if (page === 'home' || showFairness) return <><Landing ctx={ctx} connectionError={Boolean(healthErr)} />{healthErr != null && <p className="note bad floating-err">The Goral server is unreachable: {(healthErr as Error).message}</p>}</>;
 
   const links: [string, string][] = [['packs', 'Packs'], ['binder', 'Binder'], ['gifts', 'Gifts'], ['clubs', 'Clubs'], ['feed', 'Community'], ['flip', 'Flip'], ['agent', 'Agent']];
   return (

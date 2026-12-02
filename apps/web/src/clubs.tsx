@@ -79,6 +79,7 @@ function ClubDetail({ ctx, id }: { ctx: Ctx; id: number }) {
   if (c.err) return <div className="wrap" style={{ paddingTop: 40 }}><ErrorNote err={c.err} /></div>;
   if (!c.v) return <div className="wrap" style={{ paddingTop: 40 }}><Skel h={400} /></div>;
   const club = c.v;
+  const perk = club.gate ? ctx.packs?.find((p) => p.holdersOnly === club.gate) : undefined;
   const me = ctx.wallet?.address.toLowerCase();
   const isMember = !!me && club.members.some((m) => m.address.toLowerCase() === me);
   const holds = club.gate ? (ctx.binder?.cards ?? []).some((x) => x.stock.key === club.gate) : true;
@@ -94,7 +95,7 @@ function ClubDetail({ ctx, id }: { ctx: Ctx; id: number }) {
           {!isMember && <button className="btn accent" disabled={!ctx.wallet || !holds || !!busy} onClick={() => void run('j', async () => { const rs = await ctx.wallet!.send([await joinClubCall(h, id)]); return { text: `You joined ${club.name}.`, tx: rs[0]!.transactionHash }; })}>{busy === 'j' ? <span className="spin" /> : null}{holds ? 'Join' : `Hold a ${club.gate} card to join`}</button>}
           {isMember && inviteBtn('btn accent')}
           {isMember && <button className="btn line" disabled={!!busy} onClick={() => void run('l', async () => { const rs = await ctx.wallet!.send([await leaveClubCall(h, id)]); return { text: `You left ${club.name}.`, tx: rs[0]!.transactionHash }; })}>Leave</button>}
-          {club.gate && <a className="btn line" href="#packs">{club.gate} Holders pack</a>}
+          {perk && <a className="btn line" href={`#packs/${perk.id}`}>{perk.name} pack</a>}
         </div>
       </header>
       {msg && <p className={`note ${msg.ok ? 'ok' : 'bad'}`} style={{ marginBottom: 14 }}>{msg.text} {msg.tx && <Tx hash={msg.tx} network={h.network} />}</p>}
