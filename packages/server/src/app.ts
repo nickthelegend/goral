@@ -37,7 +37,7 @@ export function createApp(opts: { selfUrl: () => string; keeper?: { address: str
     const d = deployment();
     const block = await publicClient().getBlockNumber().catch(() => null);
     return c.json({
-      ok: block != null, network: network(), chainId: 8453, rpc: isLocalRpc() ? `local fork (${rpcUrl()})` : rpcUrl().includes('mainnet.base.org') ? 'Base public RPC' : 'custom RPC', block: block?.toString() ?? null,
+      ok: block != null, network: network(), chainId: 8453, rpc: isLocalRpc() ? 'local fork' : rpcUrl() === 'https://mainnet.base.org' ? 'Base public RPC' : 'custom RPC', block: block?.toString() ?? null,
       goral: d?.goral ?? null, circles: d?.circles ?? null, badges: d?.badges ?? null, market: d?.market ?? null, social: d?.social ?? null, renderer: d?.renderer ?? null, deployBlock: d?.deployBlock ?? null,
       vrf: { coordinator: VRF.coordinator, keyHash: d?.vrf.keyHash ?? null, subId: d?.vrf.subId ?? null, fulfiller: d?.vrf.forkKey ? 'our own proving key on the real coordinator (fork only)' : 'Chainlink VRF nodes', docs: VRF.docs },
       builderCode: builderCode() ?? 'Setup required: BASE_BUILDER_CODE', builderCodeValue: builderCode(), paymaster: paymasterReady() ? 'CDP' : 'Setup required: CDP_API_KEY',

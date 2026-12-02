@@ -19,7 +19,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { encodeFunctionData, erc20Abi, formatEther, formatUnits, getAddress, parseEther, toHex, type Address, type Hex } from 'viem';
 import { KYBER_ROUTER, SERIES, SETS, STOCKS, USDC, VRF, badgesAbi, badgesBytecode, marketAbi, marketBytecode, circlesAbi, circlesBytecode, goralAbi, goralBytecode, keyHashOf, publicKeyOf, rendererAbi, rendererBytecode, socialAbi, socialBytecode, stockByKey, vrfCoordinatorAbi, HOLDER_SERIES } from '@goral/core';
-import { ROOT, dataDir, deploymentPath, isLocalRpc, network, publicClient, rpcUrl, walletClient, type Deployment } from '../src/chain.ts';
+import { ROOT, dataDir, deploymentPath, isLocalRpc, network, publicClient, walletClient, type Deployment } from '../src/chain.ts';
 import { agentKey, facilitatorKey, loadKey, relayKey } from '../src/keys.ts';
 import { kyberBuild, kyberRoute } from '../src/kyber.ts';
 
@@ -46,13 +46,13 @@ const rpc = (method: string, params: unknown[]) => pub.request({ method: method 
 async function main() {
   const chainId = await pub.getChainId();
   if (chainId !== 8453) throw new Error(`Expected Base (8453), got chain ${chainId}`);
-  if (net === 'fork' && !isLocalRpc()) throw new Error(`Fork deploy refuses a non-local RPC (${rpcUrl()})`);
+  if (net === 'fork' && !isLocalRpc()) throw new Error('Fork deployment requires a local RPC');
   if (net === 'mainnet') return mainnet();
   return fork();
 }
 
 async function fork() {
-  log(`Goral fork deploy on ${rpcUrl()} (block ${await pub.getBlockNumber()})`);
+  log(`Goral deployment on local fork (block ${await pub.getBlockNumber()})`);
   if (existsSync(deploymentPath('fork')) && !args.includes('--fresh')) {
     const prev = JSON.parse(readFileSync(deploymentPath('fork'), 'utf8')) as Deployment;
     const code = await pub.getCode({ address: prev.goral }).catch(() => undefined);
