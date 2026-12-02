@@ -121,18 +121,27 @@ async function seriesOf(id: number) {
   return seriesCache.get(id)!;
 }
 
+function valueAtMint(c: CardRow, p: PackRow) {
+  return (Number(c.mintedUnits) / UNITS) * (Number(p.shareMult) / 1e18) * (Number(p.stockPrice) / 1e8);
+}
+
+const multiplierAbi = [parseAbiItem('function multiplier() view returns (uint256)')];
+
 async function cardView(c: CardRow, p: PackRow) {
   const s = await seriesOf(p.seriesId);
   const meta = STOCKS[c.stockId];
-  const shares = (Number(c.units) / UNITS) * (Number(p.shareMult) / 1e18);
-  const live = meta ? await feedPrice(meta.feed).catch(() => null) : null;
+  const [live, multiplier] = meta ? await Promise.all([
+    feedPrice(meta.feed).catch(() => null),
+    publicClient().readContract({ address: meta.token, abi: multiplierAbi, functionName: 'multiplier' }).catch(() => null),
+  ]) : [null, null];
+  const shares = multiplier === null ? null : (Number(c.units) / UNITS) * (Number(multiplier) / 1e18);
   return {
     id: c.id, owner: c.owner, packId: c.packId, slot: c.slot, rarity: c.rarity, rarityName: RARITY[c.rarity], mult: s.multBps[c.rarity]! / 10_000,
     stock: { key: meta?.key ?? '?', symbol: meta?.symbol ?? '?', name: meta?.name ?? '?', token: meta?.token, color: meta?.color, feed: meta?.feed },
     nextUnits: c.rarity < RARITY.length - 1 ? Number(p.unitsPerX * BigInt(s.multBps[c.rarity + 1]!) / 10_000n) / UNITS : null,
     units: Number(c.units) / UNITS, unitsRaw: c.units.toString(), shares,
-    pulledAtUsd: shares * (Number(p.stockPrice) / 1e8),
-    valueUsd: live ? shares * live.price : null, priceUpdatedAt: live?.updatedAt ?? null,
+    pulledAtUsd: valueAtMint(c, p),
+    valueUsd: live && shares !== null ? shares * live.price : null, priceUpdatedAt: live?.updatedAt ?? null,
     seriesId: p.seriesId, seriesName: s.name, mintedTx: c.mintedTx, gone: c.gone ?? null,
   };
 }
@@ -281,7 +290,7 @@ async function pullRow(p: PackRow, viewer?: Address) {
   const cards = p.cardIds.map((id) => ix.cards.get(id)!).filter(Boolean);
   const best = cards.reduce<CardRow | null>((a, c) => (!a || c.rarity > a.rarity ? c : a), null);
   const s = await seriesOf(p.seriesId);
-  const totalAtPull = cards.reduce((a, c) => a + (Number(c.units) / UNITS) * (Number(p.shareMult) / 1e18) * (Number(p.stockPrice) / 1e8), 0);
+  const totalAtPull = cards.reduce((a, c) => a + valueAtMint(c, p), 0);
   return {
     packId: p.id, series: s.name, to: p.to, name: (await basename(p.to).catch(() => null))?.name ?? null,
     best: best ? { cardId: best.id, rarity: best.rarity, name: RARITY[best.rarity], stock: STOCKS[best.stockId]?.key ?? '?', mult: s.multBps[best.rarity]! / 10_000 } : null,
@@ -379,11 +388,11 @@ export async function packCards(packId: number) {
   if (!p) return { packId, state: -1, cards: [] };
   const s = await seriesOf(p.seriesId);
   if (p.state !== 2) return { packId, state: p.state, requestId: p.requestId?.toString() ?? null, cards: [] };
-  const cards = await Promise.all(p.cardIds.map(async (id) => {
+  const cards = p.cardIds.map((id) => {
     const c = ix.cards.get(id)!;
-    const v = await cardView(c, p);
-    return { id, slot: c.slot, rarity: c.rarity, rarityName: RARITY[c.rarity], mult: v.mult, stock: v.stock.key, units: v.units, valueUsd: v.pulledAtUsd };
-  }));
+    return { id, slot: c.slot, rarity: c.rarity, rarityName: RARITY[c.rarity], mult: s.multBps[c.rarity]! / 10_000,
+      stock: STOCKS[c.stockId]?.key ?? '?', units: Number(c.mintedUnits) / UNITS, valueUsd: valueAtMint(c, p) };
+  });
   return { packId, state: p.state, requestId: p.requestId?.toString() ?? null, random: p.random, to: p.to, openTx: p.openedTx, priceUsd: p.inputs ? 0 : usd6(s.price), totalUsd: cards.reduce((a, c) => a + c.valueUsd, 0), cards };
 }
 

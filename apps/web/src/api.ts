@@ -11,7 +11,7 @@ export interface Pack {
 }
 export interface Card {
   id: number; owner: string; packId: number; slot: number; rarity: number; rarityName: string; mult: number; setUsed?: boolean; nextUnits: number | null;
-  stock: StockRef; units: number; unitsRaw: string; shares: number; pulledAtUsd: number; valueUsd: number | null; priceUpdatedAt: number | null;
+  stock: StockRef; units: number; unitsRaw: string; shares: number | null; pulledAtUsd: number; valueUsd: number | null; priceUpdatedAt: number | null;
   seriesName: string; seriesId: number; mintedTx: string; gone: 'redeemed' | 'sold' | 'traded' | null;
   gift?: { from: string; to: string; unlockAt: number; state: string } | null;
 }

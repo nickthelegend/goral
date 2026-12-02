@@ -173,9 +173,15 @@ async function main() {
     const t = cardsOf.TSLA![0]!;
     const s = cardsOf.SPCX![0]!;
     const before = await Promise.all([t, s].map((id) => pub.readContract({ address: goral, abi: goralAbi, functionName: 'card', args: [BigInt(id)] }) as Promise<{ units: bigint }>));
+    const { packId } = (await get(`/api/card/${t}`)).body;
+    const receiptUrl = `/api/pack/${packId}/cards`;
+    const receiptBefore = (await get(receiptUrl)).body;
     const r = await send(user, goral, encodeFunctionData({ abi: goralAbi, functionName: 'claimSet', args: [0, [BigInt(t), BigInt(s)]] }));
     const after = await Promise.all([t, s].map((id) => pub.readContract({ address: goral, abi: goralAbi, functionName: 'card', args: [BigInt(id)] }) as Promise<{ units: bigint }>));
     assert(after[0]!.units === before[0]!.units + before[0]!.units / 10n && after[1]!.units === before[1]!.units + before[1]!.units / 10n, 'bonus wrong');
+    const receiptAfter = (await get(receiptUrl)).body;
+    assert(receiptBefore.totalUsd !== undefined && receiptAfter.totalUsd === receiptBefore.totalUsd &&
+      JSON.stringify(receiptAfter.cards) === JSON.stringify(receiptBefore.cards), 'set bonus changed the original pack receipt');
     return { detail: `TSLA #${t} ${before[0]!.units}→${after[0]!.units}, SPCX #${s} ${before[1]!.units}→${after[1]!.units} units`, txs: [r.hash] };
   });
   await step('Redeem: burning a card sends its NVDAc to the holder', async () => {
