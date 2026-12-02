@@ -20,11 +20,11 @@ advice; a real launch needs a lawyer in each market.
 
 ## Who can buy
 Rips, sealed gifts, Secret Santa joins, instant sells (in the web, over x402, and the agent's gift) need:
-1. **A country that isn't blocked.** The server reads the edge's country header (`cf-ipcountry` from Cloudflare,
-   `x-vercel-ip-country` from Vercel) and answers HTTP 451 for blocked countries. With `GORAL_REQUIRE_COUNTRY=1` (the
-   mainnet compose default) a request with no country is refused too.
+1. **A permitted country.** Hosted sales use only the selected edge country header. The default is Cloudflare. Set `GORAL_COUNTRY_EDGE=vercel` for Vercel. Restrict direct access to the origin and configure the edge to overwrite its country header. Mainnet and `GORAL_REQUIRE_COUNTRY=1` refuse unknown locations. The fork supports local test headers.
 2. **The buyer's own statement:** 18 or older, not a US person, and buying random packs is allowed where they live
    (header `x-goral-attest: adult-not-us-allowed`, asked once in the web).
+
+The web enforces this policy before a paid rip, gift rip, market listing or purchase, trade-up and sell quote. The agent checks the originating request before a paid gift. Contracts are permissionless. A public trading rollout needs its own jurisdiction and issuer-policy review.
 
 Reads (packs, odds, binders, verification, the community feed) stay open everywhere.
 

@@ -3,16 +3,24 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Hono } from 'hono';
 import { encodeFunctionData, parseAbi } from 'viem';
 import { ATTEST, DEFAULT_BLOCKED, geoGate } from '../src/geo.ts';
+import { network } from '../src/chain.ts';
 import { callTargets } from '../src/paymaster.ts';
 import { anthropicKey } from '../src/agent.ts';
 
 const app = new Hono();
 app.post('/rip', geoGate(), (c) => c.json({ ok: true }));
 const rip = (h: Record<string, string>) => app.request('/rip', { method: 'POST', headers: h });
+
+afterEach(() => vi.unstubAllEnvs());
+
+it('refuses an unconfigured network before opening a wallet', () => {
+  vi.stubEnv('GORAL_NETWORK', 'sepolia');
+  expect(network).toThrow('Unsupported GORAL_NETWORK');
+});
 
 describe('geo and age gate', () => {
   it('refuses US visitors and US territories with 451', async () => {
@@ -33,6 +41,15 @@ describe('geo and age gate', () => {
     process.env.GORAL_SALES = 'off';
     expect((await rip({ 'cf-ipcountry': 'IN', 'x-goral-attest': ATTEST })).status).toBe(503);
     delete process.env.GORAL_SALES;
+  });
+  it('requires the configured edge on a hosted origin', async () => {
+    vi.stubEnv('GORAL_NETWORK', 'mainnet');
+    for (const country of ['XX', 'T1', '']) {
+      expect((await rip({ 'cf-ipcountry': country, 'x-goral-attest': ATTEST })).status).toBe(451);
+    }
+    expect((await rip({ 'x-goral-country': 'IN', 'x-goral-attest': ATTEST })).status).toBe(451);
+    vi.stubEnv('GORAL_COUNTRY_EDGE', 'vercel');
+    expect((await rip({ 'x-vercel-ip-country': 'IN', 'x-goral-attest': ATTEST })).status).toBe(200);
   });
   it('adds extra countries from GORAL_BLOCKED_COUNTRIES', async () => {
     process.env.GORAL_BLOCKED_COUNTRIES = 'in, br';

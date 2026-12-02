@@ -7,7 +7,7 @@ import { forkClient, mainnetClient, type Call, type Wallet } from './wallet.ts';
 
 let code: string | null | undefined;
 async function builderCode() {
-  if (code === undefined) code = (await api.ripCheck().catch(() => null))?.builderCode ?? null;
+  if (code === undefined) code = (await api.health()).builderCodeValue ?? null;
   return code;
 }
 const call = async (to: string, data: Hex): Promise<Call> => ({ to: getAddress(to), data: withSuffix(data, await builderCode()) });
@@ -39,7 +39,10 @@ export async function giftPackCalls(h: Health, w: Wallet, series: number, priceU
   return [...(await approveIfShort(h, w, h.goral!, amt, usdc)), await call(h.goral!, encodeFunctionData({ abi: goralAbi, functionName: 'giftPack', args: [series, getAddress(to), BigInt(unlockAt)] }))];
 }
 
-export const ripGiftCall = (h: Health, packId: number) => call(h.goral!, encodeFunctionData({ abi: goralAbi, functionName: 'ripGift', args: [BigInt(packId)] }));
+export async function ripGiftCall(h: Health, packId: number) {
+  await api.ripCheck();
+  return call(h.goral!, encodeFunctionData({ abi: goralAbi, functionName: 'ripGift', args: [BigInt(packId)] }));
+}
 export const reclaimGiftCall = (h: Health, packId: number) => call(h.goral!, encodeFunctionData({ abi: goralAbi, functionName: 'reclaimGift', args: [BigInt(packId)] }));
 export const redeemCall = (h: Health, id: number) => call(h.goral!, encodeFunctionData({ abi: goralAbi, functionName: 'redeem', args: [BigInt(id)] }));
 export const giftCardCall = (h: Health, id: number, to: string, unlockAt: number) => call(h.goral!, encodeFunctionData({ abi: goralAbi, functionName: 'giftCard', args: [BigInt(id), getAddress(to), BigInt(unlockAt)] }));

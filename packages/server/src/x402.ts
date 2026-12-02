@@ -18,6 +18,7 @@ import { toFacilitatorEvmSigner } from '@x402/evm';
 import { wrapFetchWithPaymentFromConfig, decodePaymentResponseHeader } from '@x402/fetch';
 import { USDC } from '@goral/core';
 import { rpcUrl } from './chain.ts';
+import { ATTEST } from './geo.ts';
 import { ripFor } from './rip.ts';
 
 export const X402_NETWORK = 'eip155:8453' as const;
@@ -90,7 +91,7 @@ export function mountX402(app: Hono, deps: { relay: PrivateKeyAccount; facilitat
   } as never);
   /** The agent gifts a pack: it pays the x402 endpoint from its own wallet. */
   const giftPack = async (series: number, to: Address) => {
-    const r = await pay(`${deps.selfUrl()}/x402/rip/${series}?to=${to}`);
+    const r = await pay(`${deps.selfUrl()}/x402/rip/${series}?to=${to}`, { headers: { 'x-goral-attest': ATTEST } });
     const body = await r.json().catch(() => ({}));
     if (r.status !== 200) throw new Error(`x402 rip answered HTTP ${r.status}: ${JSON.stringify(body).slice(0, 200)}`);
     const h = r.headers.get('payment-response');

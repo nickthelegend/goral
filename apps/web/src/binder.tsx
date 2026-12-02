@@ -107,7 +107,7 @@ function CardSheet({ c, ctx, onClose, onDone }: { c: Card; ctx: Ctx; onClose: ()
           </div>
           {mode === 'info' && (
             <div className="row" style={{ marginTop: 16 }}>
-              <button className="btn accent" onClick={() => setMode('sell')}>Sell for USDC</button>
+              <button className="btn accent" onClick={async () => { if (await ctx.needAttest()) setMode('sell'); }}>Sell for USDC</button>
               <button className="btn line" onClick={() => setMode('list')}>List on market</button>
               <button className="btn line" onClick={() => setMode('gift')}>Gift</button>
               <button className="btn line" onClick={() => setMode('burn')}>Burn for {c.stock.symbol}</button>

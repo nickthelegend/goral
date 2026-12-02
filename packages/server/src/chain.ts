@@ -10,7 +10,11 @@ import { createPublicClient, createWalletClient, http, type Account, type Addres
 import { base } from 'viem/chains';
 
 export type Network = 'fork' | 'mainnet';
-export const network = (): Network => (process.env.GORAL_NETWORK === 'mainnet' ? 'mainnet' : 'fork');
+export function network(): Network {
+  const name = process.env.GORAL_NETWORK ?? 'fork';
+  if (name === 'fork' || name === 'mainnet') return name;
+  throw new Error(`Unsupported GORAL_NETWORK: ${name}. Configure fork or mainnet.`);
+}
 export const rpcUrl = () => process.env.GORAL_RPC || (network() === 'mainnet' ? 'https://mainnet.base.org' : 'http://127.0.0.1:8783');
 /** Fork-only helpers (funding a test wallet, our own Entropy provider) refuse anything but a local node. */
 export const isLocalRpc = () => /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\]|anvil|chain)(:\d+)?(\/|$)/.test(rpcUrl()); // `chain` = the Docker fork service

@@ -13,7 +13,7 @@ import { ROOT, deployment, isLocalRpc, network, publicClient, rpcUrl } from './c
 import { EMOJI, SetupRequired, market, stats, binder, card, circles, club, clubs, dep, equityFeeds, feed, gifts, leaderboards, packCards, packs, priceHistory, sellQuote, verifyCard } from './reads.ts';
 import { communityCoins, partnerStatus, stockRegistry } from './partners.ts';
 import { mountShare } from './share.ts';
-import { geoGate, ATTEST, blocked } from './geo.ts';
+import { geoGate, saleRestriction, ATTEST, blocked } from './geo.ts';
 import { mountPaymaster, paymasterReady } from './paymaster.ts';
 import { mountX402 } from './x402.ts';
 import { agentKey, facilitatorKey, relayKey } from './keys.ts';
@@ -101,15 +101,15 @@ export function createApp(opts: { selfUrl: () => string; keeper?: { address: str
   app.use('/x402/rip/*', geoGate()); // the gate runs before the 402 terms, so a blocked visitor is never asked to pay
   const x = mountX402(app, { relay, facilitatorKey: fac, agent, payTo: relay.address, priceUsd: Number(process.env.GORAL_PACK_USD || '1'), selfUrl: opts.selfUrl });
 
-  app.post('/api/chat', geoGateReadsOk(), async (c) => {
+  app.post('/api/chat', async (c) => {
     const body = await c.req.json<{ messages: Anthropic.MessageParam[]; address?: string }>();
     const user = body.address && /^0x[0-9a-fA-F]{40}$/.test(body.address) ? getAddress(body.address) : null;
     return streamSSE(c, async (s) => {
       await runAgent({
         messages: body.messages.slice(-16), user,
         gift: async (series, to) => {
-          const g = c.req.header('x-goral-attest') === ATTEST;
-          if (!g) throw new Error('Confirm you are 18+, not a US person and allowed to buy packs before the agent can gift one');
+          const restriction = saleRestriction(c);
+          if (restriction) throw new Error(restriction.error);
           return x.giftPack(series, to);
         },
         onEvent: (e) => void s.writeSSE({ event: e.type, data: JSON.stringify(e) }),
@@ -155,9 +155,3 @@ export function createApp(opts: { selfUrl: () => string; keeper?: { address: str
   }
   return app;
 }
-
-/** Chat is readable everywhere; only the gift tool is gated (checked inside). */
-function geoGateReadsOk() {
-  return async (_c: unknown, next: () => Promise<void>) => next();
-}
-
