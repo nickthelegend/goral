@@ -46,7 +46,7 @@ img{display:block;max-width:100%}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid transparent;font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap;transition:transform .15s ease,background .2s ease,border-color .2s ease,opacity .2s;background:var(--cream);color:#16131e}
 .btn:active:not(:disabled){transform:scale(.98)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.btn.sm{min-height:36px;padding:0 14px;font-size:13.5px}
+.btn.sm{min-height:44px;padding:0 14px;font-size:13.5px}
 .btn.lg{min-height:54px;padding:0 28px;font-size:16px}
 .btn.accent{background:#fff;color:#16131e}
 .btn.accent:hover:not(:disabled){background:#fff;box-shadow:0 8px 28px -8px rgba(185,173,255,.55)}
@@ -79,10 +79,10 @@ img{display:block;max-width:100%}
 /* ---------------------------------------------------------------- top nav (stage) */
 .nav{position:sticky;top:0;z-index:40;background:rgba(18,15,25,.9);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--stage-line);color:var(--on-stage)}
 .nav .wrap{display:flex;align-items:center;gap:22px;height:64px}
-.brand{display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:19px;letter-spacing:-.02em;color:var(--on-stage)}
+.brand{display:inline-flex;min-height:44px;align-items:center;gap:10px;font-weight:600;font-size:19px;letter-spacing:-.02em;color:var(--on-stage)}
 .brand svg{width:30px;height:30px}
 .nav-links{display:flex;gap:4px;flex:1}
-.nav-links a{padding:8px 12px;border-radius:999px;color:var(--on-stage-2);font-weight:500;font-size:14.5px}
+.nav-links a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:999px;color:var(--on-stage-2);font-weight:500;font-size:14.5px}
 .nav-links a:hover{color:var(--on-stage)}
 .nav-links a.on{color:var(--on-stage);background:var(--stage-3)}
 .nav-right{display:flex;gap:10px;align-items:center}
@@ -167,7 +167,7 @@ main.app{min-height:calc(100vh - 64px)}
 .input{min-height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:var(--black-2);padding:0 14px;font-size:15px;width:100%}
 .input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
 .seg{display:inline-flex;background:var(--black-3);border-radius:999px;padding:4px;gap:2px}
-.seg button{border:0;background:transparent;padding:8px 14px;border-radius:999px;font-weight:600;font-size:13.5px;color:var(--ink-2);cursor:pointer;min-height:36px}
+.seg button{border:0;background:transparent;padding:8px 14px;border-radius:999px;font-weight:600;font-size:13.5px;color:var(--ink-2);cursor:pointer;min-height:44px}
 .seg button.on{background:var(--cream);color:#16131e}
 .stage .seg{background:var(--stage-3)}.stage .seg button{color:var(--on-stage-2)}.stage .seg button.on{background:var(--on-stage);color:var(--ink)}
 
@@ -210,7 +210,7 @@ main.app{min-height:calc(100vh - 64px)}
 .pull .who{font-weight:600;font-size:14px}
 .pull .what{font-size:13px;color:var(--ink-2)}
 .reacts{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
-.react{border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:2px 8px;font-size:13px;cursor:pointer;min-height:30px;display:inline-flex;align-items:center;gap:4px}
+.react{border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:2px 8px;font-size:13px;cursor:pointer;min-width:44px;min-height:44px;justify-content:center;display:inline-flex;align-items:center;gap:4px}
 .react.on{border-color:var(--accent);background:var(--accent-soft)}
 .react b{font-weight:600;font-size:12px;color:var(--ink-2)}
 
@@ -315,7 +315,7 @@ main.app{min-height:calc(100vh - 64px)}
 
 /* agent chat */
 .quick-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
-.quick-chips .chip-btn{min-height:40px;padding:8px 14px}
+.quick-chips .chip-btn{min-height:44px;padding:8px 14px}
 .chip-btn.on{background:var(--accent-soft);border-color:rgba(185,173,255,.55);color:var(--accent-2)}
 .chat{display:flex;flex-direction:column;gap:12px;padding-bottom:18px}
 /* the newest message scrolls to just above the composer (and the tab bar on phones), never under them */
@@ -330,7 +330,7 @@ main.app{min-height:calc(100vh - 64px)}
 .composer{display:flex;gap:10px;position:sticky;bottom:calc(var(--tab-space,0px) - 10px);background:var(--bg);padding:10px 0;box-shadow:0 -18px 18px -6px var(--bg)}
 @media (min-width:1024px){.composer{bottom:0}}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip-btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-size:13.5px;cursor:pointer;min-height:40px}
+.chip-btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-size:13.5px;cursor:pointer;min-height:44px}
 .chip-btn:hover{border-color:var(--ink-3)}
 
 /* flip */
@@ -388,6 +388,7 @@ main.app{min-height:calc(100vh - 64px)}
    ===================================================================== */
 .site{background:var(--black);min-height:100vh;overflow-x:clip}
 .l-nav{position:absolute;z-index:10;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:22px clamp(16px,2vw,28px)}
+.l-nav>a{display:inline-flex;align-items:center;min-height:44px}
 .l-nav nav{display:flex;align-items:center;gap:22px}
 .l-link{font-size:15px;font-weight:500;min-height:44px;display:inline-flex;align-items:center}
 .l-hero h1 br{display:block}

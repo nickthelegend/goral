@@ -4,13 +4,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, short, usd, type Binder, type GiftPack, type Health, type Pack } from './api.ts';
 import { baseAccountWallet, forkWallet, type Wallet } from './wallet.ts';
-import { Icon, Logo, Sheet } from './ui.tsx';
+import { Icon, Logo, Sheet, useLive } from './ui.tsx';
 import { Landing } from './landing.tsx';
 import { Packs, OddsSheet } from './packs.tsx';
 import { BinderPage } from './binder.tsx';
 import { GiftsPage } from './gifts.tsx';
 import { ClubsPage } from './clubs.tsx';
-import { FeedPage } from './feed.tsx';
+import { FeedPage, SharedPull } from './feed.tsx';
 import { FlipPage } from './flip.tsx';
 import { AgentPage } from './agent.tsx';
 import { Rip, Statement } from './rip.tsx';
@@ -41,10 +41,6 @@ function useHash() {
 
 export function App() {
   const route = useHash();
-  const [health, setHealth] = useState<Health | null>(null);
-  const [healthErr, setHealthErr] = useState<unknown>(null);
-  const [packs, setPacks] = useState<Pack[] | null>(null);
-  const [packsErr, setPacksErr] = useState<unknown>(null);
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [binder, setBinder] = useState<Binder | null>(null);
   const [binderErr, setBinderErr] = useState<unknown>(null);
@@ -56,15 +52,12 @@ export function App() {
   const [tick, setTick] = useState(0);
   const refresh = useCallback(() => setTick((t) => t + 1), []);
 
+  const { v: health, err: healthErr } = useLive(api.health, [tick], 20000);
+  const { v: packs, err: packsErr } = useLive(api.packs, [tick], 20000);
+
   // the fork test wallet is remembered in this browser, so a reload keeps you signed in
   useEffect(() => { if (health?.network === 'fork' && !wallet && read('goral.wallet') === 'fork') setWallet(forkWallet()); }, [health?.network, wallet]);
   useEffect(() => { void miniAppReady(); void isMiniApp().then((m) => { if (m && !location.hash) location.hash = 'packs'; }); }, []);
-  useEffect(() => {
-    api.health().then(setHealth).catch(setHealthErr);
-    api.packs().then(setPacks).catch(setPacksErr);
-    const t = setInterval(() => { api.packs().then(setPacks).catch(() => {}); api.health().then(setHealth).catch(() => {}); }, 20000);
-    return () => clearInterval(t);
-  }, [tick]);
   useEffect(() => {
     if (!wallet) return;
     setBinderErr(null);
@@ -88,11 +81,11 @@ export function App() {
 
   const [base, arg] = route.split('/');
   const page = base || 'home';
-  const navPage = ['market', 'trade', 'profile'].includes(page) ? 'binder' : page;
+  const navPage = ['market', 'trade', 'profile'].includes(page) ? 'binder' : page === 'pull' ? 'feed' : page;
   const ripSeries = (series: number) => { const p = packs?.find((x) => x.id === series); if (p) setRipping({ pack: p }); };
   const ripGift = (g: GiftPack) => { const p = packs?.find((x) => x.id === g.seriesId); if (p) setRipping({ pack: p, giftId: g.packId }); };
 
-  if (page === 'home') return <><Landing ctx={ctx} />{healthErr != null && <p className="note bad floating-err">The Goral server is unreachable: {(healthErr as Error).message}</p>}</>;
+  if (page === 'home') return <><Landing ctx={ctx} connectionError={Boolean(healthErr)} />{healthErr != null && <p className="note bad floating-err">The Goral server is unreachable: {(healthErr as Error).message}</p>}</>;
 
   const links: [string, string][] = [['packs', 'Packs'], ['binder', 'Binder'], ['gifts', 'Gifts'], ['clubs', 'Clubs'], ['feed', 'Community'], ['flip', 'Flip'], ['agent', 'Agent']];
   return (
@@ -119,7 +112,10 @@ export function App() {
         {page === 'binder' && <BinderPage ctx={ctx} />}
         {page === 'gifts' && <GiftsPage ctx={ctx} onRipGift={ripGift} />}
         {(page === 'clubs' || page === 'club') && <ClubsPage ctx={ctx} id={page === 'club' && arg ? Number(arg) : undefined} />}
-        {(page === 'feed' || page === 'pull') && <FeedPage ctx={ctx} />}
+        {page === 'feed' && <FeedPage ctx={ctx} />}
+        {page === 'pull' && (arg && /^\d+$/.test(arg) && Number.isSafeInteger(Number(arg))
+          ? <SharedPull key={arg} id={Number(arg)} ctx={ctx} />
+          : <p className="wrap note">Invalid pack link. <a href="#feed">Open community</a></p>)}
         {page === 'flip' && <FlipPage ctx={ctx} id={arg ? Number(arg) : undefined} />}
         {page === 'agent' && <AgentPage ctx={ctx} onRip={ripSeries} onSell={() => { location.hash = 'binder'; }} onGift={async (series, to, unlockAt) => {
           const p = packs?.find((x) => x.id === series);
@@ -146,7 +142,7 @@ export function App() {
                 <button className="btn line" onClick={async () => { const w = wallet ?? forkWallet(); setWallet(w); write('goral.wallet', 'fork'); await api.forkFund(w.address); refresh(); setPicker(false); }}>Get test USDC</button>
               </div>
             </>
-          ) : (
+          ) : !health?.ok || !health.goral || healthErr ? <p role="status">Wallet setup requires a connected Goral deployment.</p> : (
             <>
               <p className="muted">Base Account: a passkey smart wallet. Packs are paid in USDC on Base{health?.paymaster === 'CDP' ? ' and gas is sponsored' : ''}.</p>
               <button className="btn accent" style={{ marginTop: 14 }} onClick={async () => { try { setWallet(await baseAccountWallet(health?.paymaster === 'CDP')); setPicker(false); } catch (e) { alert((e as Error).message); } }}>Sign in with Base</button>

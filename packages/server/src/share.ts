@@ -157,6 +157,7 @@ export function mountShare(app: Hono, selfUrl: () => string) {
   app.get('/share/:packId{[0-9]+}', async (c) => {
     const id = Number(c.req.param('packId'));
     const pc = await packCards(id);
+    if (pc.state === -1) return c.text('Pack not found on this deployment.', 404);
     const best = [...pc.cards].sort((a, b) => b.rarity - a.rarity)[0];
     const title = best ? `${RARITY[best.rarity]} ${best.mult}× ${best.stock} on Goral` : `Goral pack #${id}`;
     const desc = pc.state === 2 ? `$${(pc.totalUsd ?? 0).toFixed(2)} of real stock from a $${(pc.priceUsd ?? 1).toFixed(2)} pack. Rip your own.` : 'Stock packs on Base.';
@@ -164,7 +165,7 @@ export function mountShare(app: Hono, selfUrl: () => string) {
     const style = (SHARE_STYLES as readonly string[]).includes(c.req.query('style') ?? '') ? c.req.query('style')! : 'flex';
     const cap = cleanCaption(c.req.query('caption'));
     const img = `${u}/api/share/${id}.png?style=${style}${cap ? `&caption=${encodeURIComponent(cap)}` : ''}`;
-    const embed = JSON.stringify({ version: '1', imageUrl: img, button: { title: 'Rip a pack', action: { type: 'launch_miniapp', name: 'Goral', url: `${u}/#feed`, splashImageUrl: `${u}/art/brand/icon.png`, splashBackgroundColor: '#120f19' } } });
+    const embed = JSON.stringify({ version: '1', imageUrl: img, button: { title: 'View this pull', action: { type: 'launch_miniapp', name: 'Goral', url: `${u}/#pull/${id}`, splashImageUrl: `${u}/art/brand/icon.png`, splashBackgroundColor: '#120f19' } } });
     return c.html(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${img}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${img}">

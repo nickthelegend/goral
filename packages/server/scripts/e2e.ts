@@ -221,6 +221,7 @@ async function main() {
     writeFileSync(resolve(ROOT, `docs/proof/share-card-pack-${first.packId}.png`), buf);
     const page = await (await fetch(`${URL_}/share/${first.packId}`)).text();
     assert(page.includes('og:image') && page.includes('fc:miniapp') && page.includes('launch_miniapp'), 'share tags');
+    assert(page.includes(`/#pull/${first.packId}`) && page.includes('View this pull'), 'share must open the original pack');
     const m = (await get('/.well-known/farcaster.json')).body as { miniapp?: { requiredChains: string[] } };
     assert(m.miniapp?.requiredChains.includes('eip155:8453'), 'manifest');
     return { detail: `PNG ${buf.length} bytes 1200x630; share page with og:image + fc:miniapp; manifest for eip155:8453` };

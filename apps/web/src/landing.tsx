@@ -24,7 +24,7 @@ function Float({ name, depth, speed, className, mx, my, scroll }: { name: string
 }
 
 
-export function Landing({ ctx }: { ctx: Ctx }) {
+export function Landing({ ctx, connectionError }: { ctx: Ctx; connectionError: boolean }) {
   const feed = useLive(() => api.feed(), [], 15000);
   const feeds = useLive(() => api.feeds(), [], 60000);
   const partners = useLive(() => api.partners(), [], 0);
@@ -37,6 +37,10 @@ export function Landing({ ctx }: { ctx: Ctx }) {
   const vaultUsd = packs.reduce((a, p) => a + p.reserve.freeUnits * (p.stock.priceUsd ?? 0), 0);
   const net = ctx.health?.network;
   const chain = net === 'fork' ? 'Base mainnet fork' : 'Base';
+
+  const live = !connectionError && ctx.health?.ok && ctx.health.goral;
+  const networkLabel = connectionError ? 'Connection unavailable' : !ctx.health ? 'Checking Base connection…'
+    : !ctx.health.ok ? 'Chain unavailable' : !ctx.health.goral ? 'Setup required' : `Live on ${chain}`;
 
   // pointer parallax, sprung so it settles like weight
   const hero = useRef<HTMLElement>(null);
@@ -64,7 +68,7 @@ export function Landing({ ctx }: { ctx: Ctx }) {
       <section className="l-hero" ref={hero} onPointerMove={onMove} onPointerLeave={() => { rx.set(0); ry.set(0); }}>
         <div className="l-hero-in">
           <div className="l-hero-copy">
-            <span className="l-live"><span className="dot" aria-hidden="true" />Live on {chain}{stats.v ? ` · ${plural(stats.v.packsOpened, 'pack')} opened` : ''}</span>
+            <span className="l-live">{live && <span className="dot" aria-hidden="true" />}{networkLabel}{live && stats.v ? ` · ${plural(stats.v.packsOpened, 'pack')} opened` : ''}</span>
             <h1>Rip a pack.<br />Pull <em>real</em> stock.</h1>
             <p className="l-lede">Every card holds real tokenized stock, from 0.5× to a 1,000× Grail. Chainlink VRF picks the rarity, and anyone can check the draw.</p>
             <div className="l-cta">
@@ -102,7 +106,7 @@ export function Landing({ ctx }: { ctx: Ctx }) {
             <li>
               <div className="beat-side"><span className="beat-n">02</span><Obj name="dice" size={96} className="beat-obj" /></div>
               <div className="beat-copy"><h3>Chainlink VRF rolls the dice.</h3><p>Every pack is a request to Chainlink's VRF v2.5 coordinator on Base. It checks a proof before Goral sees the number, and its address is fixed in the contract: nobody can swap the dice.</p></div>
-              <div className="beat-live"><p className="beat-fig"><b className="mono-fig">{ctx.health ? `${ctx.health.vrf.coordinator.slice(0, 6)}…${ctx.health.vrf.coordinator.slice(-4)}` : '…'}</b><span>VRFCoordinatorV2_5 on Base, immutable in Goral. Flip redoes any card's proof in your browser.</span></p></div>
+              <div className="beat-live"><p className="beat-fig"><b className="mono-fig">{ctx.health ? `${ctx.health.vrf.coordinator.slice(0, 6)}…${ctx.health.vrf.coordinator.slice(-4)}` : '…'}</b><span>VRFCoordinatorV2_5 on Base, immutable in Goral. Flip shows the result of checking a card’s proof against the coordinator record.</span></p></div>
             </li>
             <li>
               <div className="beat-side"><span className="beat-n">03</span><Obj name="card" size={96} className="beat-obj" /></div>
@@ -114,7 +118,7 @@ export function Landing({ ctx }: { ctx: Ctx }) {
 
         <section className="l-sec" id="live">
           <header className="l-head l-head-row">
-            <div><p className="lbl">Live on {chain}</p><h2>Latest pulls.</h2></div>
+            <div><p className="lbl">{networkLabel}</p><h2>Latest pulls.</h2></div>
             <a href="#feed" className="l-more">Community and leaderboards →</a>
           </header>
           <dl className="l-stats">
@@ -135,7 +139,7 @@ export function Landing({ ctx }: { ctx: Ctx }) {
           )}
           <div className="l-packs">
             {!ctx.packs ? <Skel h={300} /> : packs.map((p) => (
-              <a key={p.id} href="#packs" className="l-pack">
+              <a key={p.id} href={`#packs/${p.id}`} className="l-pack">
                 <PackArt stock={p.stock.key} />
                 <div className="l-pack-meta"><b>{p.name}</b><span>{p.stock.symbol} {usd(p.stock.priceUsd)} · Chainlink</span><span className="l-pack-top">Top pull {p.rarities[7]!.mult.toLocaleString('en-US')}× · 1 in {p.rarities[7]!.oneIn.toLocaleString('en-US')}</span></div>
               </a>
@@ -178,7 +182,7 @@ export function Landing({ ctx }: { ctx: Ctx }) {
         <section className="l-sec" id="status">
           <header className="l-head"><p className="lbl">Honest status</p><h2>What is live, and what is not.</h2></header>
           <div className="l-status">
-            <div><h3>Live {net === 'fork' ? 'on a Base mainnet fork' : 'on Base'}</h3><ul><li>Packs, Chainlink VRF draws, Chainlink prices</li><li>Sell, burn, sets</li><li>Gifts, time locks, Secret Santa</li><li>Clubs, reactions, leaderboards, share cards</li><li>Agent, MCP, x402</li></ul></div>
+            <div><h3>{networkLabel}</h3><ul><li>Packs, Chainlink VRF draws, Chainlink prices</li><li>Sell, burn, sets</li><li>Gifts, time locks, Secret Santa</li><li>Clubs, reactions, leaderboards, share cards</li><li>Agent, MCP, x402</li></ul></div>
             <div><h3>Not yet</h3><ul>{net === 'fork' && <li>Mainnet deployment (the runbook is ready)</li>}<li>A Builder Code and CDP gas sponsorship: Setup required</li><li>Farcaster account association: Setup required</li><li>Partner launchpad prizes (need a real token launch)</li></ul></div>
             <div><h3>Partners</h3>{partners.err ? <ErrorNote err={partners.err} /> : !partners.v ? <Skel h={120} /> : <ul>{partners.v.map((p) => <li key={p.partner}><a href={p.docs} target="_blank" rel="noreferrer">{p.partner}</a>: {p.status === 'live' ? 'live' : /Setup/.test(p.status) ? 'Setup required' : 'not integrated'}</li>)}</ul>}</div>
           </div>

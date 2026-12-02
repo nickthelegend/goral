@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { EMOJI, RARITY_COLORS, api, plural, usd, who, type Pull } from './api.ts';
 import { reactCall } from './tx.ts';
-import { Empty, ErrorNote, Icon, MiniCard, Skel, useLive } from './ui.tsx';
+import { Empty, ErrorNote, Icon, MiniCard, Skel, Tx, useLive } from './ui.tsx';
 import { MemeSheet } from './meme.tsx';
 import type { Ctx } from './App.tsx';
 
@@ -45,6 +45,23 @@ export function PullRow({ r, ctx, big }: { r: Pull; ctx: Ctx; big?: boolean }) {
       {meme && <MemeSheet packId={r.packId} text={`${b?.name} ${b?.mult}× ${b?.stock}`} onClose={() => setMeme(false)} />}
     </article>
   );
+}
+
+export function SharedPull({ id, ctx }: { id: number; ctx: Ctx }) {
+  const pack = useLive(() => api.packCards(id), [id], 8000);
+  const data = pack.v;
+  return <div className="wrap collection">
+    <header className="page-head"><h1>Pack #{id}</h1><a className="btn line" href="#feed">Community feed</a></header>
+    {pack.err ? <ErrorNote err={pack.err} /> : !data ? <Skel h={240} /> : !data.cards.length ?
+      <Empty title={data.state === -1 ? 'Pack not found' : 'No draw to share yet'}>Open a link from a revealed pack on this deployment.</Empty> :
+      <section className="panel">
+        <h2>{usd(data.totalUsd)} at reveal</h2>
+        <p className="muted">Opened in {ctx.health && <Tx hash={data.openTx} network={ctx.health.network} />}</p>
+        {data.cards.map((card) => <a key={card.id} className="lb-row" href={`#flip/${card.id}`}>
+          <span>{card.stock} #{card.id} · {card.rarityName}</span><b>Verify draw →</b>
+        </a>)}
+      </section>}
+  </div>;
 }
 
 /** The open spot under a short leaderboard: an honest action (rip, react), never a placeholder name. */
