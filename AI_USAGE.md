@@ -1,0 +1,7 @@
+# AI usage in Goral
+
+Nivesh Gajengi used Claude and Codex during development. They assisted with implementation, tests and documentation. ChatGPT generated the crystal pack, card, vault, dice and mascot artwork. Stock identifiers and logos come from Coinbase’s registry. The art inventory identifies the generated assets and their sources. [Asset credits](assets/CREDITS.md) · [Art direction](docs/ART.md) · [Project history](https://github.com/nickthelegend/goral)
+
+Goral also includes an optional Claude Haiku guide. For an odds question it calls the pack and odds tools and streams the tool names and results to the chat. It can prepare wallet actions. A separately funded agent wallet can give a pack when requested, subject to the agent gift budget and the service’s eligibility gate. The key is configured outside the repository. The cost-free verification run exercises the setup message with model access disabled. [Agent and tools](packages/server/src/agent.ts) · [Chat route](packages/server/src/app.ts) · [Agent wallet](packages/server/src/x402.ts) · [Test scope](TESTING.md)
+
+Solidity calculates pack payouts from the series odds and the coordinator’s VRF word. The card proof, receipts and UI screenshots come from those execution paths. The fork keeper uses a local proving key registered on the fork’s coordinator. [Contracts](packages/contracts/src) · [Keeper](packages/server/src/keeper.ts) · [Verifier](packages/core/src/vrf.ts) · [Receipts](docs/proof/fork-e2e.json)

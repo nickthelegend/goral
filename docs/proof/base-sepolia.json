@@ -1,0 +1,42 @@
+{
+  "rpc": "https://sepolia.base.org",
+  "chainId": 84532,
+  "block": 66635875,
+  "blockHash": "0x06bd4aed2553e52b1a0c836131ae185f30d6c895ee18f197c745893158e3b81c",
+  "registryUrl": "https://api.coinbase.com/v1/tokenized-stocks/chains",
+  "registryChainIds": [
+    8453
+  ],
+  "configuredAssets": [
+    {
+      "stock": "NVDA",
+      "token": "0xb20000000000000000000078ee7ce2fE4908108C",
+      "tokenCode": "0x",
+      "feed": "0x48D9731AF6cc55b879FE76a4Bd1A6c2C0bDaf944",
+      "feedCode": "0x"
+    },
+    {
+      "stock": "TSLA",
+      "token": "0xb2000000000000000000001e800a7f5189430cD0",
+      "tokenCode": "0x",
+      "feed": "0xa5Ccd0315346b9A8A1D0AFEcD7Cc4e820e405e96",
+      "feedCode": "0x"
+    },
+    {
+      "stock": "SPCX",
+      "token": "0xb2000000000000000000007b9fcbd005511aCBd5",
+      "tokenCode": "0x",
+      "feed": "0x6A634B235903C4ad6376892180d6fF8612e3Fa68",
+      "feedCode": "0x"
+    },
+    {
+      "stock": "AAPL",
+      "token": "0xb200000000000000000000C2e324d24d7eEcd1fb",
+      "tokenCode": "0x",
+      "feed": "0x787f13dEa48Db0897CbCDD985de77809D837F988",
+      "feedCode": "0x"
+    }
+  ],
+  "documentedDeployer": "0x06Fe2e805B69C7Bcc1596D52f67d87B7BFaE266E",
+  "testEthBalanceWei": "0"
+}
