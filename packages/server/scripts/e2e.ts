@@ -21,6 +21,8 @@ import { ROOT, publicClient, walletClient } from '../src/chain.ts';
 const URL_ = process.env.GORAL_URL || 'http://127.0.0.1:8780';
 const ATTEST = 'adult-not-us-allowed';
 const CODE = process.env.BASE_BUILDER_CODE || 'bc_goral_fork';
+const noAgent = process.env.E2E_NO_AGENT === '1';
+const evidence = resolve(ROOT, process.env.GORAL_PROOF_DIR || (noAgent ? 'test-results/no-agent' : 'docs/proof'));
 const pub = publicClient();
 const rows: { n: number; step: string; ok: boolean; detail: string; txs?: string[] }[] = [];
 let n = 0;
@@ -217,8 +219,8 @@ async function main() {
     const r = await fetch(`${URL_}/api/share/${first.packId}.png`);
     const buf = Buffer.from(await r.arrayBuffer());
     assert(r.status === 200 && r.headers.get('content-type') === 'image/png' && buf.readUInt32BE(16) === 1200 && buf.readUInt32BE(20) === 630, `png ${r.status}`);
-    mkdirSync(resolve(ROOT, 'docs/proof'), { recursive: true });
-    writeFileSync(resolve(ROOT, `docs/proof/share-card-pack-${first.packId}.png`), buf);
+    mkdirSync(evidence, { recursive: true });
+    writeFileSync(resolve(evidence, `share-card-pack-${first.packId}.png`), buf);
     const page = await (await fetch(`${URL_}/share/${first.packId}`)).text();
     assert(page.includes('og:image') && page.includes('fc:miniapp') && page.includes('launch_miniapp'), 'share tags');
     assert(page.includes(`/#pull/${first.packId}`) && page.includes('View this pull'), 'share must open the original pack');
@@ -267,11 +269,19 @@ async function main() {
     await client.close();
     return { detail: `${tools.tools.length} tools (${tools.tools.map((t) => t.name).join(', ')}); verify match ${vt.match}` };
   });
-  await step('Agent: Claude Haiku answers an odds question with visible tool calls', async () => {
+  await step(noAgent ? 'Agent: missing credentials produce a setup message' : 'Agent: Claude Haiku answers an odds question with visible tool calls', async () => {
+    if (noAgent) {
+      const health = await get('/api/health');
+      assert(health.body.agent === 'Setup required: ANTHROPIC_API_KEY', 'Cost-free run requires disabled model credentials');
+    }
     const r = await fetch(`${URL_}/api/chat`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: 'What are the odds of a Grail in the NVIDIA pack, and what is the expected value?' }], address: user.address }) });
     const t = await r.text();
     const tools = [...t.matchAll(/"type":"tool_call","id":"[^"]+","name":"([a-z_]+)"/g)].map((m) => m[1]);
     const err = t.match(/"type":"error","message":"([^"]+)"/)?.[1];
+    if (noAgent) {
+      assert(err?.includes('Setup required') && tools.length === 0, 'expected setup message without tool calls');
+      return { detail: 'No model credential supplied. The chat returned Setup required.' };
+    }
     assert(!err, err!);
     assert(tools.length > 0, 'no tool calls');
     const text = [...t.matchAll(/"type":"text","text":"((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`)).join('');
@@ -432,8 +442,8 @@ async function main() {
   const ok = rows.filter((r) => r.ok).length;
   console.log(`\n${ok} / ${rows.length} passed`);
   const block = await pub.getBlockNumber();
-  mkdirSync(resolve(ROOT, 'docs/proof'), { recursive: true });
-  writeFileSync(resolve(ROOT, 'docs/proof/fork-e2e.json'), JSON.stringify({ ranAt: new Date().toISOString(), network: 'base-anvil fork of Base mainnet', forkHead: Number(block), goral, circles, social, user: user.address, passed: ok, total: rows.length, rows }, null, 2));
+  mkdirSync(evidence, { recursive: true });
+  writeFileSync(resolve(evidence, 'fork-e2e.json'), JSON.stringify({ ranAt: new Date().toISOString(), network: 'base-anvil fork of Base mainnet', forkHead: Number(block), goral, circles, social, user: user.address, passed: ok, total: rows.length, rows }, null, 2));
   process.exit(ok === rows.length ? 0 : 1);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

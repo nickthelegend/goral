@@ -9,8 +9,8 @@ import { chromium } from 'playwright-core';
 
 const URL_ = process.env.GORAL_URL || 'http://127.0.0.1:8780';
 const ROOT = resolve(import.meta.dirname, '..');
-const SHOTS = resolve(ROOT, 'docs/shots');
-const agent = !process.argv.includes('--no-agent');
+const SHOTS = resolve(ROOT, process.env.GORAL_SHOTS_DIR || 'docs/shots');
+const agent = !process.argv.includes('--no-agent') && process.env.E2E_NO_AGENT !== '1';
 mkdirSync(SHOTS, { recursive: true });
 const results = [];
 const step = async (name, fn) => {
@@ -244,10 +244,25 @@ async function slide(page, sel) {
     if (!(await page.locator('.verdict.ok').count())) throw new Error('flip did not match');
     await shot(page, '19-flip-1440', true);
   });
+  await step('shared pull opens the original pack and its proof at both widths', async () => {
+    const { pulls } = await (await page.request.get(`${URL_}/api/feed`)).json();
+    const pull = pulls.at(-1);
+    if (!pull) throw new Error('No opened pack to share');
+    for (const width of [375, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${URL_}/share/${pull.packId}`);
+      await page.getByRole('heading', { name: `Pack #${pull.packId}`, exact: true }).waitFor();
+      const link = page.getByRole('link', { name: /Verify draw/ }).first();
+      await link.waitFor();
+      await noOverflow(page, 'shared pull');
+      await link.click();
+      await page.locator('.verdict.ok').waitFor({ timeout: 40_000 });
+    }
+  });
   await ctx.close();
 }
 
 await browser.close();
 const ok = results.filter((r) => r[1] === 'ok').length;
-console.log(`\n${ok} / ${results.length} UI steps passed; shots in docs/shots`);
+console.log(`\n${ok} / ${results.length} UI steps passed; shots in ${SHOTS}`);
 process.exit(ok === results.length ? 0 : 1);

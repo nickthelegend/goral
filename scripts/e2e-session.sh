@@ -8,6 +8,10 @@ set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$ROOT/test-results"
 "$ROOT/scripts/fork-up.sh" > "$ROOT/test-results/fork-up.log" 2>&1 || { tail -5 "$ROOT/test-results/fork-up.log"; exit 1; }
+if [ "${E2E_NO_AGENT:-}" = 1 ]; then
+  export ANTHROPIC_API_KEY='' GORAL_ANTHROPIC_ENV=/dev/null
+  export GORAL_SHOTS_DIR="${GORAL_SHOTS_DIR:-test-results/no-agent/shots}"
+fi
 cd "$ROOT/packages/server"
 GORAL_NETWORK=fork GORAL_RPC=http://127.0.0.1:8783 BASE_BUILDER_CODE=bc_goral_fork PORT=8780 nohup node --import tsx src/main.ts > "$ROOT/test-results/e2e-server.log" 2>&1 &
 SP=$!
