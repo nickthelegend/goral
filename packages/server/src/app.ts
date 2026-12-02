@@ -105,6 +105,7 @@ export function createApp(opts: { selfUrl: () => string; keeper?: { address: str
     const body = await c.req.json<{ messages: Anthropic.MessageParam[]; address?: string }>();
     const user = body.address && /^0x[0-9a-fA-F]{40}$/.test(body.address) ? getAddress(body.address) : null;
     return streamSSE(c, async (s) => {
+      let flushed = Promise.resolve();
       await runAgent({
         messages: body.messages.slice(-16), user,
         gift: async (series, to) => {
@@ -112,8 +113,11 @@ export function createApp(opts: { selfUrl: () => string; keeper?: { address: str
           if (restriction) throw new Error(restriction.error);
           return x.giftPack(series, to);
         },
-        onEvent: (e) => void s.writeSSE({ event: e.type, data: JSON.stringify(e) }),
+        onEvent: (e) => {
+          flushed = flushed.then(() => s.writeSSE({ event: e.type, data: JSON.stringify(e) }));
+        },
       });
+      await flushed;
     });
   });
 

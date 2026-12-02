@@ -276,15 +276,17 @@ async function main() {
     }
     const r = await fetch(`${URL_}/api/chat`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: 'What are the odds of a Grail in the NVIDIA pack, and what is the expected value?' }], address: user.address }) });
     const t = await r.text();
-    const tools = [...t.matchAll(/"type":"tool_call","id":"[^"]+","name":"([a-z_]+)"/g)].map((m) => m[1]);
-    const err = t.match(/"type":"error","message":"([^"]+)"/)?.[1];
+    const events = t.split(/\r?\n/).filter((line) => line.startsWith('data:'))
+      .map((line) => JSON.parse(line.slice(5)) as { type: string; name?: string; message?: string; text?: string });
+    const tools = events.filter((e) => e.type === 'tool_call').map((e) => e.name);
+    const err = events.find((e) => e.type === 'error')?.message;
     if (noAgent) {
       assert(err?.includes('Setup required') && tools.length === 0, 'expected setup message without tool calls');
       return { detail: 'No model credential supplied. The chat returned Setup required.' };
     }
     assert(!err, err!);
     assert(tools.length > 0, 'no tool calls');
-    const text = [...t.matchAll(/"type":"text","text":"((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`)).join('');
+    const text = events.filter((e) => e.type === 'text').map((e) => e.text).join('');
     return { detail: `tools [${tools.join(', ')}]; said: ${text.replace(/\s+/g, ' ').slice(0, 160)}` };
   });
   await step('Paymaster proxy: refuses calls outside Goral/USDC; says Setup required without CDP_API_KEY', async () => {
