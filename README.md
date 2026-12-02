@@ -1,10 +1,8 @@
 # Goral · rip a pack, pull real stock
 
-**Stock packs on Base.** Rip a foil pack for $1 of USDC. **Chainlink VRF v2.5** draws every card on Base against odds
-frozen when the series was created. Each card is an NFT **backed 1:1 by real Coinbase tokenized stock** (NVDAc, TSLAc,
-SPCXc, AAPLc), valued by **Chainlink's equity price feeds**. Rarity is how much stock is inside. Keep the card, **sell it
-for USDC in one tap**, **gift it sealed or time-locked**, deal it in a **Secret Santa**, collect it with your **club**, or
-burn it and the stock is yours.
+Goral lets collectors give someone a sealed pack of stock-backed cards. On a **local fork of Base mainnet**, a $1 test-USDC Foil pack opens into five NFTs. Each holds an amount of Coinbase tokenized stock set by a Chainlink VRF draw. The recipient can check the draw, join a holder club or redeem the card for its stock units.
+
+**Judge the working prototype** in the Meme and Community Economies track. The official receipt deadline is **December 12, 2026 at 23:59 UTC**. The public release checklist and recording walkthrough are in the submission packet. [Submission copy](SUBMISSION.md) · [Recording brief](docs/FILM-BRIEF.md) · [Quest FAQ](https://www.base.org/stocksmaxxing)
 
 *Goral* (גורל) is Hebrew for "lot" or "fate", as in drawing lots. It is also a small mountain goat (our mascot).
 
@@ -12,14 +10,26 @@ burn it and the stock is yours.
 |---|---|
 | ![Landing](docs/shots/14-landing-1440.jpg) | ![Packs](docs/shots/02-packs-375.jpg) ![Reveal](docs/shots/06-reveal-375.jpg) ![Gifts](docs/shots/11-santa-375.jpg) |
 
-**Video:** the 2:01 v3 film is built ([film/](film), judged 8.5/10 in [docs/FILM-JUDGE.md](docs/FILM-JUDGE.md)): the live app on a Base mainnet fork, six real packs, the sixth a Legendary 25×. _Link goes here once it is posted on X tagging @buildonbase._
+## Verify it yourself
+
+Start a fresh fork using the commands below. Local IDs belong to that session. For a quick review without installing anything, the public baseline contains 28 passing fork checks with transaction hashes. [Public baseline receipts](https://raw.githubusercontent.com/nickthelegend/goral/fdf96097db21b4d4fd516f9c728b2fd9fad1c848/docs/proof/fork-e2e.json)
+
+| Claim | What to open or run | What to check |
+|---|---|---|
+| This is a Base fork | `curl -fsS localhost:8780/api/health` | `network=fork`, a block number, Goral address and fork VRF fulfiller. [Execution record](docs/proof/fork-e2e.json) |
+| The $1 Foil pack publishes its odds | `curl -fsS localhost:8780/api/packs` | Read `evBps=9213`, each rarity’s weight, token address and reserve. [Contract](packages/contracts/src/GoralState.sol) |
+| A friend can check a shared pull | Open a pack, visit `/share/<packId>`, then select **Verify draw** | The link opens that pack. Flip re-derives the card’s word, roll and rarity and checks the coordinator proof. [Verifier](packages/server/src/reads.ts) |
+| A sealed gift reaches its recipient or refunds its giver | Read rows 24 and 30 | Recipient-only unlock and the full 60-day refund, with transaction hashes. [Gift receipts](docs/proof/fork-e2e.json) |
+| Holder clubs enforce their perk | Read row 23 | A holder joins, buys the holder series, sells the last card and loses eligibility. [Club receipts](docs/proof/fork-e2e.json) |
+| A collector can sell or redeem | Inspect rows 11–13, 27 and 29 | Check token transfers, minimum USDC received, intact card ownership and vault coverage. [Receipts](docs/proof/fork-e2e.json) |
+| Review mobile and desktop | `E2E_NO_AGENT=1 E2E_TOUR=1 sh scripts/e2e-session.sh` | The Chromium tour drives the UI at 375 and 1440 px. [Screenshots](docs/shots) · [Test results](TESTING.md) |
 
 ## Why it's different
 - **The prize is real stock.** A card holds B20 stock units sized from the Chainlink price and the token's on-chain share
   `multiplier()` at purchase. `redeem` sends them to you; `sellCard` burns the card and swaps its stock to USDC through
   KyberSwap in the same transaction, paying at least the minimum you were quoted.
 - **Nobody can swap the dice.** Randomness comes from Chainlink's `VRFCoordinatorV2_5` on Base
-  ([`0xd5D5…F634`](https://basescan.org/address/0xd5D517aBE5cF79B7e95eC98dB0f0277788aFF634)), fixed as an immutable in
+  ([`0xd5D5…F634`](https://base.blockscout.com/address/0xd5D517aBE5cF79B7e95eC98dB0f0277788aFF634)), fixed as an immutable in
   the contract. The coordinator verifies a VRF proof before Goral sees a number. **Flip** re-checks that proof from public
   data with the same math as `VRF.sol`, then the word, the roll and the rarity.
 - **The odds can't move.** Each series stores its weights and multipliers under an `oddsHash` with no setter. EV is
@@ -78,26 +88,28 @@ Odds per card (Foil, $1 for 5 cards):
 | Multiplier | 0.5× | 1× | 2× | 5× | 10× | 25× | 100× | **1,000×** |
 
 ## Deployments
+**Public Base Sepolia deployment: BLOCKED.** All four configured stock addresses and all four feed addresses returned empty bytecode on chain 84532. The documented deployer held zero test ETH. Nick needs to provide issuer-confirmed test stock inventory and feed addresses plus a designated test-funded signer and VRF funding. Hosted setup and entrant-owned items are in the handoff. [RPC snapshot](docs/proof/base-sepolia.json) · [Nick’s inputs](docs/NICK.md)
+
 | Contract | Base mainnet | Base mainnet fork (e2e) |
 |---|---|---|
 | Goral | **Not deployed yet.** Waits for Nick's funds and go ([docs/MAINNET.md](docs/MAINNET.md)) | see [docs/proof/fork-e2e.json](docs/proof/fork-e2e.json) |
-| GoralCircles, GoralSocial, GoralRenderer | not yet | deployed with Goral by `scripts/deploy.ts` |
+| GoralCircles, GoralSocial, GoralRenderer, GoralBadges, GoralMarket | not yet | deployed with Goral by `packages/server/scripts/deploy.ts` |
 
 What Goral uses on Base mainnet, each checked on chain:
 
 | What | Address | Source |
 |---|---|---|
-| Chainlink VRFCoordinatorV2_5 | [0xd5D5…F634](https://basescan.org/address/0xd5D517aBE5cF79B7e95eC98dB0f0277788aFF634) | [docs.chain.link/vrf/v2-5/supported-networks](https://docs.chain.link/vrf/v2-5/supported-networks) (BASE Mainnet) |
+| Chainlink VRFCoordinatorV2_5 | [0xd5D5…F634](https://base.blockscout.com/address/0xd5D517aBE5cF79B7e95eC98dB0f0277788aFF634) | [docs.chain.link/vrf/v2-5/supported-networks](https://docs.chain.link/vrf/v2-5/supported-networks) (BASE Mainnet) |
 | VRF key hash, 2 gwei lane (mainnet) | `0x00b81b5a830cb0a4009fbd8904de511e28631e62ce5ad231373d3cdad373ccab` | same; `s_provingKeys` = (true, 2 gwei) |
 | VRF key hash, 30 gwei lane | `0xdc2f87677b01473c763cb0aee938ed3341512f6057324a584e5944e786144d70` | same |
-| USDC (Circle) | [0x8335…2913](https://basescan.org/address/0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913) | |
-| NVDAc / Chainlink "Coinbase NVDA (24/7)" | [0xb200…108C](https://basescan.org/address/0xb20000000000000000000078ee7ce2fE4908108C) / [0x48D9…f944](https://basescan.org/address/0x48D9731AF6cc55b879FE76a4Bd1A6c2C0bDaf944) | [Chainlink feeds, network=base](https://docs.chain.link/data-feeds/price-feeds/addresses?network=base) |
-| TSLAc / Chainlink "Coinbase TSLA (24/7)" | [0xb200…0cD0](https://basescan.org/address/0xb2000000000000000000001e800a7f5189430cD0) / [0xa5Cc…5e96](https://basescan.org/address/0xa5Ccd0315346b9A8A1D0AFEcD7Cc4e820e405e96) | same |
-| SPCXc / Chainlink "Coinbase SPCX" | [0xb200…CBd5](https://basescan.org/address/0xb2000000000000000000007b9fcbd005511aCBd5) / [0x6A63…Fa68](https://basescan.org/address/0x6A634B235903C4ad6376892180d6fF8612e3Fa68) | same |
-| AAPLc / Chainlink "Coinbase AAPL" | [0xb200…d1fb](https://basescan.org/address/0xb200000000000000000000C2e324d24d7eEcd1fb) / [0x787f…F988](https://basescan.org/address/0x787f13dEa48Db0897CbCDD985de77809D837F988) | same |
-| KyberSwap aggregator router (restock, instant sell) | [0x6131…37b5](https://basescan.org/address/0x6131B5fae19EA4f9D964eAc0408E4408b66337b5) | |
+| USDC (Circle) | [0x8335…2913](https://base.blockscout.com/address/0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913) | |
+| NVDAc / Chainlink "Coinbase NVDA (24/7)" | [0xb200…108C](https://base.blockscout.com/address/0xb20000000000000000000078ee7ce2fE4908108C) / [0x48D9…f944](https://base.blockscout.com/address/0x48D9731AF6cc55b879FE76a4Bd1A6c2C0bDaf944) | [Chainlink feeds, network=base](https://docs.chain.link/data-feeds/price-feeds/addresses?network=base) |
+| TSLAc / Chainlink "Coinbase TSLA (24/7)" | [0xb200…0cD0](https://base.blockscout.com/address/0xb2000000000000000000001e800a7f5189430cD0) / [0xa5Cc…5e96](https://base.blockscout.com/address/0xa5Ccd0315346b9A8A1D0AFEcD7Cc4e820e405e96) | same |
+| SPCXc / Chainlink "Coinbase SPCX" | [0xb200…CBd5](https://base.blockscout.com/address/0xb2000000000000000000007b9fcbd005511aCBd5) / [0x6A63…Fa68](https://base.blockscout.com/address/0x6A634B235903C4ad6376892180d6fF8612e3Fa68) | same |
+| AAPLc / Chainlink "Coinbase AAPL" | [0xb200…d1fb](https://base.blockscout.com/address/0xb200000000000000000000C2e324d24d7eEcd1fb) / [0x787f…F988](https://base.blockscout.com/address/0x787f13dEa48Db0897CbCDD985de77809D837F988) | same |
+| KyberSwap aggregator router (restock, instant sell) | [0x6131…37b5](https://base.blockscout.com/address/0x6131B5fae19EA4f9D964eAc0408E4408b66337b5) | |
 
-All 13 Chainlink equity feeds on Base are listed in `packages/core/src/config.ts` and read live on the landing page.
+The 13 Chainlink equity feeds configured for Goral are listed in `packages/core/src/config.ts` and read live on the landing page.
 A series can price from any of them; the 24/5 ones hold their last price outside US market hours, so a stale feed (over 4
 days) pauses sales rather than guessing.
 
@@ -113,33 +125,25 @@ and with one randomness source there is nothing to choose between, so Entropy ad
 | Base App / Farcaster mini app | `fc:miniapp` embeds on every share page, `/.well-known/farcaster.json`, `sdk.actions.ready()`, `composeCast` | built; account association **Setup required** (`FARCASTER_ACCOUNT_ASSOCIATION`) |
 | x402 | `GET /x402/rip/:series?to=`; local facilitator, EIP-3009 | built, run on the fork |
 | Basenames | names everywhere; gifts and cards to `name.base.eth` (forward-resolved, checked) | built |
-| Coinbase Tokenized Stocks API | the registry behind the stock list (435 stocks) | live, no key |
+| Coinbase Tokenized Stocks API | the live registry behind the stock list | live, no key |
 | **BaseStonk** (partner, all tracks) | each stock's community coins on every pack and club page; "launch your club's coin" | live, no key |
 | **Bankr**, **o1 Exchange** (partners) | agent / launch APIs need keys | **Setup required** (`BANKR_API_KEY`, `O1_API_KEY`) |
 | Stonks Exchange, Feel.cash, Clanker, Hydropump, Sento | their prizes need a real token launched on their launchpads with mainnet volume | not integrated: a business decision for Nick |
 
-## Tests
-Every chain test runs on a fork of Base mainnet against the real contracts, including Chainlink's coordinator (fulfilled
-with real VRF proofs for a fork-registered key). See [TESTING.md](TESTING.md).
-
-| Suite | Pass |
-|---|---|
-| Contracts (base-forge, Base fork, VRF proofs over ffi) | 38 / 38 |
-| Core (odds, Builder Codes, VRF math) | 8 / 8 |
-| Server units | 9 / 9 |
-| Fork end to end ([proof](docs/proof/fork-e2e.json)) | 30 / 30 |
-| UI tour, 375 px and 1440 px ([shots](docs/shots)) | 15 / 15 |
-
 ## Run it
-```bash
-pnpm install
-pnpm test:contracts && pnpm abi
-sh scripts/e2e-session.sh                # fresh fork, deploy, server, e2e, everything stopped
-scripts/fork-up.sh                       # or: a fork on :8783 + deploy (takes the machine's chain lock)
-cd packages/server && GORAL_RPC=http://127.0.0.1:8783 npx tsx src/main.ts   # API + web + VRF keeper on :8780
-scripts/fork-down.sh
+
+Use Node 22.12+ with the pinned pnpm version, Git submodules, Base Foundry (`base-forge` and `base-anvil` in `~/.foundry/bin`), `cast` on PATH and Chromium for Playwright. The contract suite reads Base archive state at block 63,731,900. The session below creates a local fork, builds the web app, runs the browser tour and API suite, and stops its processes.
+
+```sh
+git submodule update --init packages/contracts/lib/forge-std packages/contracts/lib/openzeppelin-contracts
+pnpm install --frozen-lockfile
+pnpm exec playwright-core install chromium
+pnpm test && pnpm typecheck
+pnpm test:contracts
+E2E_NO_AGENT=1 E2E_TOUR=1 sh scripts/e2e-session.sh
 ```
-Or in Docker: `docker compose up -d --build` ([docs/SYSTEM-DESIGN.md](docs/SYSTEM-DESIGN.md)).
+
+For the interactive demo, follow the two-terminal instructions in the recording brief. The cost-free run stores its receipts and screenshots in `test-results/no-agent/`. It checks chat's Setup required state. The earlier full run includes a credentialed model response. [Film brief](docs/FILM-BRIEF.md) · [Test results](TESTING.md) · [AI usage](AI_USAGE.md)
 
 ## Layout
 `packages/contracts` (Goral, GoralCircles, GoralSocial, GoralRenderer) · `packages/core` (config, odds, VRF math) ·
