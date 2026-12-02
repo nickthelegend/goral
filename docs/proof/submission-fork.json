@@ -1,0 +1,283 @@
+{
+  "ranAt": "2026-12-02T22:21:47.483Z",
+  "network": "base-anvil fork of Base mainnet",
+  "forkHead": 65297726,
+  "goral": "0xF239C1A7571FD5837EA994D9545ED756Cc02A4aD",
+  "circles": "0xdFBa5a610a6A3828Bdf68bE0ebF9D8058d140Bc2",
+  "social": "0xe9e15091BE1A2AAbcCC52370978461f0aB5B578f",
+  "user": "0x89a37B9ee9534e3F4cb9bDcD90E7a7dB0a29ed9C",
+  "passed": 30,
+  "total": 30,
+  "rows": [
+    {
+      "n": 1,
+      "step": "Server healthy on a Base fork; Goral, Circles and Social deployed; VRF on Chainlink's coordinator",
+      "ok": true,
+      "detail": "Goral 0xF239C1A7571FD5837EA994D9545ED756Cc02A4aD, fork block 65297634, VRF 0xd5D517aBE5cF79B7e95eC98dB0f0277788aFF634 sub 432709476103…, our own proving key on the real coordinator (fork only)"
+    },
+    {
+      "n": 2,
+      "step": "Packs: four Foil series at EV 92.13% and two holders-only perks at 97.05%, all covered by the vault",
+      "ok": true,
+      "detail": "NVIDIA Foil covers 1, Tesla Foil covers 3, SpaceX Foil covers 3, Apple Foil covers 3; perks: NVIDIA Holders (NVDA holders), Tesla Holders (TSLA holders)"
+    },
+    {
+      "n": 3,
+      "step": "Chainlink: every equity feed on Base read live, and each pack stock's last rounds",
+      "ok": true,
+      "detail": "13 feeds (NVDA $151.47, TSLA $425.06, GOOGL $291.21, SPCX $138.94, AAPL $352.26, …); NVDA 60 rounds"
+    },
+    {
+      "n": 4,
+      "step": "Fork faucet funds four fresh wallets (ETH set, USDC moved from a real holder)",
+      "ok": true,
+      "detail": "user 0x89a37B9ee9534e3F4cb9bDcD90E7a7dB0a29ed9C has 25 USDC"
+    },
+    {
+      "n": 5,
+      "step": "Geo gate: US visitor refused (451), no statement refused (451), statement accepted",
+      "ok": true,
+      "detail": "US 451 (geo_blocked), no statement 451, allowed 200"
+    },
+    {
+      "n": 6,
+      "step": "Rip NVIDIA: USDC only, a real VRF request, the keeper's proof verified by the coordinator, five cards minted",
+      "ok": true,
+      "detail": "pack 6, request 422373813305…: #12 r1, #13 r0, #14 r0, #15 r0, #16 r0; ETH spent only on gas (0.000435)",
+      "txs": [
+        "0x869142436ad85d070d788e4c008bf30eafb6ec63a3a4f2b244430abb67941590",
+        "0x2f9fd8043d83952f0ba607416de7602120fd74ffa1b9a058cc71ac8ef406e5d9"
+      ]
+    },
+    {
+      "n": 7,
+      "step": "The buy carries the Base Builder Code (ERC-8021), read back from the tx input",
+      "ok": true,
+      "detail": "codes [\"bc_goral_fork\"] in 0x869142436ad85d070d788e4c008bf30eafb6ec63a3a4f2b244430abb67941590"
+    },
+    {
+      "n": 8,
+      "step": "Flip: each card's VRF proof re-checked off chain, then word → roll → rarity; all match",
+      "ok": true,
+      "detail": "proof ok; #12 roll 773000 → Uncommon; #13 roll 72009 → Common; #14 roll 670179 → Common; #15 roll 598719 → Common; #16 roll 439990 → Common"
+    },
+    {
+      "n": 9,
+      "step": "Rip Tesla and SpaceX packs (for the Musk-verse set)",
+      "ok": true,
+      "detail": "Tesla pack 7, SpaceX pack 8",
+      "txs": [
+        "0x2e11c80ad9bc7c3e6316d275b30730247b80802e14524a76d8b7c8d0ee974ce2",
+        "0x7a56255be305e901745d91a6b8428aba6b1024f92dbdf9aad2ca28f0d7fce88b"
+      ]
+    },
+    {
+      "n": 10,
+      "step": "Claim the Musk-verse set: each card gains 10% more stock from the free reserve",
+      "ok": true,
+      "detail": "TSLA #17 23525→25877, SPCX #22 71973→79170 units",
+      "txs": [
+        "0x287217bac6fdb779bb2d8bf9d44117d0f4960c1f03b120692b62c8b5dac8f0e3"
+      ]
+    },
+    {
+      "n": 11,
+      "step": "Redeem: burning a card sends its NVDAc to the holder",
+      "ok": true,
+      "detail": "card #12 burned, user received 0.00131967 NVDAc",
+      "txs": [
+        "0xad8ec0520199657d75b074143a3a448f000d398f0ff68c3b045f80de04445c30"
+      ]
+    },
+    {
+      "n": 12,
+      "step": "Instant sell: a card's stock swapped to USDC through KyberSwap in one call, at least the quoted minimum",
+      "ok": true,
+      "detail": "card #14: quoted $0.0998, minimum $0.0948, received $0.0998 USDC",
+      "txs": [
+        "0xcd8d30334c592c38af4d5e5667425f5b331f2aea119a29d53a5fe969985a91f7"
+      ]
+    },
+    {
+      "n": 13,
+      "step": "Trade: a card sent to a friend; the friend redeems it; the old holder cannot",
+      "ok": true,
+      "detail": "card #13 → 0x6b0Be20183961Ff6736fB57B3622A2a857447f12, redeemed by the friend",
+      "txs": [
+        "0x18a4343088c4fb48c866beb1e0708ad53ff2f6ed6b6eb00d8b609c232da7d0a2",
+        "0x51a1f2a69bc7a8a648e4d69685374f427af925167f28766e8744c7d493f12c23"
+      ]
+    },
+    {
+      "n": 14,
+      "step": "Basenames: a name resolves on Base for gifting (jesse.base.eth)",
+      "ok": true,
+      "detail": "jesse.base.eth → 0x2211d1D0020DAEA8039E46Cf1367962070d77DA9"
+    },
+    {
+      "n": 15,
+      "step": "Reactions on chain: two wallets react to a pull; the feed and leaderboards show it",
+      "ok": true,
+      "detail": "pack 6: 🔥 1, 🐐 1; 5 top pulls, 2 binders ranked",
+      "txs": [
+        "0xff2b9bf72962b1fd7c44aae7d781de2dec4044dd82c914beb6e377a14f70ca6d",
+        "0x5e9fd9b28b1efcc8d83ca40badd58393151b119d8e904d455c605431dec6fdf4"
+      ]
+    },
+    {
+      "n": 16,
+      "step": "Share: the pull as a 1200x630 meme card, a share page with OG and Farcaster mini-app tags, the manifest",
+      "ok": true,
+      "detail": "PNG 214165 bytes 1200x630; share page with og:image + fc:miniapp; manifest for eip155:8453"
+    },
+    {
+      "n": 17,
+      "step": "Partners: BaseStonk community coins for each stock and the Coinbase tokenized-stock registry, live",
+      "ok": true,
+      "detail": "BaseStonk coins: NVDA 206, TSLA 41, SPCX 95, AAPL 51; Coinbase registry 445 stocks, all four of Goral's listed"
+    },
+    {
+      "n": 18,
+      "step": "x402: the rip endpoint answers 402 with USDC-on-Base terms",
+      "ok": true,
+      "detail": "402, payment-required header present"
+    },
+    {
+      "n": 19,
+      "step": "x402: an agent wallet with only USDC (no ETH) pays and rips an Apple pack",
+      "ok": true,
+      "detail": "pack 9 bought by the relay for 0x848A2f84De977D193E8F0f6F6C07Ccb6067C8cbB; 5 cards; USDC settled",
+      "txs": [
+        "0xfc546c6a8dbd39b5e86208c02c6eb57e828b9ae5079dde021f8d78a341e86efe",
+        "0x48dcb19585ec17dfff0d988876c7a14eaa5654076e71874c7d5918ba2baf2120"
+      ]
+    },
+    {
+      "n": 20,
+      "step": "MCP: goral_packs and goral_verify_card over the MCP protocol",
+      "ok": true,
+      "detail": "9 tools (goral_packs, goral_odds, goral_binder, goral_verify_card, goral_recent_pulls, goral_leaderboards, goral_gifts, goral_sell_quote, goral_rip); verify match true"
+    },
+    {
+      "n": 21,
+      "step": "Agent: missing credentials produce a setup message",
+      "ok": true,
+      "detail": "No model credential supplied. The chat returned Setup required."
+    },
+    {
+      "n": 22,
+      "step": "Paymaster proxy: refuses calls outside Goral/USDC; says Setup required without CDP_API_KEY",
+      "ok": true,
+      "detail": "outside target 400; Goral target 503 (Setup required: CDP_API_KEY)"
+    },
+    {
+      "n": 23,
+      "step": "Holder club: join by holding an NVIDIA card, use the perk (a holders-only pack), lose both after selling",
+      "ok": true,
+      "detail": "club 1: carol joined with card #15, ripped holders' pack 10 (3 cards), sold 4 cards, dropped by a third wallet; shared binder 11 cards",
+      "txs": [
+        "0xe578b8b58833e5b180180bf79edba94fc5830beef1013b590fa1ac0987d3d158",
+        "0x605d138418934ee82ca3c1545e41cc8fb0570e7e6f995c1a35b3b014611a5607",
+        "0xb5fb0b7a30298cc2db4bce6cd1817cd7f8626b0815e310ada7e339832097b6b4"
+      ]
+    },
+    {
+      "n": 24,
+      "step": "Gift a sealed pack, locked two minutes: the friend can't rip early, can after, and owns the cards",
+      "ok": true,
+      "detail": "pack 11 from 0x89a37B… to 0x6b0Be2…: locked → ripped after unlock, 5 cards to the friend",
+      "txs": [
+        "0xefa72a8a592516a1c5e0df3aa4f4c76e595adaff908cf7567e4c6d2da4728c8f",
+        "0xc586589477c8d092eb70bc390f233bfa1cb567fe0edf8818002b17c2e72195e7"
+      ]
+    },
+    {
+      "n": 25,
+      "step": "Time-locked card gift: claimed after it unlocks, not before",
+      "ok": true,
+      "detail": "TSLA card #18 held by Goral, then claimed by the friend",
+      "txs": [
+        "0x5fc0f30f8a960ff3d8402dbe6cc1e0ad7a1dc91ec394d2cd636269890e8584cf",
+        "0x79936b2d384aa40e226ca0106b8e88148d7af44c3f6646c558f09b9d98799b80"
+      ]
+    },
+    {
+      "n": 26,
+      "step": "Secret Santa: three wallets join, Chainlink VRF deals one cycle, nobody gets their own pack, a receiver rips",
+      "ok": true,
+      "detail": "circle 1: 0x6b0B→0x89a3, 0x43E6→0x6b0B, 0x89a3→0x43E6; the user ripped pack 13 (5 cards)",
+      "txs": [
+        "0x290150d4d187e777daa627ef6c40f41fe10b43cda2dd34a1d9bf929e4d1609e2",
+        "0xf21ab375d1b094839cc4a4b2bdbb616576dcf9e1993ff0b8ac5f537410016fe7",
+        "0x106a0d5246f99afc18897731c5fcc7da9ad40b7a7d6b3e7d0066da16e74926e7"
+      ]
+    },
+    {
+      "n": 27,
+      "step": "A limited drop consumes one edition, the buyer can sell its intact card on the market",
+      "ok": true,
+      "detail": "Edition 2/100, card #45, 65983 units delivered",
+      "txs": [
+        "0x5318b33d673a11ea440f874feb75305ac1e644d4b4b39c0134d672fc6a29c6ea",
+        "0xdb707434ebd44239937c3d71c0eb533705bfdaaf496d4c03c922be6fe382bb7e",
+        "0x03468a090616de5f180fe7391a87e639abfdfd7b09f889f5898cb4e477d70566"
+      ]
+    },
+    {
+      "n": 28,
+      "step": "Burn five matching cards; Flip verifies the winning input and upgraded rarity",
+      "ok": true,
+      "detail": "Input #26 → Uncommon #50",
+      "txs": [
+        "0x27a0df63fd647af705ef840724823e04fffb3bcd1fa5c9f32c70a5386a1e7ab1",
+        "0xf1d0c80a44c651b638e7625ffdd91ed3b0ee4e38815351d940aafc1005fe51e1"
+      ]
+    },
+    {
+      "n": 29,
+      "step": "Solvency: for every stock the vault holds at least what cards and open packs are owed",
+      "ok": true,
+      "detail": "NVDA 23.0984 ≥ 13.2079; TSLA 8.2366 ≥ 0.0024; SPCX 25.1592 ≥ 14.4019; AAPL 9.9647 ≥ 0.0017"
+    },
+    {
+      "n": 30,
+      "step": "Expired gift: unripped 60 days after unlocking, the giver reclaims every cent and the recipient can't rip",
+      "ok": true,
+      "detail": "pack 17: $1.00 back to the giver; the recipient's rip now reverts",
+      "txs": [
+        "0x939c8c425bfcf4372a630bb06f6a4588e6f41fa69fd54f897f9ac84725a67274",
+        "0x5af2187145fc15b0a2d9b44bd605b702d9d807f8bf334d62dceb3e8f8493283c"
+      ]
+    }
+  ],
+  "deployment": {
+    "network": "fork",
+    "chainId": 8453,
+    "deployBlock": 65297560,
+    "goral": "0xF239C1A7571FD5837EA994D9545ED756Cc02A4aD",
+    "circles": "0xdFBa5a610a6A3828Bdf68bE0ebF9D8058d140Bc2",
+    "social": "0xe9e15091BE1A2AAbcCC52370978461f0aB5B578f",
+    "renderer": "0xcbBba8FADc1f58D56978a96ffC350B8e653Bf43D",
+    "badges": "0xa1229e78D63A29bD8CCe266218a8DD52f8412F5e",
+    "market": "0xCc5e3acc83f859a79A9C7E01aAE79C5FC8749597"
+  },
+  "upstreamForkBlock": 65297556,
+  "command": "E2E_NO_AGENT=1 E2E_TOUR=1 sh scripts/e2e-session.sh",
+  "browserSteps": [
+    "phone: landing",
+    "phone: packs shelf, fork wallet, test USDC",
+    "phone: odds sheet",
+    "phone: rip (tear, statement, Chainlink VRF, reveal, total)",
+    "phone: binder, card sheet, instant sell",
+    "phone: gift a sealed pack to a Basename, time-locked",
+    "phone: Secret Santa circle",
+    "phone: community feed, react on chain",
+    "collector: live edition, trade-up, verified result, badge and market at both widths",
+    "desktop: landing (full page)",
+    "desktop: packs",
+    "desktop: a holders club, created and opened",
+    "desktop: leaderboards",
+    "desktop: flip (VRF proof re-checked)",
+    "shared pull opens the original pack and its proof at both widths"
+  ]
+}

@@ -16,12 +16,12 @@ Start a fresh fork using the commands below. Local IDs belong to that session. F
 
 | Claim | What to open or run | What to check |
 |---|---|---|
-| This is a Base fork | `curl -fsS localhost:8780/api/health` | `network=fork`, a block number, Goral address and fork VRF fulfiller. [Execution record](docs/proof/fork-e2e.json) |
+| This is a Base fork | `curl -fsS localhost:8780/api/health` | `network=fork`, a block number, Goral address and fork VRF fulfiller. [Execution record](docs/proof/submission-fork.json) |
 | The $1 Foil pack publishes its odds | `curl -fsS localhost:8780/api/packs` | Read `evBps=9213`, each rarity’s weight, token address and reserve. [Contract](packages/contracts/src/GoralState.sol) |
 | A friend can check a shared pull | Open a pack, visit `/share/<packId>`, then select **Verify draw** | The link opens that pack. Flip re-derives the card’s word, roll and rarity and checks the coordinator proof. [Verifier](packages/server/src/reads.ts) |
-| A sealed gift reaches its recipient or refunds its giver | Read rows 24 and 30 | Recipient-only unlock and the full 60-day refund, with transaction hashes. [Gift receipts](docs/proof/fork-e2e.json) |
-| Holder clubs enforce their perk | Read row 23 | A holder joins, buys the holder series, sells the last card and loses eligibility. [Club receipts](docs/proof/fork-e2e.json) |
-| A collector can sell or redeem | Inspect rows 11–13, 27 and 29 | Check token transfers, minimum USDC received, intact card ownership and vault coverage. [Receipts](docs/proof/fork-e2e.json) |
+| A sealed gift reaches its recipient or refunds its giver | Read rows 24 and 30 | Recipient-only unlock and the full 60-day refund, with transaction hashes. [Gift receipts](docs/proof/submission-fork.json) |
+| Holder clubs enforce their perk | Read row 23 | A holder joins, buys the holder series, sells the last card and loses eligibility. [Club receipts](docs/proof/submission-fork.json) |
+| A collector can sell or redeem | Inspect rows 11–13, 27 and 29 | Check token transfers, minimum USDC received, intact card ownership and vault coverage. [Receipts](docs/proof/submission-fork.json) |
 | Review mobile and desktop | `E2E_NO_AGENT=1 E2E_TOUR=1 sh scripts/e2e-session.sh` | The Chromium tour drives the UI at 375 and 1440 px. [Screenshots](docs/shots) · [Test results](TESTING.md) |
 
 ## Why it's different

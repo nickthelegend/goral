@@ -9,6 +9,37 @@ coordinator** (impersonating its owner Safe, fork only). Fulfillments carry real
 `packages/core/src/vrf.ts`, and the coordinator verifies them on chain exactly as it does for Chainlink's nodes. A forged
 proof is rejected (`test_attack_forgedProofRejectedByCoordinator`).
 
+## Submission verification · December 3, 2026 (IST)
+
+**105 of 105 checks passed.** The fork receipt collection ended December 2 at 22:21:47 UTC (December 3 at 03:51 IST). The final run forked Base at block 65,297,556 and ended at local block 65,297,726. Contract bytecode, six local addresses, transaction hashes, results and UI step names can be checked from the code and the run record. [Fork receipts and Chromium results](docs/proof/submission-fork.json) · [Contract source](packages/contracts/src)
+
+| Suite | Result | Reproduce |
+|---|---:|---|
+| Foundry, pinned Base state at block 63,731,900 | 38/38 | `pnpm test:contracts` |
+| Core | 8/8 | `pnpm --filter @goral/core test` |
+| HTTP server | 11/11 | `pnpm --filter @goral/server test` |
+| MCP over in-memory transport | 3/3 | `pnpm --filter @goral/mcp test` |
+| End to end, fresh Base fork | 30/30 | `E2E_NO_AGENT=1 E2E_TOUR=1 sh scripts/e2e-session.sh` |
+| Chromium product tour, 375 and 1440 px | 15/15 | Same command. The UI runs before the time-dependent API checks. |
+
+All four TypeScript workspaces passed `pnpm typecheck` and the Vite production build passed. Row 10 validates that claiming a set grows current holdings while preserving the pack receipt. Row 21 validates the missing-credential chat message. This cost-free run uses no paid model API. The earlier credentialed run includes a real odds-tool response. [Current record](docs/proof/submission-fork.json) · [Earlier full-agent record](docs/proof/fork-e2e.json)
+
+The shared pack opened at its own ID and linked to a verified card at both widths. Additional browser checks followed the fairness anchors, Tesla’s shelf link and the NVIDIA club’s holder-series link at both widths. The original long hash on the proof page now wraps. Measured horizontal overflow was 0 px at each width. [375 px proof page](docs/shots/25-draw-proof-375.jpg) · [1440 px proof page](docs/shots/25-draw-proof-1440.jpg)
+
+### Live URLs checked
+
+| Service | Observed result |
+|---|---|
+| [Quest](https://www.base.org/stocksmaxxing), [rules](https://www.base.org/stocksmaxxing/rules), [linked application](https://docs.google.com/forms/d/e/1FAIpQLSeS8uKavZzuH9-vB6bq3oaOsnxTDsrcLtekLBipzW-9x2A3HQ/viewform) | HTTP 200. Deadline and form discrepancy appear in the [audit](docs/SUBMISSION-GAPS.md). |
+| [Public repo](https://github.com/nickthelegend/goral) and [raw public receipts](https://raw.githubusercontent.com/nickthelegend/goral/fdf96097db21b4d4fd516f9c728b2fd9fad1c848/docs/proof/fork-e2e.json) | HTTP 200, public main at fdf9609 and 28/28 baseline checks. |
+| [Coinbase stocks](https://api.coinbase.com/v1/tokenized-stocks?page_size=500) and [chain registry](https://api.coinbase.com/v1/tokenized-stocks/chains) | HTTP 200, 445 registry records at check time, chain list contained 8453. |
+| [BaseStonk NVIDIA community pairs](https://api.basestonk.io/api/v1/launchpad/tokens?pair=0xb20000000000000000000078ee7ce2fE4908108C&limit=1) | HTTP 200, 206 pairs at check time. These are registry figures from the partner. |
+| [Base Sepolia RPC](https://sepolia.base.org) | JSON-RPC returned chain ID 84532. All eight configured token/feed addresses returned empty bytecode. [Pinned snapshot](docs/proof/base-sepolia.json) |
+| Base mainnet RPC and contract explorer | Read-only RPC returned bytecode at the 11 addresses in the README, and their Blockscout address pages returned 200. [Dependency table](README.md#deployments) |
+| Local `http://127.0.0.1:8780` | Home, health, packs, stats, registry, partner API, pack share image/page and card-proof endpoints served the running fork. Seven series were listed. The fork and server stopped after the run. |
+
+**BLOCKED for a public deployment.** Nick needs issuer-confirmed Base Sepolia stock inventory, feeds, a designated test-funded signer, VRF funding, test USDC and a sell route. The public demo, genuine entrant details, dated posts and form receipt are tracked separately. [Testnet check](docs/proof/base-sepolia.json) · [Entrant handoff](docs/NICK.md)
+
 ## Collector release · December 1
 
 The locked Foundry run (`pnpm test:contracts`) passed **38/38** at Base block 63,731,900, including a mixed-stock trade fulfilled through Chainlink’s coordinator. Six new tests cover the draw and stock reservation, invalid inputs, timeout restoration, escrow settlement and redemption, the lifetime drop cap and time boundaries, and the soulbound achievement. Core and server units passed **8/8** and **9/9**. All four TypeScript workspaces passed typechecking. Goral’s runtime is **21,960 bytes**.
