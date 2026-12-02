@@ -257,6 +257,7 @@ async function slide(page, sel) {
       await noOverflow(page, 'shared pull');
       await link.click();
       await page.locator('.verdict.ok').waitFor({ timeout: 40_000 });
+      await noOverflow(page, 'draw proof');
     }
   });
   await ctx.close();

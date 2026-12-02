@@ -627,3 +627,12 @@ main.app{min-height:calc(100vh - 64px)}
 .drop-clock {display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;color:var(--accent);margin:16px 0}
 .collection .btn,.collection-links .btn,.collection-form .btn {min-height:44px}
 .trade-proof {margin-top:18px}
+
+.odds-hash { overflow-wrap: anywhere }
+.l-status a, .l-foot-links a, .buybox a.fine, .layout-rail .link, .coin-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+}
+label.row:has(input[type=checkbox]) { min-height: 44px }

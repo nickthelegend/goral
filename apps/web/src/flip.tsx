@@ -68,7 +68,7 @@ export function FlipPage({ ctx, id }: { ctx: Ctx; id?: number }) {
                 <tr key={t.name} style={i === v.derived.rarity ? { background: 'var(--accent-soft)', fontWeight: 600 } : undefined}><td><span className="dotc" style={{ background: RARITY_COLORS[i] }} />{t.name}</td><td className="mono">{t.from.toLocaleString('en-US')} – {t.to.toLocaleString('en-US')}</td><td className="r">{t.mult}</td></tr>
               ))}</tbody>
             </table>
-            <p className="fine" style={{ marginTop: 10 }}>Odds hash {v.oddsHash}, fixed when "{v.series}" was created.</p></>}
+            <p className="fine odds-hash" style={{ marginTop: 10 }}>Odds hash {v.oddsHash}, fixed when "{v.series}" was created.</p></>}
           </section>
         </div>
       )}

@@ -91,7 +91,7 @@ export function Packs({ ctx, onRip, initialId }: { initialId?: number; ctx: Ctx;
             {coins.err ? <ErrorNote err={coins.err} /> : !coins.v ? <Skel h={160} /> : (
               <>
                 <p className="fine" style={{ marginTop: 4 }}>{coins.v.total.toLocaleString('en-US')} coins paired with {p.stock.symbol} on BaseStonk, biggest first.</p>
-                <ul style={{ listStyle: 'none', padding: 0, margin: '12px 0 0' }}>
+                <ul className="coin-list" style={{ listStyle: 'none', padding: 0, margin: '12px 0 0' }}>
                   {coins.v.coins.slice(0, 5).map((c) => (
                     <li key={c.address} className="between" style={{ padding: '8px 0', borderBottom: '1px solid var(--line-2)' }}>
                       <a href={c.url} target="_blank" rel="noreferrer" style={{ fontWeight: 600 }}>{c.symbol}</a>
