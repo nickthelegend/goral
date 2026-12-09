@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { api, plural, short, until, usd, who, type GiftPack, type Pack } from './api.ts';
-import { cancelCardGiftCall, claimCardCall, createCircleCall, drawCircleCall, giftPackCalls, joinCircleCalls, reclaimGiftCall } from './tx.ts';
+import { cancelCardGiftCall, claimCardCall, createCircleCall, drawCircleCall, giftPackCalls, joinCircleCalls, packIdOf, reclaimGiftCall } from './tx.ts';
 import { Empty, ErrorNote, Icon, PackArt, Skel, Tx, useLive } from './ui.tsx';
 import type { Ctx } from './App.tsx';
 
@@ -109,6 +109,8 @@ function Send({ ctx, onSent }: { ctx: Ctx; onSent: () => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [told, setTold] = useState<string | null>(null);
   if (!ctx.wallet) return <Empty art="gift" title="Connect to send a gift" action={<button className="btn accent" onClick={ctx.connect}>Connect a wallet</button>} />;
   const look = async () => {
     setResolved(null); setErr(null);
@@ -124,6 +126,11 @@ function Send({ ctx, onSent }: { ctx: Ctx; onSent: () => void }) {
       const unlock = when ? Math.floor(new Date(when).getTime() / 1000) : 0;
       const rs = await ctx.wallet!.send(await giftPackCalls(ctx.health!, ctx.wallet!, series!.id, series!.priceUsd, addr, unlock));
       setDone(rs[rs.length - 1]!.transactionHash);
+      // a note the giver can pass on: which pack, when it opens, and where they open it (only facts from the receipt)
+      const pid = packIdOf(rs);
+      const opens = unlock ? ` It opens ${new Date(unlock * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}.` : '';
+      setNote(`I sent you a sealed ${series!.stock.name} pack on Goral${pid != null ? ` (pack #${pid})` : ''}: five cards, each holding real ${series!.stock.symbol}.${opens} Connect ${to} and open it: ${location.origin}/#gifts`);
+      setTold(null);
       onSent();
     } catch (e) { setErr(e); } finally { setBusy(false); }
   };
@@ -148,6 +155,14 @@ function Send({ ctx, onSent }: { ctx: Ctx; onSent: () => void }) {
         <button className="btn accent lg" disabled={!series || !to || busy} onClick={() => void send()}>{busy ? <span className="spin" /> : null}Send a sealed {series?.stock.name ?? ''} pack · {usd(series?.priceUsd)}</button>
         <ErrorNote err={err} />
         {done && <p className="note ok">Sent. It's in their inbox; you'll see it under Sent. <Tx hash={done} network={ctx.health!.network} /></p>}
+        {done && note && (
+          <button type="button" className="btn line" onClick={async () => {
+            try {
+              if (navigator.share) { await navigator.share({ title: 'A sealed Goral pack', text: note }); setTold('Shared'); }
+              else { await navigator.clipboard.writeText(note); setTold('Note copied'); }
+            } catch { /* the share sheet was dismissed */ }
+          }}>{told ?? 'Tell them'}</button>
+        )}
       </div>
       <div className="panel dark">
         <GiftWrap stock={series?.stock.key ?? 'NVDA'} state={done ? 'wrapped' : busy ? 'wrapping' : 'open'} tag={done || busy ? `To ${to}${when ? ` · opens ${new Date(when).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''}` : undefined} />
