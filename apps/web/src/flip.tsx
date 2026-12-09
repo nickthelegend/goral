@@ -33,7 +33,11 @@ export function FlipPage({ ctx, id }: { ctx: Ctx; id?: number }) {
       {busy && <Skel h={300} />}
       {v && (
         <div style={{ display: 'grid', gap: 16, paddingBottom: 40 }}>
-          <div className={`verdict ${v.match ? 'ok' : 'bad'}`}>{v.match ? '✓' : '✗'} Card #{v.card} re-derived: <span className="dotc" style={{ background: RARITY_COLORS[v.derived.rarity], marginLeft: 6, marginRight: 4 }} />{v.derived.name}. {v.match ? 'Matches the card on chain.' : `On chain it says ${v.onChain.name}.`}</div>
+          <div className={`verdict ${v.match ? 'ok' : 'bad'}`} role="status">
+            <span aria-hidden="true" className="verdict-mark">{v.match ? '✓' : '✗'}</span>
+            {/* one text block, so the line wraps as a sentence on phones instead of splitting into flex columns */}
+            <span>Card #{v.card} re-derived: <span className="dotc" style={{ background: RARITY_COLORS[v.derived.rarity], marginLeft: 2, marginRight: 6 }} />{v.derived.name}. {v.match ? 'Matches the card on chain.' : `On chain it says ${v.onChain.name}.`}</span>
+          </div>
           <section className="panel">
             <h3>1 · The VRF proof</h3>
             <div className="proof" style={{ marginTop: 10 }}>
