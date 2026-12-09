@@ -2,9 +2,9 @@
 
 Goral lets collectors give someone a sealed pack of stock-backed cards. On a **local fork of Base mainnet**, a $1 test-USDC Foil pack opens into five NFTs. Each holds an amount of Coinbase tokenized stock set by a Chainlink VRF draw. The recipient can check the draw, join a holder club or redeem the card for its stock units.
 
-**Judge the working prototype** in the Meme and Community Economies track. The official receipt deadline is **December 12, 2026 at 23:59 UTC**. The public release checklist and recording walkthrough are in the submission packet. [Submission copy](SUBMISSION.md) · [Recording brief](docs/FILM-BRIEF.md) · [Quest FAQ](https://www.base.org/stocksmaxxing)
+**Judge the working prototype** in the Meme and Community Economies track. The official receipt deadline is **December 12, 2026 at 23:59 UTC**. The public release checklist and recording walkthrough are in the submission packet. [Submission form](HACKATHON_SUBMISSION_FORM.md) · [Evidence copy](SUBMISSION.md) · [Film plan](docs/FILM-PLAN.md) · [X post drafts](docs/X-POSTS.md) · [Quest FAQ](https://www.base.org/stocksmaxxing)
 
-*Goral* (גורל) is Hebrew for "lot" or "fate", as in drawing lots. It is also a small mountain goat (our mascot).
+*Goral* (גורל) is Hebrew for "lot" or "fate", as in drawing lots. It is also a small mountain goat, one of the four mascot options Nick is choosing from; until he picks, the mark is a lavender ג.
 
 | | |
 |---|---|
