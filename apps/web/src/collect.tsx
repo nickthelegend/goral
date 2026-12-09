@@ -1,5 +1,5 @@
 /* Copyright (c) 2026 Nivesh Gajengi. MIT License. */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatUnits } from 'viem';
 import { api, RARITY, RARITY_COLORS, type Pack } from './api.ts';
 import type { Ctx } from './App.tsx';
@@ -67,6 +67,14 @@ export function TradePage({ ctx }: { ctx: Ctx }) {
   const [result, setResult] = useState<number | null>(null);
   const [status, setStatus] = useState('');
   const cards = ctx.binder?.cards.filter((c) => c.rarity === tier) ?? [];
+  // open on the first rarity the binder can actually trade up (five or more cards), once it loads
+  const picked = useRef(false);
+  useEffect(() => {
+    if (picked.current || !ctx.binder) return;
+    picked.current = true;
+    const ready = RARITY.slice(0, -1).findIndex((_, i) => ctx.binder!.cards.filter((c) => c.rarity === i).length >= 5);
+    if (ready > 0) setTier(ready);
+  }, [ctx.binder]);
   async function draw() {
     if (!ctx.wallet || !ctx.health) return;
     setBusy(true); setErr(null); setResult(null); setStatus('');
@@ -95,11 +103,11 @@ export function TradePage({ ctx }: { ctx: Ctx }) {
     {status && <p role="status" className="note">{status}</p>}
     {result && <p role="status" className="note ok">Drew card #{result}. <a href={`#flip/${result}`}>Verify the trade on Flip →</a></p>}
     {!ctx.wallet ? <Empty art="card" title="Choose cards from your binder" action={<button className="btn accent" onClick={ctx.connect}>Connect a wallet</button>} /> :
-      !ctx.binder ? <Skel h={220} /> : <section className="panel collection-form"><label htmlFor="trade-tier">Input rarity</label>
+      !ctx.binder ? (ctx.binderErr ? null : <Skel h={220} />) : <section className="panel collection-form"><label htmlFor="trade-tier">Input rarity</label>
         <select className="input" id="trade-tier" value={tier} disabled={busy} onChange={(e) => { setTier(Number(e.target.value)); setIds([]); }}>
           {RARITY.slice(0, -1).map((r, i) => <option key={r} value={i}>{r} → {RARITY[i+1]}</option>)}</select>
         <div className="between"><h3>Select five cards</h3><span className="pill">{ids.length} / 5</span></div>
-        {!cards.length && <p className="muted">Your binder has no {RARITY[tier]} cards.</p>}
+        {cards.length < 5 && <p className="muted">{cards.length ? `You have ${cards.length} of the 5 ${RARITY[tier]} cards a trade-up needs.` : `Your binder has no ${RARITY[tier]} cards.`} <a className="link" href="#packs">Rip a pack</a> or <a className="link" href="#market">buy on the market</a>.</p>}
         <div className="trade-options">{cards.map((c) => <label key={c.id}><input type="checkbox" checked={ids.includes(c.id)}
           disabled={busy || (!ids.includes(c.id) && ids.length === 5)} onChange={(e) => setIds(e.target.checked ? [...ids, c.id] : ids.filter((id) => id !== c.id))} />
           <span>{c.stock.key} #{c.id}</span><small>{c.nextUnits?.toFixed(8)} {c.stock.symbol} if drawn</small></label>)}</div>
