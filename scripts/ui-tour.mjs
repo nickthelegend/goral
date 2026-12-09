@@ -16,7 +16,8 @@ const results = [];
 const step = async (name, fn) => {
   try { await fn(); results.push([name, 'ok']); console.log(`✓ ${name}`); } catch (e) { results.push([name, e.message.split('\n')[0]]); console.log(`✗ ${name}: ${e.message.split('\n')[0]}`); }
 };
-const browser = await chromium.launch();
+// GORAL_BROWSER_CHANNEL=chrome uses the installed Google Chrome (headless, a fresh profile) when Playwright's own build isn't downloaded
+const browser = await chromium.launch(process.env.GORAL_BROWSER_CHANNEL ? { channel: process.env.GORAL_BROWSER_CHANNEL } : {});
 const shot = (page, name, full = false) => page.screenshot({ path: resolve(SHOTS, `${name}.jpg`), type: 'jpeg', quality: 84, fullPage: full });
 const noOverflow = async (page, where) => {
   const o = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
