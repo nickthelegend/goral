@@ -3,7 +3,7 @@
  * Copyright (c) 2026 Nivesh Gajengi. MIT License. */
 import { useEffect, useState } from 'react';
 import { RARITY_COLORS, api, plural, short, usd, type Card, type SellQuote } from './api.ts';
-import { listCalls, claimSetCall, giftCardCall, redeemCall, sellCall } from './tx.ts';
+import { listCalls, claimSetCall, giftCardCall, redeemCall, sellCall, soldUsdcOf } from './tx.ts';
 import { CardView, Empty, ErrorNote, Sheet, Skel, SlideConfirm, Tx, useLive } from './ui.tsx';
 import type { Ctx } from './App.tsx';
 
@@ -133,7 +133,7 @@ function CardSheet({ c, ctx, onClose, onDone }: { c: Card; ctx: Ctx; onClose: ()
               {q && <p className="note">KyberSwap quotes <b>{usd(q.quotedUsdc, 4)}</b> USDC. The sale reverts unless at least <b>{usd(q.minUsd, 4)}</b> comes back ({q.slippageBps / 100}% tolerance). Burning and swapping happen in one transaction.</p>}
               <div style={{ marginTop: 12, display: 'grid', gap: 10 }}>
                 <SlideConfirm disabled={!q} busy={busy} label={q ? <>Slide to sell · at least <b>{usd(q.minUsd, 4)}</b> USDC</> : 'Waiting for a quote…'}
-                  onConfirm={() => void run(async () => { const rs = await ctx.wallet!.send([await sellCall(h, c.id, q!.router, q!.data, q!.minUsdcOut)]); return { text: `Sold card #${c.id} for USDC.`, tx: rs[0]!.transactionHash }; })} />
+                  onConfirm={() => void run(async () => { const rs = await ctx.wallet!.send([await sellCall(h, c.id, q!.router, q!.data, q!.minUsdcOut)]); const got = soldUsdcOf(rs[0]!); return { text: got == null ? `Sold card #${c.id} for USDC.` : `Sold card #${c.id} for ${usd(got, 4)} USDC (at least ${usd(q!.minUsd, 4)} was guaranteed).`, tx: rs[0]!.transactionHash }; })} />
                 <button className="btn line" onClick={() => setMode('info')}>Back</button>
               </div>
             </div>

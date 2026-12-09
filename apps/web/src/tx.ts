@@ -108,6 +108,12 @@ export const tradeIdOf = (receipt: TransactionReceipt) => {
   return Number(event.args.packId);
 };
 
+/** The USDC a sale paid out, read from the contract's own Sold event in the receipt (6 decimals → dollars). */
+export const soldUsdcOf = (receipt: TransactionReceipt): number | null => {
+  const event = parseEventLogs({ abi: goralAbi, logs: receipt.logs, eventName: 'Sold' })[0];
+  return event ? Number(event.args.usdcOut) / 1e6 : null;
+};
+
 export const claimBadge = (h: Health, tier: number, card: number) =>
   call(h.badges!, encodeFunctionData({ abi: badgesAbi, functionName: 'claim', args: [tier, BigInt(card)] }));
 
