@@ -94,17 +94,17 @@ export function App() {
 
   if (page === 'home' || showFairness) return <><Landing ctx={ctx} connectionError={Boolean(healthErr)} />{healthErr != null && <p className="note bad floating-err">The Goral server is unreachable: {(healthErr as Error).message}</p>}</>;
 
-  const links: [string, string][] = [['packs', 'Packs'], ['binder', 'Binder'], ['gifts', 'Gifts'], ['clubs', 'Clubs'], ['feed', 'Community'], ['flip', 'Flip'], ['agent', 'Agent']];
+  const links: [string, string][] = [['packs', 'Packs'], ['binder', 'Binder'], ['market', 'Market'], ['gifts', 'Gifts'], ['clubs', 'Clubs'], ['feed', 'Community'], ['flip', 'Flip'], ['agent', 'Agent']];
   return (
     <>
       <nav className="nav" aria-label="Main">
         <div className="wrap">
           <a className="brand" href="#"><Logo />goral<i>.</i></a>
-          <div className="nav-links">{links.map(([k, l]) => <a key={k} href={`#${k}`} className={navPage === k || (k === 'clubs' && page === 'club') ? 'on' : ''}>{l}</a>)}</div>
+          <div className="nav-links">{links.map(([k, l]) => { const on = (page === 'market' ? 'market' : navPage) === k || (k === 'clubs' && page === 'club'); return <a key={k} href={`#${k}`} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}>{l}</a>; })}</div>
           <div className="nav-right">
             {health && <span className="netpill"><span className="pulse"><i /></span>{health.network === 'fork' ? 'Base mainnet fork' : 'Base'}</span>}
             {wallet ? (
-              <span className="wallet-chip"><span>{binder?.name ?? short(wallet.address)}</span>{usdc != null && <b>{usd(usdc)}</b>}<span className="avatar" aria-hidden="true" /></span>
+              <a className="wallet-chip" href="#profile" title="Your showcase"><span>{binder?.name ?? short(wallet.address)}</span>{usdc != null && <b>{usd(usdc)}</b>}<span className="avatar" aria-hidden="true" /></a>
             ) : <button className="btn bone sm" onClick={connect}>Connect</button>}
           </div>
         </div>

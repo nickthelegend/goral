@@ -87,7 +87,8 @@ img{display:block;max-width:100%}
 .nav-links a.on{color:var(--on-stage);background:var(--stage-3)}
 .nav-right{display:flex;gap:10px;align-items:center}
 .netpill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid var(--stage-line);font-size:12.5px;color:var(--on-stage-2);white-space:nowrap}
-.wallet-chip{display:inline-flex;align-items:center;gap:10px;padding:5px 6px 5px 14px;border-radius:999px;background:var(--stage-3);font-size:13.5px}
+.wallet-chip{display:inline-flex;align-items:center;gap:10px;padding:5px 6px 5px 14px;border-radius:999px;background:var(--stage-3);font-size:13.5px;color:inherit;text-decoration:none;transition:background .2s var(--ease)}
+.wallet-chip:hover{background:var(--black-4)}
 .wallet-chip b{font-weight:600}
 .wallet-chip .avatar{width:28px;height:28px;border-radius:50%;background:conic-gradient(from 210deg,var(--accent),var(--r4),var(--r5),var(--accent))}
 @media (max-width:1023px){.nav-links,.netpill{display:none}.nav .wrap{height:56px}}
