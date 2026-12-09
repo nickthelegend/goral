@@ -9,6 +9,16 @@ coordinator** (impersonating its owner Safe, fork only). Fulfillments carry real
 `packages/core/src/vrf.ts`, and the coordinator verifies them on chain exactly as it does for Chainlink's nodes. A forged
 proof is rejected (`test_attack_forgedProofRejectedByCoordinator`).
 
+## December 9, 2026 · unit suites after the polish round
+
+| Suite | Result | Reproduce |
+|---|---:|---|
+| Core (odds tables, draw boundaries, series and sets, Builder Codes, VRF math) | 23/23 | `pnpm --filter @goral/core test` |
+| HTTP server (geo gate, paymaster, RPC and key handling, agent tool safety, share cards) | 16/16 | `pnpm --filter @goral/server test` |
+| MCP over in-memory transport (tools, address check, Setup required, spending opt-in, server errors) | 5/5 | `pnpm --filter @goral/mcp test` |
+| Web (plurals, odds, dollars, times, plain-word errors) | 10/10 | `pnpm --filter @goral/web test` |
+| Foundry, pinned Base state | 38/38 (contracts unchanged since December 3) | `pnpm test:contracts` |
+
 ## Submission verification · December 3, 2026 (IST)
 
 **105 of 105 checks passed.** The fork receipt collection ended December 2 at 22:21:47 UTC (December 3 at 03:51 IST). The final run forked Base at block 65,297,556 and ended at local block 65,297,726. Contract bytecode, six local addresses, transaction hashes, results and UI step names can be checked from the code and the run record. [Fork receipts and Chromium results](docs/proof/submission-fork.json) · [Contract source](packages/contracts/src)
