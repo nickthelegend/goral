@@ -160,7 +160,8 @@ export function mountShare(app: Hono, selfUrl: () => string) {
     if (pc.state === -1) return c.text('Pack not found on this deployment.', 404);
     const best = [...pc.cards].sort((a, b) => b.rarity - a.rarity)[0];
     const title = best ? `${RARITY[best.rarity]} ${best.mult}× ${best.stock} on Goral` : `Goral pack #${id}`;
-    const desc = pc.state === 2 ? `$${(pc.totalUsd ?? 0).toFixed(2)} of real stock from a $${(pc.priceUsd ?? 1).toFixed(2)} pack. Rip your own.` : 'Stock packs on Base.';
+    const desc = pc.state === 2 ? `$${(pc.totalUsd ?? 0).toFixed(2)} of real stock from a $${(pc.priceUsd ?? 1).toFixed(2)} pack, drawn by Chainlink VRF: verify every card, then rip your own.` : 'Stock packs on Base.';
+    const alt = best ? `Goral share card: a ${RARITY[best.rarity]} ${best.mult}× ${best.stock} card from pack #${id}` : `Goral share card for pack #${id}`;
     const u = selfUrl();
     const style = (SHARE_STYLES as readonly string[]).includes(c.req.query('style') ?? '') ? c.req.query('style')! : 'flex';
     const cap = cleanCaption(c.req.query('caption'));
@@ -168,7 +169,8 @@ export function mountShare(app: Hono, selfUrl: () => string) {
     const embed = JSON.stringify({ version: '1', imageUrl: img, button: { title: 'View this pull', action: { type: 'launch_miniapp', name: 'Goral', url: `${u}/#pull/${id}`, splashImageUrl: `${u}/art/brand/icon.png`, splashBackgroundColor: '#120f19' } } });
     return c.html(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${img}">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${img}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(alt)}">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${img}"><meta name="twitter:image:alt" content="${esc(alt)}">
 <meta name="fc:miniapp" content='${embed.replace(/'/g, '&#39;')}'><meta name="fc:frame" content='${embed.replace(/'/g, '&#39;')}'>
 <meta http-equiv="refresh" content="0; url=${u}/#pull/${id}"></head><body style="background:#120f19;color:#f5f3fa;font-family:sans-serif"><a href="${u}/#pull/${id}">${esc(title)}</a></body></html>`);
   });
