@@ -101,7 +101,7 @@ export function Landing({ ctx, connectionError }: { ctx: Ctx; connectionError: b
             <li>
               <div className="beat-side"><span className="beat-n">01</span><Obj name="pack" size={96} className="beat-obj" /></div>
               <div className="beat-copy"><h3>Tear a pack open.</h3><p>Drag the tear strip: that is the buy, {packs[0] ? usd(packs[0].priceUsd) : '$1'} of USDC for {packs[0]?.cards ?? 5} cards. Each card is an NFT holding real Coinbase tokenized stock; rarity is how much stock goes in, from 0.5× to a 1,000× Grail.</p></div>
-              <div className="beat-live">{packs[0] ? <p className="beat-fig"><b>{(packs[0].evBps / 100).toFixed(2)}%</b><span>expected value per card, computed by the contract from odds frozen at creation. On average you get back less than you pay.</span></p> : <Skel h={90} />}</div>
+              <div className="beat-live">{packs[0] ? <p className="beat-fig"><b>{(packs[0].evBps / 100).toFixed(2)}%</b><span>expected value per card, computed by the contract from odds frozen at creation. On average you get back less than you pay.</span></p> : ctx.packsErr ? <p className="beat-fig"><b>—</b><span>The packs can't be read right now.</span></p> : <Skel h={90} />}</div>
             </li>
             <li>
               <div className="beat-side"><span className="beat-n">02</span><Obj name="dice" size={96} className="beat-obj" /></div>
@@ -111,7 +111,7 @@ export function Landing({ ctx, connectionError }: { ctx: Ctx; connectionError: b
             <li>
               <div className="beat-side"><span className="beat-n">03</span><Obj name="card" size={96} className="beat-obj" /></div>
               <div className="beat-copy"><h3>Keep it, sell it, gift it.</h3><p>Hold the card at the live Chainlink price, sell it for USDC in one tap with a minimum the contract enforces, send it sealed to a Basename, or burn it and the stock is yours.</p></div>
-              <div className="beat-live">{ctx.packs ? <p className="beat-fig"><b>{usd(vaultUsd)}</b><span>of stock in the vault right now, at Chainlink prices. A pack sells only while every card in it could be a Grail.</span></p> : <Skel h={90} />}</div>
+              <div className="beat-live">{ctx.packs ? <p className="beat-fig"><b>{usd(vaultUsd)}</b><span>of stock in the vault right now, at Chainlink prices. A pack sells only while every card in it could be a Grail.</span></p> : ctx.packsErr ? <p className="beat-fig"><b>—</b><span>The vault can't be read right now.</span></p> : <Skel h={90} />}</div>
             </li>
           </ol>
         </section>
@@ -138,7 +138,7 @@ export function Landing({ ctx, connectionError }: { ctx: Ctx; connectionError: b
             </div>
           )}
           <div className="l-packs">
-            {!ctx.packs ? <Skel h={300} /> : packs.map((p) => (
+            {ctx.packsErr ? <ErrorNote err={ctx.packsErr} /> : !ctx.packs ? <Skel h={300} /> : packs.map((p) => (
               <a key={p.id} href={`#packs/${p.id}`} className="l-pack">
                 <PackArt stock={p.stock.key} />
                 <div className="l-pack-meta"><b>{p.name}</b><span>{p.stock.symbol} {usd(p.stock.priceUsd)} · Chainlink</span><span className="l-pack-top">Top pull {p.rarities[7]!.mult.toLocaleString('en-US')}× · 1 in {p.rarities[7]!.oneIn.toLocaleString('en-US')}</span></div>
