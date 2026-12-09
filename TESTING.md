@@ -18,6 +18,8 @@ proof is rejected (`test_attack_forgedProofRejectedByCoordinator`).
 | MCP over in-memory transport (tools, address check, Setup required, spending opt-in, server errors) | 5/5 | `pnpm --filter @goral/mcp test` |
 | Web (plurals, odds, dollars, times, plain-word errors) | 10/10 | `pnpm --filter @goral/web test` |
 | Foundry, pinned Base state | 38/38 (contracts unchanged since December 3) | `pnpm test:contracts` |
+| End to end, fresh Base mainnet fork (block 68,284,185 on the first run) | 30/30, twice | `E2E_NO_AGENT=1 E2E_TOUR=1 sh scripts/e2e-session.sh` |
+| Product tour at 375 and 1440 px, in installed Chrome | 15/15 | the same command with `GORAL_BROWSER_CHANNEL=chrome` |
 
 ## Submission verification · December 3, 2026 (IST)
 
