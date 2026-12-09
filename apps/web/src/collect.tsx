@@ -15,7 +15,10 @@ export function DropClock({ drop, name }: { drop: NonNullable<Pack['drop']>; nam
   }, []);
   const upcoming = now < drop.startsAt;
   const seconds = Math.max(0, (upcoming ? drop.startsAt : drop.endsAt) - now);
-  const clock = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map((v) => String(v).padStart(2, '0')).join(':');
+  // over a day reads as days and hours ("6d 23h"); the last day ticks as hh:mm:ss
+  const days = Math.floor(seconds / 86400);
+  const clock = days > 0 ? `${days}d ${Math.floor(seconds / 3600) % 24}h`
+    : [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map((v) => String(v).padStart(2, '0')).join(':');
   return <div className="drop-clock"><b>{name ?? 'Limited drop'}</b><span>{drop.cap - drop.issued} / {drop.cap} left</span>
     <span>{drop.cap === drop.issued ? 'Sold out' : !seconds ? 'Closed' : `${upcoming ? 'Opens' : 'Ends'} in ${clock}`}</span></div>;
 }
