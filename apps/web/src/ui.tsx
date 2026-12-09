@@ -127,14 +127,21 @@ export function Skel({ h = 80, w = '100%' }: { h?: number; w?: number | string }
 }
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, [onClose]);
+  // focus moves into the sheet when it opens and goes back to whatever opened it when it closes
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    box.current?.focus({ preventScroll: true });
+    return () => opener?.focus?.({ preventScroll: true });
+  }, []);
   return (
     <div className="sheet-bg" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet" ref={box} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
         <div className="between"><h3 style={{ fontSize: 22 }}>{title}</h3><button className="btn line sm" onClick={onClose}>Close</button></div>
         {children}
       </div>
