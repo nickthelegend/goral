@@ -92,8 +92,8 @@ Odds per card (Foil, $1 for 5 cards):
 
 | Contract | Base mainnet | Base mainnet fork (e2e) |
 |---|---|---|
-| Goral | **Not deployed yet.** Waits for Nick's funds and go ([docs/MAINNET.md](docs/MAINNET.md)) | see [docs/proof/fork-e2e.json](docs/proof/fork-e2e.json) |
-| GoralCircles, GoralSocial, GoralRenderer, GoralBadges, GoralMarket | not yet | deployed with Goral by `packages/server/scripts/deploy.ts` |
+| Goral | **BLOCKED:** needs 60 USDC + 0.0035 ETH (≈ $65.70) on the deployer, a Base Builder Code and Nick's go ([budget and command](docs/MAINNET.md)) | see [docs/proof/fork-e2e.json](docs/proof/fork-e2e.json) |
+| GoralCircles, GoralSocial, GoralRenderer, GoralBadges, GoralMarket | **BLOCKED** with Goral (one deploy command makes all six) | deployed with Goral by `packages/server/scripts/deploy.ts` |
 
 What Goral uses on Base mainnet, each checked on chain:
 
