@@ -195,6 +195,7 @@ export function Landing({ ctx, connectionError }: { ctx: Ctx; connectionError: b
             <details><summary>Do I own the stock?</summary><p>Each card is an ERC-721 backed 1:1 by the Coinbase tokenized stock it records. Burn it and the tokens go to your wallet; they carry economic exposure, not shareholder rights.</p></details>
             <details><summary>Who picks the cards?</summary><p>Chainlink VRF v2.5. The coordinator on Base verifies a proof before calling Goral back, and Flip lets anyone redo the draw from public data.</p></details>
             <details><summary>What does selling cost?</summary><p>Selling burns the card and swaps its stock to USDC on KyberSwap's best route in the same transaction. You see the quote and the minimum first; if less comes back, it reverts.</p></details>
+            <details><summary>Who can buy packs?</summary><p>Adults outside the United States and its territories, and outside countries where paid random draws or these stock tokens are restricted. The app checks your country before every purchase, sale and gift claim, and asks you to confirm you are eligible before your first pack. Anyone can browse and verify cards.</p></details>
             <details><summary>What happens to a gift nobody opens?</summary><p>Sixty days after it unlocks, the giver can reclaim every cent, and the stock it locked goes back to the vault.</p></details>
           </div>
         </section>
