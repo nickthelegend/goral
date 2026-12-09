@@ -25,3 +25,27 @@ weights). The Nov 22 brief's split (traction 50%, product 25%, building in publi
 
 ## The film
 Scored separately in [FILM-JUDGE](FILM-JUDGE.md).
+
+## Re-judged December 9 2026
+What changed today: every collector screen fails honestly (trade-up, landing and the error wording itself, with
+Goral's custom reverts in plain words), the sell confirmation states the USDC paid from the `Sold` event, a sent gift
+can be passed on with one tap, share pages carry full preview tags, the desktop nav reaches the card market, sheets
+manage focus, proof rows wrap cleanly at 375 px, the drop countdown reads in days, and an eligibility FAQ. Tests:
+core 8 → 23, server 11 → 16, MCP 3 → 5, and a new web suite of 10; the 38 Foundry tests are unchanged. The submission
+form, X post drafts and film plan are written; posting them is Nick's.
+
+| Criterion | Nov 29 | **Dec 9** | Why |
+|---|---|---|---|
+| Product quality | 9.0 | **9.2** | Error, empty and Setup-required states on the newer collector screens, readable errors, more tests. Still fork only |
+| Fit to the track | 9.5 | **9.5** | Unchanged: gifts, holder clubs, Secret Santa, memes, market, drops |
+| Base integration | 8.5 | **8.5** | Unchanged; Builder Code, CDP key and Farcaster association are still Setup required |
+| Innovation | 8.5 | **8.5** | Unchanged |
+| Traction | 1 | **1** | Still nothing on mainnet and no outside wallets |
+| Building in public | 1 | **1** | Seven posts are drafted, none posted yet |
+
+- **Equal weights:** (9.2 + 9.5 + 8.5 + 8.5 + 1 + 1) / 6 = **6.28 / 10** (was 6.25).
+- **The 50/25/25 split:** 0.5 + 2.3 + 0.25 = **3.05 / 10** (was 3.0).
+- **As a product:** **9.2** (was 9.0).
+
+The two criteria at 1 move only with Nick: posting the demo and the drafted posts lifts building in public to about
+6–7 within days, and the ≈ $66 mainnet deploy is what lets real wallets count as traction.
