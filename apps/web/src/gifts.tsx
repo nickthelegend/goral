@@ -138,7 +138,7 @@ function Send({ ctx, onSent }: { ctx: Ctx; onSent: () => void }) {
     <div className="grid2" style={{ alignItems: 'start', paddingBottom: 40 }}>
       <div className="panel" style={{ display: 'grid', gap: 14 }}>
         <div className="field"><label>Pack</label>
-          <div className="row">{packs.map((p) => <button key={p.id} className={`btn sm ${series?.id === p.id ? 'accent' : 'line'}`} onClick={() => setSeries(p)}>{p.stock.name} · {usd(p.priceUsd)}</button>)}</div>
+          <div className="row">{packs.map((p) => <button key={p.id} className={`btn sm ${series?.id === p.id ? 'accent' : 'line'}`} aria-pressed={series?.id === p.id} onClick={() => setSeries(p)}>{p.name} · {usd(p.priceUsd)}</button>)}</div>
         </div>
         <div className="field"><label htmlFor="to">To</label>
           <div className="row" style={{ flexWrap: 'nowrap' }}><input id="to" className="input" placeholder="a Basename (jesse.base.eth) or 0x…" value={to} onChange={(e) => { setTo(e.target.value); setResolved(null); }} onBlur={() => to && void look()} /></div>
@@ -217,7 +217,7 @@ function Santa({ ctx, onRipGift }: { ctx: Ctx; onRipGift: (g: GiftPack) => void 
       <aside className="panel" style={{ display: 'grid', gap: 12 }}>
         <h3>Start a circle</h3>
         <div className="field"><label htmlFor="cn">Name</label><input id="cn" className="input" maxLength={40} placeholder="Desk 4 Santa" value={name} onChange={(e) => setName(e.target.value)} /></div>
-        <div className="field"><label>Pack everyone chips in</label><div className="row">{packs.map((p) => <button key={p.id} className={`btn sm ${series === p.id ? 'accent' : 'line'}`} onClick={() => setSeries(p.id)}>{p.stock.name}</button>)}</div></div>
+        <div className="field"><label>Pack everyone chips in</label><div className="row">{packs.map((p) => <button key={p.id} className={`btn sm ${series === p.id ? 'accent' : 'line'}`} aria-pressed={series === p.id} onClick={() => setSeries(p.id)}>{p.name}</button>)}</div></div>
         <div className="field"><label htmlFor="ch">Joining stays open for</label><select id="ch" className="input" value={hours} onChange={(e) => setHours(Number(e.target.value))}>{[1, 24, 72, 168].map((x) => <option key={x} value={x}>{x < 24 ? plural(x, 'hour') : plural(x / 24, 'day')}</option>)}</select></div>
         <button className="btn accent" disabled={!name || !ctx.wallet || !!busy} onClick={() => void run('c', async () => ctx.wallet!.send([await createCircleCall(h!, series, Math.floor(Date.now() / 1000) + hours * 3600, name)]))}>{busy === 'c' ? <span className="spin" /> : null}Create circle</button>
         <p className="fine">Three to twenty people. Each joins by paying for one sealed pack (its stock is locked when they join). When joining closes, Chainlink VRF picks one cycle through everyone (Sattolo's shuffle), so nobody gets their own. Fewer than three: everyone is refunded.</p>
