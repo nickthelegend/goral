@@ -246,10 +246,14 @@ async function slide(page, sel) {
     await shot(page, '19-flip-1440', true);
     // the draw-proof views used in the README, film plan and posts, retaken every run: the verdict and the proof at both widths
     await shot(page, '25-draw-proof-1440');
-    await page.setViewportSize({ width: 375, height: 812 });
-    await page.locator('.verdict').waitFor();
-    await shot(page, '25-draw-proof-375');
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // the phone view in its own phone context (resizing a desktop page mid-run captured a half-laid-out frame)
+    const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+    const pp = await phone.newPage();
+    await pp.goto(`${URL_}/#flip/1`);
+    await pp.locator('.verdict.ok').waitFor({ timeout: 40_000 });
+    await pp.waitForTimeout(600);
+    await shot(pp, '25-draw-proof-375');
+    await phone.close();
   });
   await step('shared pull opens the original pack and its proof at both widths', async () => {
     const { pulls } = await (await page.request.get(`${URL_}/api/feed`)).json();
