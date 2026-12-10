@@ -244,6 +244,12 @@ async function slide(page, sel) {
     await page.locator('.verdict').waitFor({ timeout: 40_000 });
     if (!(await page.locator('.verdict.ok').count())) throw new Error('flip did not match');
     await shot(page, '19-flip-1440', true);
+    // the draw-proof views used in the README, film plan and posts, retaken every run: the verdict and the proof at both widths
+    await shot(page, '25-draw-proof-1440');
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.locator('.verdict').waitFor();
+    await shot(page, '25-draw-proof-375');
+    await page.setViewportSize({ width: 1440, height: 900 });
   });
   await step('shared pull opens the original pack and its proof at both widths', async () => {
     const { pulls } = await (await page.request.get(`${URL_}/api/feed`)).json();
